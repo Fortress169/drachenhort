@@ -10,12 +10,11 @@ import { createLootTab } from './loot-panel.js';
 import { bestUpgrades, itemUpgradeStatus, allEquipped } from '../game/items.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 import { meterSnapshot } from '../game/dmgmeter.js';
-import { avatar, segmented, onSwipe } from './widgets.js';
+import { avatar, segmented, onSwipe, HERO_COLORS } from './widgets.js';
 import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
 const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9'];
-export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9' };
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {
@@ -104,13 +103,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
 
     // Gruppe: je Held eine kompakte Zeile
     const rows = {};
-    // Schaden: Anteil der letzten Minute Kampfzeit als geteilter Balken
-    const dmgTotal = h('small');
-    const dmgSegs = Object.fromEntries(HERO_IDS.map((hid) => [hid, h('i', { style: `background:${HERO_COLORS[hid]}` })]));
-    const dmgHead = h('div', { class: 'dmg-head' },
-      h('div', { class: 'dmg-title' }, h('b', {}, 'Schaden'), dmgTotal),
-      h('div', { class: 'dmg-stack' }, Object.values(dmgSegs)));
-    const partyCard = h('section', { class: 'card' }, dmgHead, HERO_IDS.map((hid) => {
+    const partyCard = h('section', { class: 'card' }, HERO_IDS.map((hid) => {
       const hpFill = h('div', { class: 'bar-fill hp' });
       const hpText = h('span', { class: 'bar-text' });
       const lvl = h('small');
@@ -180,12 +173,6 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       }
       const m = meterSnapshot(c.meter);
       const ready = m.time >= 3 && m.total > 0;
-      setText(dmgTotal, ready ? `letzte ${m.time >= 59 ? 'Minute' : Math.floor(m.time) + ' s'} · ${fmt(Math.round(m.dps))}/s` : 'wird gemessen …');
-      for (const hid of HERO_IDS) {
-        const share = ready && c.heroes.some((x) => x.id === hid) ? (m.heroes[hid]?.share || 0) : 0;
-        dmgSegs[hid].style.flexGrow = share.toFixed(3);
-        dmgSegs[hid].hidden = share <= 0;
-      }
       for (const hid of HERO_IDS) {
         const r = rows[hid], ch = c.heroes.find((x) => x.id === hid);
         r.el.hidden = !ch;

@@ -1,6 +1,8 @@
 // Kampfszene auf Canvas: Hintergrund mit Parallax, Figuren, Effekte, Schadenszahlen.
 // Liest den Kampfzustand nur aus und reagiert auf Ereignisse.
 import { AREAS, ENEMIES, SKILLS, HEROES, ELEMENTS, elementMult } from '../config/content.js';
+import { meterSnapshot } from '../game/dmgmeter.js';
+import { HERO_COLORS } from './widgets.js';
 import { drawHero, drawEnemy, star, INK } from './sprites.js';
 import { fmt } from './format.js';
 
@@ -16,6 +18,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let banner = null;
   const fx = {}; // Darstellungszustand je Held
   const hfx = (id = 'bruno') => (fx[id] ||= { lunge: 0, shake: 0, cheer: 0 });
+  const shown = {}; // weich nachlaufende Schadensanteile je Held
 
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect();
@@ -516,6 +519,43 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
 
+  // Schadensanzeige: kleines Schild unter jedem Helden (Anteil der letzten Minute oder Schaden/s)
+  function dmgPlates(c, dt) {
+    const m = meterSnapshot(c.meter);
+    if (m.time < 3 || m.total <= 0) return;
+    const party = getState().party;
+    const perSec = !!getState().settings.dmgPerSec || party.length === 1;
+    const gy = groundY(), y = gy + (H - gy) / 2;
+    const top = party.reduce((a, id) => ((m.heroes[id]?.sum || 0) > (m.heroes[a]?.sum || 0) ? id : a), party[0]);
+    for (const id of party) {
+      const hm = m.heroes[id] || { share: 0, dps: 0 };
+      shown[id] = (shown[id] ?? hm.share) + (hm.share - (shown[id] ?? hm.share)) * Math.min(1, dt * 3);
+      const label = perSec ? fmt(Math.round(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
+      // Breite nach Text, aber nie breiter als der Abstand zwischen den Helden
+      const maxW = (party.length >= 3 ? W * 0.125 : W * 0.17) - 5;
+      let fs = 12.5;
+      ctx.font = `800 ${fs}px ${FONT}`;
+      const tw = ctx.measureText(label).width;
+      if (tw + 12 > maxW) { fs *= (maxW - 12) / tw; ctx.font = `800 ${fs}px ${FONT}`; }
+      const x = heroX(id), w = Math.min(maxW, Math.max(42, Math.min(tw, maxW - 12) + 14)), hgt = 21;
+      ctx.fillStyle = 'rgba(59,42,47,.82)'; ctx.strokeStyle = HERO_COLORS[id]; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - hgt / 2, w, hgt, 7); ctx.fill(); ctx.stroke();
+      // Füllstand in Heldenfarbe am unteren Rand
+      ctx.fillStyle = HERO_COLORS[id];
+      ctx.beginPath(); ctx.roundRect(x - w / 2 + 3, y + hgt / 2 - 5, Math.max(3, (w - 6) * shown[id]), 3, 1.5); ctx.fill();
+      ctx.font = `800 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = id === top && party.length > 1 ? '#F2C14E' : '#FBF3E0';
+      ctx.fillText(label, x, y - 2);
+    }
+  }
+  // Antippen des Bodens wechselt zwischen Anteil und Schaden/s
+  canvas.addEventListener('click', (e) => {
+    const r = canvas.getBoundingClientRect();
+    if (e.clientY - r.top < groundY() || !getCombat()?.heroes.length || canvas.dataset.mode === 'village') return;
+    const st = getState().settings;
+    st.dmgPerSec = !st.dmgPerSec;
+  });
+
   // ---- Zeichnen ----
   // visible = false: Kampf läuft weiter, Effekte altern, aber es wird nichts gezeichnet (z. B. im Dorf-Tab)
   function render(dt, visible = true) {
@@ -634,6 +674,8 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       }
       ctx.globalAlpha = 1;
     }
+
+    dmgPlates(c, dt);
 
     // Boss-Leiste
     const boss = c.enemies.find((e) => e.rank === 'boss' && e.hp > 0);

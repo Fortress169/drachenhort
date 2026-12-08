@@ -2,6 +2,9 @@
 import { drawHero } from './sprites.js';
 import { h, setText } from './dom.js';
 
+// Heldenfarben (wie die Kleidung) für Schadensanzeige und Markierungen
+export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9' };
+
 // Kleines Porträt (Kopf und Schultern) aus der Kampffigur
 const portraitCache = {};
 export function avatar(id, size = 34) {

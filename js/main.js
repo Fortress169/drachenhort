@@ -260,7 +260,7 @@ const panels = createPanels({
   root: document.getElementById('panel'),
   tabbar: document.getElementById('tabbar'),
   bus, getState: () => state, getCombat: () => combat, actions,
-  onTab: (name) => { mode = name === 'dorf' ? 'village' : 'battle'; },
+  onTab: (name) => { mode = name === 'dorf' ? 'village' : 'battle'; document.getElementById('scene').dataset.mode = mode; },
 });
 document.getElementById('scene').addEventListener('click', (e) => {
   if (mode !== 'village') return;

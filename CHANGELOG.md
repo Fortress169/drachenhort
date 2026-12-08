@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 – Schadensanzeige in der Kampfszene
+- Unter jedem Helden steht jetzt ein kleines Schild mit seinem Schadensanteil (letzte Minute Kampfzeit), Rand und Füllbalken in seiner Farbe
+- Der stärkste Held der Gruppe wird gold hervorgehoben
+- Boden in der Szene antippen: wechselt zwischen Anteil (%) und Schaden pro Sekunde (wird gespeichert)
+- Geteilter Balken im Kampf-Tab entfernt (Werte stehen weiter in den Gruppen-Zeilen)
+
 ## 0.7.1 – Schadensanzeige
 - Kampf-Tab: Karte „Schaden“ mit geteiltem Balken (Anteil je Held) und Gruppen-Schaden pro Sekunde
 - Je Held: Anteil in % und Schaden pro Sekunde, gemessen über die letzte Minute Kampfzeit (Laufwege zählen nicht, Überschuss-Schaden auf fast tote Gegner auch nicht)
