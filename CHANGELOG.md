@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 – Vollbild-Korrektur, Teil 2
+- Behoben: Tab-Leiste wurde unten abgeschnitten (auch das html-Element braucht die korrigierte Höhe)
+- Behoben: leerer Hinweis-Kasten schimmerte oben unter der Kamera durch
+- Statusleisten-Bereich oben jetzt als ruhiger, dunkler Streifen statt Farbverlauf
+
 ## 0.1.2 – Vollbild-Korrektur
 - Behoben: Als Home-Bildschirm-App blieb unten ein leerer Streifen (iOS meldet die Höhe ohne Statusleiste)
 - Tab-Leiste flacher, rückt näher an den Home-Balken

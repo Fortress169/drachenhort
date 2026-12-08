@@ -18,8 +18,11 @@
 }
 
 * { box-sizing: border-box; }
+/* --app-h wird in index.html gesetzt: Als installierte App meldet iOS eine um die
+   Statusleiste zu kleine Höhe (100 %), deshalb dort die echte Bildschirmhöhe verwenden.
+   Wichtig: auch html braucht diese Höhe, sonst schneidet overflow:hidden unten ab. */
 html, body {
-  margin: 0; height: 100%; overflow: hidden;
+  margin: 0; height: var(--app-h, 100%); overflow: hidden;
   overscroll-behavior: none;
   background: var(--night);
   color: var(--ink);
@@ -31,8 +34,6 @@ html, body {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-/* --app-h wird in index.html gesetzt: Als installierte App meldet iOS eine um die
-   Statusleiste zu kleine Höhe, deshalb dort die echte Bildschirmhöhe verwenden. */
 body { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); }
 button { font-family: inherit; touch-action: manipulation; }
 b, .num { font-variant-numeric: tabular-nums; }
@@ -52,7 +53,7 @@ b, .num { font-variant-numeric: tabular-nums; }
 #app { display: flex; flex-direction: column; height: var(--app-h, 100%); }
 
 .topbar {
-  position: absolute; left: 0; right: 0; top: var(--safe-top); z-index: 2;
+  position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 4px); z-index: 2;
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 6px 10px; color: var(--parchment); pointer-events: none;
 }
@@ -83,10 +84,11 @@ b, .num { font-variant-numeric: tabular-nums; }
   height: calc(var(--safe-top) + clamp(210px, 33vh, 310px));
   height: calc(var(--safe-top) + clamp(210px, 33svh, 310px));
 }
+/* Ruhiger, durchgehender Streifen hinter Uhrzeit und Akku */
 .battle::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; z-index: 1; pointer-events: none;
-  height: calc(var(--safe-top) + 30px);
-  background: linear-gradient(rgba(46,58,89,.8), rgba(46,58,89,0));
+  height: var(--safe-top); background: var(--night);
+  box-shadow: 0 2px 0 var(--ink);
 }
 .battle canvas { display: block; position: absolute; inset: 0; }
 
@@ -254,5 +256,6 @@ textarea.code {
   background: var(--night-2); color: var(--parchment); border: 2px solid var(--ink);
   border-radius: 14px; padding: 12px 16px; font-weight: 700; font-size: 15px;
   max-width: calc(100% - 32px); text-align: center; box-shadow: 0 3px 0 var(--ink);
+  opacity: 0; visibility: hidden;
 }
-.toast.show { transform: translate(-50%, 0); }
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
