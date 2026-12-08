@@ -72,5 +72,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 
 ## Projektstatus
 - Gewählte Variante: A „Das Bilderbuch-Dorf“ (Spieltitel: Drachenhort). Details in GAME_DESIGN.md.
-- Aktuelle Phase: 0 abgeschlossen (GAME_DESIGN.md). Nächste Phase: 1 (Fundament), dann Gameplay-Prototypen.
+- Aktuelle Phase: Prototyp 1 (Phase 1 + 2 zusammengelegt) veröffentlicht als v0.1.0, wartet auf Feedback.
+- Live: https://fortress169.github.io/drachenhort/
+- Bei jeder Veröffentlichung: Version in js/config/version.js UND sw.js erhöhen, `node tools/check.mjs` ausführen, CHANGELOG ergänzen.
 - Repo: Fortress169/drachenhort (öffentlich, für GitHub Pages).

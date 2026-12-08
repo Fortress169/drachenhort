@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 – Prototyp 1: Kampf im Flüsterwald
+- PWA-Grundgerüst: installierbar über „Zum Home-Bildschirm“, Vollbild, läuft komplett offline (Service Worker)
+- Update-Hinweis, wenn eine neue Version bereitsteht
+- Bruno, der Krieger, kämpft automatisch durch 10 Stufen im Flüsterwald (je 5 Wellen, Elite in Welle 5)
+- Gegner: Goblin-Späher, Wildwolf, Pilzling, Verirrtes Skelett; Boss Grunzbart (ruft Goblins zur Hilfe)
+- Gold, Erfahrung, Heldenstufen, 3 Fähigkeiten mit je 5 Rängen (Schildstoß, Wirbelhieb, Eiserner Wille)
+- Ausbildung als Gold-Verwendung (Übergang bis zur Schmiede)
+- Kein Game Over: Bei Niederlage eine Stufe zurück, automatischer neuer Versuch, sobald Bruno stärker ist
+- Offline-Fortschritt (bis 8 Std) mit „Willkommen zurück“-Fenster; offline keine Boss-Versuche
+- Automatisches Speichern, Export/Import als Text-Code
+- Debug-Menü (5× auf Version tippen)
