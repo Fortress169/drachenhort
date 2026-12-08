@@ -3,6 +3,7 @@
 import { BALANCE as B } from '../config/balance.js';
 import { AREAS, ENEMIES } from '../config/content.js';
 import { heroStats, heroPower, gainXp, skillValues } from './hero.js';
+import { bonuses, updateVillage } from './village.js';
 
 let nextId = 1;
 const C = B.combat;
@@ -45,7 +46,7 @@ export function startStage(c, state) {
   c.emit('stageStart', { stage: state.progress.stage, area: state.progress.area });
 }
 
-// Nach Stufenaufstieg oder Training: Werte neu, LP anteilig mitnehmen
+// Nach Stufenaufstieg oder Gebäude-Upgrade: Werte neu, LP anteilig mitnehmen
 export function refreshHero(c, state, fullHeal = false) {
   const old = c.hero.stats.maxHp;
   c.hero.stats = heroStats(state);
@@ -55,6 +56,7 @@ export function refreshHero(c, state, fullHeal = false) {
 export function update(c, state, dt) {
   c.time += dt;
   state.stats.playTime += dt;
+  updateVillage(state, dt);
   switch (c.phase) {
     case 'walk':
       c.hero.hp = Math.min(c.hero.stats.maxHp, c.hero.hp + c.hero.stats.maxHp * C.walkRegen * dt);
@@ -218,10 +220,11 @@ function hitEnemy(c, state, e, base, source) {
   c.emit('enemyHit', { enemy: e, amount: dmg, crit, source });
   if (e.hp <= 0) {
     e.hp = 0;
-    state.gold += e.gold;
-    state.stats.goldEarned += e.gold;
+    const gold = Math.round(e.gold * bonuses(state).goldMult);
+    state.gold += gold;
+    state.stats.goldEarned += gold;
     state.stats.kills++;
-    c.emit('kill', { enemy: e, gold: e.gold, xp: e.xp });
+    c.emit('kill', { enemy: e, gold, xp: e.xp });
     const levels = gainXp(state, e.xp);
     if (levels > 0) {
       refreshHero(c, state, true);

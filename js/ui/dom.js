@@ -16,3 +16,4 @@ export function h(tag, props = {}, ...kids) {
 }
 export function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 export function coin() { return h('span', { class: 'coin', 'aria-hidden': 'true' }); }
+export function wood() { return h('span', { class: 'wood', 'aria-hidden': 'true' }); }

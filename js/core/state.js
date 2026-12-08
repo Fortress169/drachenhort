@@ -1,5 +1,5 @@
 // Spielstand: Form und Anfangswerte. Nur Daten, keine Logik.
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function createNewState(now = Date.now()) {
   return {
@@ -13,7 +13,12 @@ export function createNewState(now = Date.now()) {
       skillPoints: 0,
       skills: { schildstoss: 1, wirbelhieb: 0, eiserner: 0 },
     },
-    training: { blade: 0, armor: 0 },
+    resources: { holz: 0 },
+    village: {
+      buildings: { dorfplatz: 1, holzfaeller: 1, farm: 0, schmiede: 0 },
+      stored: { holz: 0 },
+    },
+    notices: [],          // einmalige Hinweise (z. B. nach Updates)
     progress: {
       area: 0,
       stage: 1,            // aktuelle Stufe im Gebiet (1–10)

@@ -40,7 +40,10 @@
     <section class="battle">
       <canvas id="scene"></canvas>
       <header class="topbar">
-        <div class="res"><span class="coin" aria-hidden="true"></span><b id="gold">0</b></div>
+        <div class="res">
+          <span class="coin" aria-hidden="true"></span><b id="gold">0</b>
+          <span class="wood" aria-hidden="true"></span><b id="holz">0</b>
+        </div>
         <div class="hero-chip">
           <span>Bruno · <b id="hero-level">Stufe 1</b></span>
           <div class="xp-track"><div id="hero-xp" class="xp-fill"></div></div>
@@ -58,6 +61,10 @@
       <button data-tab="held">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
         <span>Held</span>
+      </button>
+      <button data-tab="dorf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>
+        <span>Dorf</span>
       </button>
       <button data-tab="mehr">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>

@@ -5,12 +5,14 @@ import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage } from './game/combat.js';
-import { learnSkill, buyTraining, xpToNext, gainXp } from './game/hero.js';
+import { learnSkill, xpToNext, gainXp } from './game/hero.js';
+import { collect, upgrade, upgradeStatus } from './game/village.js';
+import { BUILDINGS } from './config/content.js';
 import { simulate } from './game/offline.js';
 import { createScene } from './ui/scene.js';
 import { createPanels } from './ui/panels.js';
 import { openModal, toast } from './ui/modal.js';
-import { h, setText, coin } from './ui/dom.js';
+import { h, setText, coin, wood } from './ui/dom.js';
 import { fmt, fmtDuration } from './ui/format.js';
 
 const bus = createBus();
@@ -26,12 +28,13 @@ function newCombat() {
 
 // ---------- Offline-Fortschritt ----------
 function catchUp(seconds, { force = false } = {}) {
-  if (seconds < 3 && !force) return;
+  if (seconds < 3 && !force) return false;
   const sum = simulate(state, seconds);
   scene?.reset();
   newCombat();
   persist();
-  if (seconds >= B.offline.minSecondsForPopup || force) showWelcome(sum);
+  if (seconds >= B.offline.minSecondsForPopup || force) { showWelcome(sum); return true; }
+  return false;
 }
 
 function showWelcome(sum) {
@@ -40,21 +43,34 @@ function showWelcome(sum) {
     ['Erfahrung', '+' + fmt(sum.xp) + ' EP'],
     ['Besiegte Gegner', fmt(sum.kills)],
   ];
+  if (sum.holz > 0) lines.push(['Holz im Lager', '+' + fmt(sum.holz), 'wood']);
   if (sum.levels) lines.push(['Heldenstufe', `${sum.startLevel} → ${sum.endLevel}`]);
   if (sum.endHighest > sum.startHighest) lines.push(['Neue Stufen', `bis Stufe ${sum.endHighest}`]);
   const body = h('div', {},
     h('p', { class: 'center' }, `Du warst ${fmtDuration(sum.seconds)} weg. ${HERO.name} hat in der Zeit weitergekämpft:`),
-    h('div', { class: 'rows reward' }, lines.map(([a, b, gold]) => h('div', { class: 'row' }, h('span', {}, a), h('b', {}, gold ? coin() : null, b)))),
+    h('div', { class: 'rows reward' }, lines.map(([a, b, gold]) => h('div', { class: 'row' }, h('span', {}, a), h('b', {}, gold === true ? coin() : gold === 'wood' ? wood() : null, b)))),
     sum.capped ? h('p', { class: 'muted small center' }, `Offline zählen höchstens ${B.offline.capHours} Stunden.`) : null,
     sum.defeats ? h('p', { class: 'muted small center' }, `${sum.defeats}× musste ${HERO.name} sich zurückziehen.`) : null,
     state.hero.skillPoints ? h('p', { class: 'center hint' }, `${state.hero.skillPoints} Skillpunkt(e) warten im Tab „Held“.`) : null);
-  openModal({ title: 'Willkommen zurück!', body, buttons: [{ label: 'Einsammeln', primary: true }] });
+  openModal({ title: 'Willkommen zurück!', body, buttons: [{ label: 'Einsammeln', primary: true, onClick: () => { actions.collect(); setTimeout(showNotices, 250); } }] });
 }
 
 // ---------- Aktionen aus der Bedienung ----------
 const actions = {
   learn(id) { if (learnSkill(state, id)) { persist(); } },
-  buy(id) { if (buyTraining(state, id)) { refreshHero(combat, state); persist(); } },
+  collect() {
+    const got = collect(state);
+    if (got.holz > 0) { toast(`+${fmt(got.holz)} Holz eingesammelt`, { duration: 1500 }); pulse('holz'); persist(); }
+  },
+  build(id) {
+    const lvl = state.village.buildings[id] || 0;
+    if (upgrade(state, id)) {
+      refreshHero(combat, state);
+      persist();
+      toast(lvl === 0 ? `${BUILDINGS[id].name} gebaut!` : `${BUILDINGS[id].name} auf Stufe ${lvl + 1}!`, { duration: 1500 });
+    }
+  },
+  toast: (t) => toast(t, { duration: 1200 }),
   selectStage(stage) { selectStage(combat, state, stage); scene.reset(); persist(); },
   setAuto(on) { state.progress.autoAdvance = on; persist(); },
   retry() { retryBlocked(combat, state); scene.reset(); persist(); },
@@ -108,7 +124,10 @@ function openDebug() {
         btn('+10 Min', () => { m.close(); catchUp(600, { force: true }); }),
         btn('+1 Std', () => { m.close(); catchUp(3600, { force: true }); }),
         btn('+8 Std', () => { m.close(); catchUp(8 * 3600, { force: true }); }),
-        btn('+Gold', () => { const g = Math.max(500, Math.round(state.gold)); state.gold += g; persist(); toast(`+${fmt(g)} Gold`); }),
+        btn('+Gold & Holz', () => {
+          const g = Math.max(500, Math.round(state.gold)), w = Math.max(200, Math.round(state.resources.holz));
+          state.gold += g; state.resources.holz += w; persist(); toast(`+${fmt(g)} Gold, +${fmt(w)} Holz`);
+        }),
         btn('+1 Heldenstufe', () => { gainXp(state, xpToNext(state.hero.level) - state.hero.xp); refreshHero(combat, state, true); persist(); }),
         btn('Alle Stufen frei', () => { state.progress.highestStage = B.combat.stagesPerArea; persist(); toast('Alle Stufen freigeschaltet'); }),
       ),
@@ -134,16 +153,22 @@ function openDebug() {
 const goldEl = document.getElementById('gold');
 const levelEl = document.getElementById('hero-level');
 const xpEl = document.getElementById('hero-xp');
+const holzEl = document.getElementById('holz');
+function pulse(which) {
+  const el = which === 'holz' ? holzEl : goldEl;
+  el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+}
 let shownGold = state.gold;
 function updateTopbar(dt) {
   // Goldzähler läuft weich hinterher
   shownGold += (state.gold - shownGold) * Math.min(1, dt * 8);
   if (Math.abs(state.gold - shownGold) < 1) shownGold = state.gold;
   setText(goldEl, fmt(shownGold));
+  setText(holzEl, fmt(state.resources.holz));
   setText(levelEl, `Stufe ${state.hero.level}`);
   xpEl.style.width = (100 * state.hero.xp / xpToNext(state.hero.level)).toFixed(1) + '%';
 }
-bus.on('kill', () => { goldEl.parentElement.classList.remove('pulse'); void goldEl.offsetWidth; goldEl.parentElement.classList.add('pulse'); });
+bus.on('kill', () => pulse('gold'));
 
 // ---------- Start ----------
 const elapsed = (Date.now() - state.lastSeen) / 1000;
@@ -179,8 +204,25 @@ if (isNew) {
       h('p', {}, 'Bruno kämpft sich von allein durch den Flüsterwald, auch wenn die App geschlossen ist. Du entscheidest, wie er stärker wird.')),
     buttons: [{ label: 'Los geht’s!', primary: true }],
   });
-} else if (elapsed > 3) {
-  catchUp(elapsed);
+} else if (!(elapsed > 3 && catchUp(elapsed))) {
+  showNotices();
+}
+
+// Einmalige Hinweise nach Updates
+function showNotices() {
+  const n = state.notices?.shift();
+  if (!n) return;
+  persist();
+  if (n.id === 'v2-dorf') {
+    openModal({
+      title: 'Neu: Das Dorf Moosbrunn',
+      body: h('div', {},
+        h('p', {}, 'Die Ausbildung wurde durch das Dorf ersetzt: Die Farm macht Bruno zäher, die Schmiede stärker, der Holzfäller liefert Holz.'),
+        n.refund ? h('p', {}, 'Dein Gold für die Ausbildung wurde erstattet: ', h('b', {}, coin(), ' +' + fmt(n.refund))) : null,
+        h('p', { class: 'muted small' }, 'Schau im neuen Tab „Dorf“ vorbei.')),
+      buttons: [{ label: 'Ins Dorf', primary: true, onClick: () => { panels.show('dorf'); showNotices(); } }],
+    });
+  } else showNotices();
 }
 
 // Im Safari-Browser (nicht installiert): Hinweis auf Vollbild-Modus

@@ -1,14 +1,15 @@
-// Heldenwerte, Erfahrung, Skills, Training. Reine Logik.
+// Heldenwerte, Erfahrung, Skills. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
 import { SKILLS } from '../config/content.js';
+import { bonuses } from './village.js';
 
 export function heroStats(state) {
   const L = state.hero.level;
-  const t = state.training;
+  const v = bonuses(state);
   const h = B.hero;
   return {
-    maxHp: Math.round(h.hp * Math.pow(h.hpGrowth, L - 1) * (1 + t.armor * B.training.armor.bonus)),
-    atk: h.atk * Math.pow(h.atkGrowth, L - 1) * (1 + t.blade * B.training.blade.bonus),
+    maxHp: Math.round(h.hp * Math.pow(h.hpGrowth, L - 1) * v.hpMult),
+    atk: h.atk * Math.pow(h.atkGrowth, L - 1) * v.atkMult,
     armor: Math.round(h.armor + h.armorPerLevel * (L - 1)),
     interval: h.interval,
     crit: h.crit,
@@ -60,24 +61,7 @@ export function learnSkill(state, id) {
   return true;
 }
 
-export function trainingCost(id, level) {
-  const t = B.training[id];
-  return Math.round(t.costBase * Math.pow(t.costGrowth, level));
-}
-
-export function canBuyTraining(state, id) {
-  return state.gold >= trainingCost(id, state.training[id]);
-}
-
-export function buyTraining(state, id) {
-  if (!canBuyTraining(state, id)) return false;
-  state.gold -= trainingCost(id, state.training[id]);
-  state.training[id]++;
-  return true;
-}
-
 // Gibt es etwas zu entscheiden? (für Badges)
 export function heroHasActions(state) {
-  return Object.keys(SKILLS).some((id) => canLearnSkill(state, id)) ||
-    Object.keys(B.training).some((id) => canBuyTraining(state, id));
+  return Object.keys(SKILLS).some((id) => canLearnSkill(state, id));
 }

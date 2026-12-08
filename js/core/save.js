@@ -7,7 +7,19 @@ const BACKUP_KEY = 'drachenhort.save.backup';
 // Migrationen: MIGRATIONS[n] hebt einen Stand von Version n auf n+1.
 // Nie alte Felder löschen, ohne ihren Wert zu übernehmen.
 const MIGRATIONS = {
-  // 1: (s) => { s.neuesFeld = ...; s.version = 2; return s; },
+  // v1 → v2: Ausbildung durch Dorf (Schmiede/Farm) ersetzt. Ausgegebenes Gold wird erstattet.
+  // Die alten Kostenwerte stehen hier fest, damit spätere Balancing-Änderungen die Migration nicht verfälschen.
+  1: (s) => {
+    let refund = 0;
+    for (const lvl of Object.values(s.training || {})) {
+      for (let i = 0; i < lvl; i++) refund += Math.round(12 * Math.pow(1.6, i));
+    }
+    s.gold = (s.gold || 0) + refund;
+    delete s.training;
+    s.notices = [...(s.notices || []), { id: 'v2-dorf', refund }];
+    s.version = 2;
+    return s;
+  },
 };
 
 export function migrate(data) {

@@ -9,6 +9,7 @@ export function simulate(state, seconds) {
     gold: 0, xp: 0, kills: 0, levels: 0, defeats: 0,
     startLevel: state.hero.level, startStage: state.progress.stage,
     startHighest: state.progress.highestStage,
+    holzStored: state.village.stored.holz,
   };
   const emit = (type, d) => {
     if (type === 'kill') { sum.gold += d.gold; sum.xp += d.xp; sum.kills++; }
@@ -21,5 +22,6 @@ export function simulate(state, seconds) {
   sum.endStage = state.progress.stage;
   sum.endHighest = state.progress.highestStage;
   sum.endLevel = state.hero.level;
+  sum.holz = Math.floor(state.village.stored.holz - sum.holzStored);
   return sum;
 }

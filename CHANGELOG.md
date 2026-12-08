@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 – Prototyp 2: Das Dorf Moosbrunn
+- Neuer Tab „Dorf“ mit 4 Gebäuden: Dorfplatz, Holzfäller, Farm, Schmiede
+- Neue Ressource Holz: Der Holzfäller produziert auch offline, ein Tipp auf „Einsammeln“ holt es ins Lager (Lager fasst 8 Std Produktion)
+- Farm (+Leben) und Schmiede (+Angriff) ersetzen die Ausbildung; der Dorfplatz begrenzt die Gebäudestufen und gibt Goldbonus. Ausbauen kann man ihn nur mit Fortschritt im Kampf
+- Spielstand-Migration v1 → v2: ausgegebenes Ausbildungs-Gold wird erstattet, Sicherung des alten Stands bleibt erhalten
+- „Willkommen zurück“ zeigt das produzierte Holz, „Einsammeln“ holt es direkt ab
+- Debug-Modus gibt beim Tippen Rückmeldung („noch 3× tippen“); „+Gold & Holz“
+- Behoben: Willkommen-Fenster und Update-Hinweis lagen übereinander
+
 ## 0.1.3 – Vollbild-Korrektur, Teil 2
 - Behoben: Tab-Leiste wurde unten abgeschnitten (auch das html-Element braucht die korrigierte Höhe)
 - Behoben: leerer Hinweis-Kasten schimmerte oben unter der Kamera durch

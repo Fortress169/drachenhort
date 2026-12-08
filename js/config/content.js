@@ -32,6 +32,13 @@ export const ENEMIES = {
 
 export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot' };
 
+export const BUILDINGS = {
+  dorfplatz:   { name: 'Dorfplatz',  text: 'Das Herz von Moosbrunn. Erlaubt höhere Stufen für alle anderen Gebäude.' },
+  holzfaeller: { name: 'Holzfäller', text: 'Schlägt Holz im Flüsterwald, auch wenn du nicht da bist.' },
+  farm:        { name: 'Farm',       text: 'Deftiges Essen macht Bruno zäher.' },
+  schmiede:    { name: 'Schmiede',   text: 'Schärfere Klingen, härtere Schläge.' },
+};
+
 export const HERO = { id: 'bruno', name: 'Bruno', className: 'Krieger' };
 
 export const SKILLS = {

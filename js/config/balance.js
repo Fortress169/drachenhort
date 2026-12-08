@@ -41,10 +41,28 @@ export const BALANCE = {
   elite: { hp: 3, atk: 1.4, gold: 4, xp: 3 },
   boss:  { hp: 14, atk: 2.2, gold: 40, xp: 20 },
 
-  // Übergangs-Goldsenke bis zur Schmiede (Phase 3)
-  training: {
-    blade: { name: 'Klinge schleifen', stat: 'Angriff', bonus: 0.05, costBase: 12, costGrowth: 1.6 },
-    armor: { name: 'Rüstung flicken',  stat: 'Leben',   bonus: 0.06, costBase: 12, costGrowth: 1.6 },
+  // Dorf Moosbrunn. Kosten für das Upgrade VON Stufe L auf L+1: base × growth^L
+  village: {
+    storageHours: 8, // so viel Produktion passt ins Lager (= Offline-Obergrenze)
+    dorfplatz: {
+      maxLevel: 5,
+      capPerLevel: 3,            // andere Gebäude bis Stufe Dorfplatz × 3
+      goldBonus: 0.05,           // +5 % Gold je Stufe über 1
+      needsStage: [0, 0, 3, 5, 8, 11], // nötige höchste Stufe für Dorfplatz-Stufe n (11 = Boss besiegt)
+      cost: { gold: [150, 3.0], holz: [40, 2.4] },
+    },
+    holzfaeller: {
+      perHour: 90, perHourGrowth: 1.3,
+      cost: { gold: [20, 1.6], holz: [0, 1] },
+    },
+    farm: {
+      unlockStage: 3, hpBonus: 0.08,
+      cost: { gold: [40, 1.62], holz: [12, 1.45] },
+    },
+    schmiede: {
+      unlockStage: 5, atkBonus: 0.08,
+      cost: { gold: [55, 1.62], holz: [16, 1.45] },
+    },
   },
 
   skills: {

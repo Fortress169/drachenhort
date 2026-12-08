@@ -1,9 +1,10 @@
 // Unterer Bedienbereich: Tabs "Kampf", "Held", "Mehr". Logik bleibt in game/.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, SKILLS, HERO } from '../config/content.js';
+import { AREAS, SKILLS, HERO, BUILDINGS } from '../config/content.js';
 import { VERSION } from '../config/version.js';
-import { heroStats, heroPower, xpToNext, skillValues, canLearnSkill, trainingCost, canBuyTraining, heroHasActions } from '../game/hero.js';
-import { h, setText, coin } from './dom.js';
+import { heroStats, heroPower, xpToNext, skillValues, canLearnSkill, heroHasActions } from '../game/hero.js';
+import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap, villageHasActions } from '../game/village.js';
+import { h, setText, coin, wood } from './dom.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 
 export function createPanels({ root, tabbar, bus, getState, getCombat, actions }) {
@@ -15,7 +16,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
   bus.on('defeat', ({ stage }) => pushLog(`Niederlage auf Stufe ${stage}. Bruno trainiert eine Stufe tiefer.`, 'bad'));
   bus.on('bossDefeated', () => pushLog('Grunzbart ist besiegt!', 'gold'));
 
-  const tabs = { kampf: kampfTab(), held: heldTab(), mehr: mehrTab() };
+  const tabs = { kampf: kampfTab(), held: heldTab(), dorf: dorfTab(), mehr: mehrTab() };
   let current = 'kampf';
 
   function show(name) {
@@ -117,27 +118,13 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
       skillEls[id] = { el, pips, desc, btn };
       return el;
     }));
-    const trainEls = {};
-    const trainList = h('div', { class: 'list' }, Object.entries(B.training).map(([id, def]) => {
-      const level = h('span', { class: 'pill' });
-      const desc = h('p', { class: 'desc' });
-      const cost = h('span');
-      const btn = h('button', { class: 'btn btn-primary btn-cost', onClick: () => actions.buy(id) }, coin(), cost);
-      const el = h('div', { class: 'item' }, h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, def.name, level), desc), btn);
-      trainEls[id] = { level, desc, cost, btn };
-      return el;
-    }));
 
     const el = h('div', { class: 'tab' },
       h('section', { class: 'card' },
         h('div', { class: 'card-head' }, h('h3', {}, `${HERO.name} · ${HERO.className}`), lvl),
         h('div', { class: 'bar' }, xpFill, xpText),
         grid),
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList),
-      h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', {}, 'Ausbildung')),
-        h('p', { class: 'muted small' }, 'Übergangslösung, bis die Schmiede gebaut ist.'),
-        trainList));
+      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList));
 
     function update() {
       const s = getState();
@@ -164,13 +151,6 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
         e.btn.disabled = !canLearnSkill(s, id);
         e.btn.classList.toggle('hidden', rank >= def.maxRank);
       }
-      for (const [id, e] of Object.entries(trainEls)) {
-        const def = B.training[id], lv = s.training[id];
-        setText(e.level, `Stufe ${lv}`);
-        setText(e.desc, `+${fmtPct(def.bonus)} ${def.stat} pro Stufe (gesamt +${fmtPct(def.bonus * lv)})`);
-        setText(e.cost, fmt(trainingCost(id, lv)));
-        e.btn.disabled = !canBuyTraining(s, id);
-      }
     }
     return { el, update };
   }
@@ -184,6 +164,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
     const versionRow = h('div', { class: 'row tappable', onClick: () => {
       taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 1500);
       if (taps >= 5) { taps = 0; actions.openDebug(); }
+      else if (taps >= 2) actions.toast(`Debug-Modus: noch ${5 - taps}× tippen`);
     } }, h('span', {}, 'Version'), h('b', {}, VERSION));
     const savedEl = h('b');
     const el = h('div', { class: 'tab' },
@@ -208,10 +189,83 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
     return { el, update };
   }
 
+  // ---------------- Dorf ----------------
+  function dorfTab() {
+    const storedText = h('span');
+    const collectBtn = h('button', { class: 'btn btn-primary wide', onClick: () => actions.collect() }, wood(), storedText);
+    const storeFill = h('div', { class: 'bar-fill wood' });
+    const storeText = h('span', { class: 'bar-text' });
+    const els = {};
+    const list = h('div', { class: 'list' }, BUILDING_IDS.map((id) => {
+      const lvl = h('span', { class: 'pill' });
+      const effect = h('p', { class: 'desc' });
+      const reason = h('p', { class: 'desc reason' });
+      const gold = h('span'), holz = h('span');
+      const btn = h('button', { class: 'btn btn-primary btn-build', onClick: () => actions.build(id) },
+        h('span', { class: 'cost-line' }, coin(), gold), h('span', { class: 'cost-line' }, wood(), holz));
+      const el = h('div', { class: 'item building' },
+        h('div', { class: 'item-main' },
+          h('div', { class: 'item-title' }, BUILDINGS[id].name, lvl),
+          h('p', { class: 'desc flavor' }, BUILDINGS[id].text),
+          effect, reason),
+        btn);
+      els[id] = { el, lvl, effect, reason, gold, holz, btn };
+      return el;
+    }));
+    const el = h('div', { class: 'tab' },
+      h('section', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', {}, 'Moosbrunn'), h('span', { class: 'pill' }, 'Lager')),
+        h('div', { class: 'bar' }, storeFill, storeText),
+        collectBtn),
+      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Gebäude')), list));
+
+    function effectText(s, id, lv) {
+      const V = B.village;
+      switch (id) {
+        case 'dorfplatz': {
+          const now = `Gebäude bis Stufe ${lv * V.dorfplatz.capPerLevel}` + (lv > 1 ? ` · +${fmtPct((lv - 1) * V.dorfplatz.goldBonus)} Gold` : '');
+          return lv < V.dorfplatz.maxLevel ? `${now}  →  bis Stufe ${(lv + 1) * V.dorfplatz.capPerLevel} · +${fmtPct(lv * V.dorfplatz.goldBonus)} Gold` : now;
+        }
+        case 'holzfaeller': return `${fmt(holzPerSecond(s, lv) * 3600)} Holz/Std  →  ${fmt(holzPerSecond(s, lv + 1) * 3600)} Holz/Std`;
+        case 'farm': return `+${fmtPct(lv * V.farm.hpBonus)} Leben  →  +${fmtPct((lv + 1) * V.farm.hpBonus)}`;
+        case 'schmiede': return `+${fmtPct(lv * V.schmiede.atkBonus)} Angriff  →  +${fmtPct((lv + 1) * V.schmiede.atkBonus)}`;
+      }
+      return '';
+    }
+
+    function update() {
+      const s = getState();
+      const stored = Math.floor(s.village.stored.holz), cap = storageCap(s);
+      storeFill.style.width = (cap ? 100 * s.village.stored.holz / cap : 0).toFixed(1) + '%';
+      setText(storeText, `${fmt(stored)} / ${fmt(cap)} Holz`);
+      setText(storedText, stored > 0 ? `${fmt(stored)} Holz einsammeln` : 'Lager ist leer');
+      collectBtn.disabled = stored <= 0;
+      for (const id of BUILDING_IDS) {
+        const e = els[id], lv = level(s, id), st = upgradeStatus(s, id);
+        e.el.classList.toggle('locked', !!st.locked);
+        setText(e.lvl, st.locked ? 'gesperrt' : lv === 0 ? 'nicht gebaut' : `Stufe ${lv} / ${maxLevel(s, id)}`);
+        setText(e.effect, st.locked ? '' : effectText(s, id, lv));
+        setText(e.reason, st.reason || '');
+        e.reason.classList.toggle('hidden', !st.reason);
+        e.btn.classList.toggle('hidden', !!(st.locked || st.max));
+        if (st.cost) {
+          setText(e.gold, fmt(st.cost.gold));
+          setText(e.holz, fmt(st.cost.holz));
+          e.gold.parentElement.classList.toggle('short', s.gold < st.cost.gold);
+          e.holz.parentElement.classList.toggle('short', s.resources.holz < st.cost.holz);
+          e.holz.parentElement.classList.toggle('hidden', st.cost.holz === 0);
+        }
+        e.btn.disabled = !st.ok;
+      }
+    }
+    return { el, update };
+  }
+
   function update() {
     tabs[current].update();
     const s = getState();
     tabbar.querySelector('[data-tab="held"]').classList.toggle('badge', heroHasActions(s));
+    tabbar.querySelector('[data-tab="dorf"]').classList.toggle('badge', villageHasActions(s));
   }
 
   show('kampf');
