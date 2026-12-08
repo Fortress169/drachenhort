@@ -68,7 +68,7 @@ export const BALANCE = {
   // Ausrüstung & Beute
   loot: {
     bagSize: 30,
-    dropChance: { normal: 0.015, elite: 0.3, boss: 1 },
+    dropChance: { normal: 0.01, elite: 0.15, boss: 1 },
     bossDrops: 2,
     // Gewichte für Seltenheit: [Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär]
     rarityWeights: {
