@@ -129,4 +129,21 @@ export const BALANCE = {
     pfeilregen:  { cooldown: 12, dmg: 0.7, dmgPerRank: 0.2 },
     adlerauge:   { cooldown: 18, crit: 0.15, critPerRank: 0.04, duration: 6 },
   },
+
+  // Spezialisierungen: Wert je Rang (Rang 1–5, 1 Skillpunkt je Rang). fix = unabhängig vom Rang.
+  talents: {
+    maxRank: 5,
+    bollwerk:          { armorPct: 0.10, counter: 0.05, fix: { counterDmg: 0.8 } },
+    berserker:         { atkPct: 0.04, rage: 0.06 },
+    schildwall:        { dr: 0.03, guard: 0.10 },
+    blutrausch:        { leech: 0.025 },
+    unerschuetterlich: { hpPct: 0.06, healPlus: 0.04 },
+    raserei:           { speed: 0.05 },
+    sturmpfeile:       { chain: 0.15, fix: { every: 3 } },
+    scharfschuetzin:   { crit: 0.015, critDmg: 0.10 },
+    gewitter:          { rainPlus: 0.15, fix: { stun: 0.6 } },
+    schwachstelle:     { bigDmg: 0.08 },
+    sturmauge:         { speed: 0.04, buffPlus: 1 },
+    todesschuss:       { exec: 0.10, fix: { below: 0.4 } },
+  },
 };

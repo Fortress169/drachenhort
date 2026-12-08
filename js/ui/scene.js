@@ -11,7 +11,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
   const ents = new Map();   // id → Darstellungszustand
-  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [];
+  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [];
   let lastKill = { id: 0, x: 0 };
   let banner = null;
   const fx = {}; // Darstellungszustand je Held
@@ -109,9 +109,9 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     hfx(heroId).shake = 1;
     addText(heroX(heroId) + 4, groundY() - 70, '-' + fmt(amount), '#F08A70', 16);
   });
-  bus.on('heroHeal', ({ heroId, amount }) => {
-    addText(heroX(heroId), groundY() - 80, '+' + fmt(amount), '#8BD17A', 19, { vy: -50, g: 0, vx: 0 });
-    burst(heroX(heroId), groundY() - 35, 14, ['#8BD17A', '#D8F5C8'], 60, 0.8, 3);
+  bus.on('heroHeal', ({ heroId, amount, leech }) => {
+    addText(heroX(heroId), groundY() - 80, '+' + fmt(amount), '#8BD17A', leech ? 15 : 19, { vy: -50, g: 0, vx: 0 });
+    burst(heroX(heroId), groundY() - 35, leech ? 6 : 14, ['#8BD17A', '#D8F5C8'], 60, 0.8, 3);
   });
   bus.on('skill', ({ id, heroId, target }) => {
     const x = heroX(heroId);
@@ -128,6 +128,24 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
     if (id === 'adlerauge') {
       for (const h of getCombat().heroes) rings.push({ x: heroX(h.id), y: groundY() - 40, r: 8, max: 46, life: 0.6, maxLife: 0.6, color: '#F2C14E' });
+    }
+  });
+  // Spezialisierungen
+  bus.on('talent', ({ id, heroId, target, from, targets }) => {
+    const x = heroX(heroId);
+    if (id === 'bollwerk') {
+      hfx(heroId).lunge = 1.3;
+      addText(x + 6, groundY() - 96, 'Konter!', '#F2C14E', 14, { vy: -25, g: 0, vx: 0, life: 0.9 });
+    } else if (id === 'schildwall') {
+      addText(x, groundY() - 96, 'Abgefangen!', '#8ECAE6', 14, { vy: -25, g: 0, vx: 0, life: 0.9 });
+      rings.push({ x: x + 6, y: groundY() - 36, r: 8, max: 34, life: 0.4, maxLife: 0.4, color: '#8ECAE6' });
+    } else if (id === 'sturmpfeile' && from) {
+      const a = ent(from);
+      for (const e of targets) {
+        const b = ent(e);
+        bolts.push({ x0: a.x, y0: groundY() - 34, x1: b.x, y1: groundY() - 30 - (ENEMIES[e.key].flying ? 18 : 0), life: 0.28, max: 0.28, seed: Math.random() * 100 });
+      }
+      burst(a.x, groundY() - 34, 8, ['#8ECAE6', '#FFF6D8'], 110, 0.35, 2.5);
     }
   });
   bus.on('levelUp', ({ heroId, level }) => {
@@ -325,6 +343,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       rings = rings.filter((r) => (r.life -= dt) > 0);
       loot = loot.filter((l) => (l.life -= dt) > 0);
       arrows = arrows.filter((a) => (a.life -= dt) > 0);
+      bolts = bolts.filter((b) => (b.life -= dt) > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       return;
     }
@@ -392,6 +411,22 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       ctx.fillStyle = '#D5DCE3'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(2, -3.5); ctx.lineTo(2, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#E07A5F'; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-18, -3); ctx.lineTo(-11, 0); ctx.lineTo(-18, 3); ctx.closePath(); ctx.fill();
       ctx.restore();
+    }
+
+    // Blitze (Sturmpfeile)
+    bolts = bolts.filter((b) => (b.life -= dt) > 0);
+    for (const b of bolts) {
+      const n = 6;
+      ctx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
+      for (const [w, col] of [[5, 'rgba(142,202,230,.6)'], [2, '#FFF6D8']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(b.x0, b.y0);
+        for (let i = 1; i < n; i++) {
+          const k = i / n;
+          ctx.lineTo(b.x0 + (b.x1 - b.x0) * k, b.y0 + (b.y1 - b.y0) * k + Math.sin(b.seed + i * 2.7) * 9);
+        }
+        ctx.lineTo(b.x1, b.y1); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // Boss-Leiste
@@ -464,5 +499,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; banner = null; } };
 }

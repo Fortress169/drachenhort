@@ -8,8 +8,8 @@ export function createNewState(now = Date.now()) {
     lastSeen: now,
     gold: 0,
     heroes: {
-      bruno: { level: 1, xp: 0, skillPoints: 0, skills: { schildstoss: 1, wirbelhieb: 0, eiserner: 0 } },
-      wren:  { level: 1, xp: 0, skillPoints: 0, skills: { doppelschuss: 1, pfeilregen: 0, adlerauge: 0 } },
+      bruno: { level: 1, xp: 0, skillPoints: 0, skills: { schildstoss: 1, wirbelhieb: 0, eiserner: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
+      wren:  { level: 1, xp: 0, skillPoints: 0, skills: { doppelschuss: 1, pfeilregen: 0, adlerauge: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
     },
     party: ['bruno'],     // wer mitkämpft (Reihenfolge = vorne nach hinten)
     resources: { holz: 0, staub: 0 },

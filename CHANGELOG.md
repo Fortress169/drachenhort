@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 – Spezialisierungen (Phase 4C-1)
+- Neue Karte „Spezialisierung“ im Tab „Held“: bei Heldenstufe 10, 20 und 30 je eine von zwei Richtungen
+- Bruno: Bollwerk ↔ Berserker · Schildwall ↔ Blutrausch · Unerschütterlich ↔ Raserei
+- Wren: Sturmpfeile ↔ Scharfschützin · Gewitter ↔ Schwachstelle · Sturmauge ↔ Todesschuss
+- Jede Richtung hat 5 Ränge und kostet Skillpunkte, damit Stufenaufstiege nach den vollen Skills (ab ca. Stufe 16) wieder etwas bringen
+- Wechseln jederzeit kostenlos, gelernte Ränge wandern mit
+- Effekte im Kampf: „Konter!“, „Abgefangen!“, Blitzpfeile, die auf andere Gegner überspringen
+- Plakette am Tab „Held“ zählt offene Spezialisierungs-Wahlen mit
+- Simulation: wählt eine Richtung (SPEC=0/1) und lernt Talente
+
 ## 0.5.7 – Aufgeräumtes Detailfenster
 - Angelegte Teile: Werte nur noch einmal, in einer Tabelle mit Spalte „bei +N“ (was Verbessern bringt)
 - Verbessern-Kasten zeigt nur Kampfkraft vorher → nachher und die Kosten

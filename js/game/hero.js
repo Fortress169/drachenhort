@@ -1,6 +1,6 @@
 // Heldenwerte, Erfahrung, Skills, Gruppe. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
-import { SKILLS, HEROES } from '../config/content.js';
+import { SKILLS, HEROES, TALENTS, SPEC_LEVELS } from '../config/content.js';
 import { bonuses } from './village.js';
 import { gearTotals, setPowerFns } from './items.js';
 
@@ -10,14 +10,16 @@ export function heroStats(state, id = 'bruno', equipped = state.inventory.equipp
   const v = bonuses(state);
   const g = gearTotals(equipped);
   const h = B.heroes[id];
+  const t = talentTotals(state, id);
   return {
     id,
-    maxHp: Math.round((h.hp * Math.pow(h.hpGrowth, L - 1) + g.hp) * (v.hpMult + g.hpPct)),
-    atk: (h.atk * Math.pow(h.atkGrowth, L - 1) + g.atk) * (v.atkMult + g.atkPct),
-    armor: Math.round(h.armor + h.armorPerLevel * (L - 1) + g.armor),
-    interval: h.interval / (1 + g.speed),
-    crit: Math.min(0.75, h.crit + g.crit),
-    critMult: h.critMult + g.critDmg,
+    maxHp: Math.round((h.hp * Math.pow(h.hpGrowth, L - 1) + g.hp) * (v.hpMult + g.hpPct + t.hpPct)),
+    atk: (h.atk * Math.pow(h.atkGrowth, L - 1) + g.atk) * (v.atkMult + g.atkPct + t.atkPct),
+    armor: Math.round((h.armor + h.armorPerLevel * (L - 1) + g.armor) * (1 + t.armorPct)),
+    interval: h.interval / (1 + g.speed + t.speed),
+    crit: Math.min(0.75, h.crit + g.crit + t.crit),
+    critMult: h.critMult + g.critDmg + t.critDmg,
+    t,
     goldMult: g.goldPct,
     xpMult: 1 + g.xpPct + v.xpBonus,
     kochtopf: g.kochtopf,
@@ -25,10 +27,78 @@ export function heroStats(state, id = 'bruno', equipped = state.inventory.equipp
   };
 }
 
-// Kampfkraft als grobe Vergleichsgröße (Leben × Schaden pro Sekunde inkl. Krit)
+// Kampfkraft als grobe Vergleichsgröße (Leben × Schaden pro Sekunde inkl. Krit).
+// Bedingte Talente zählen grob mit (z. B. Berserker-Wut zur Hälfte), damit Spezialisieren sichtbar wirkt.
 export function heroPower(stats) {
   const critFactor = 1 + stats.crit * (stats.critMult - 1);
-  return stats.maxHp * (stats.atk / stats.interval) * critFactor;
+  const t = stats.t || {};
+  const dmgF = 1 + (t.rage || 0) * 0.5 + (t.counter || 0) * (t.counterDmg || 0) + (t.leech || 0) * 2
+    + (t.chain || 0) / (t.every || 1) + (t.bigDmg || 0) * 0.3 + (t.exec || 0) * 0.3;
+  const hpF = 1 / (1 - (t.dr || 0));
+  return stats.maxHp * hpF * (stats.atk / stats.interval) * critFactor * dmgF;
+}
+
+// ---------- Spezialisierungen ----------
+const TALENT_KEYS = ['armorPct', 'counter', 'counterDmg', 'atkPct', 'rage', 'dr', 'guard', 'leech', 'hpPct', 'healPlus', 'speed',
+  'chain', 'every', 'crit', 'critDmg', 'rainPlus', 'stun', 'bigDmg', 'buffPlus', 'exec', 'below'];
+
+export function talentValues(tid, rank) {
+  const def = B.talents[tid], out = {};
+  const r = Math.max(0, rank);
+  for (const [k, v] of Object.entries(def)) if (k !== 'fix') out[k] = v * r;
+  if (r > 0) Object.assign(out, def.fix || {});
+  return out;
+}
+
+// Alle Talentwerte eines Helden zusammengezählt (fehlende = 0)
+export function talentTotals(state, id) {
+  const out = Object.fromEntries(TALENT_KEYS.map((k) => [k, 0]));
+  const hero = state.heroes[id];
+  (hero.spec || []).forEach((tid, tier) => {
+    if (!tid) return;
+    const v = talentValues(tid, hero.talent[tier] || 0);
+    for (const [k, x] of Object.entries(v)) out[k] = ['counterDmg', 'every', 'stun', 'below'].includes(k) ? x : out[k] + x;
+  });
+  return out;
+}
+
+export function specOptions(heroId, tier) {
+  return Object.keys(TALENTS).filter((k) => TALENTS[k].hero === heroId && TALENTS[k].tier === tier);
+}
+
+export function specUnlocked(state, heroId, tier) { return state.heroes[heroId].level >= SPEC_LEVELS[tier]; }
+
+// Wählen oder wechseln: kostenlos, die gelernten Ränge wandern mit
+export function chooseSpec(state, heroId, tier, tid) {
+  const def = TALENTS[tid];
+  if (!def || def.hero !== heroId || def.tier !== tier || !specUnlocked(state, heroId, tier)) return false;
+  const hero = state.heroes[heroId];
+  if (hero.spec[tier] === tid) return false;
+  hero.spec[tier] = tid;
+  return true;
+}
+
+export function canLearnTalent(state, heroId, tier) {
+  const hero = state.heroes[heroId];
+  return state.party.includes(heroId) && !!hero.spec[tier] && hero.skillPoints > 0 && (hero.talent[tier] || 0) < B.talents.maxRank;
+}
+
+export function learnTalent(state, heroId, tier) {
+  if (!canLearnTalent(state, heroId, tier)) return false;
+  const hero = state.heroes[heroId];
+  hero.talent[tier] = (hero.talent[tier] || 0) + 1;
+  hero.skillPoints--;
+  return true;
+}
+
+// Offene Wahl (Stufe erreicht, aber noch keine Richtung gewählt)
+export function pendingSpecs(state, heroId) {
+  return SPEC_LEVELS.filter((_, tier) => specUnlocked(state, heroId, tier) && !state.heroes[heroId].spec[tier]).length;
+}
+
+// Kann der Held einen Skillpunkt irgendwo ausgeben?
+export function canSpendPoint(state, heroId) {
+  return skillsOf(heroId).some((k) => canLearnSkill(state, k)) || SPEC_LEVELS.some((_, tier) => canLearnTalent(state, heroId, tier));
 }
 setPowerFns(heroStats, heroPower);
 
@@ -115,5 +185,6 @@ export function heroName(id) { return HEROES[id].name; }
 
 // Gibt es etwas zu entscheiden? (für Badges)
 export function heroHasActions(state, heroId = null) {
-  return Object.keys(SKILLS).some((id) => (!heroId || SKILLS[id].hero === heroId) && canLearnSkill(state, id));
+  const ids = heroId ? [heroId] : state.party;
+  return ids.some((id) => canSpendPoint(state, id) || pendingSpecs(state, id) > 0);
 }

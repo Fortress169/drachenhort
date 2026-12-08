@@ -144,3 +144,33 @@ export const SKILLS = {
 };
 
 export function pct(x, d = 0) { return `${(x * 100).toFixed(d).replace('.', ',')} %`; }
+
+// Spezialisierungen: bei Heldenstufe 10, 20 und 30 je eine von zwei Richtungen.
+// Links eher Schutz/Streuung, rechts eher Schaden/Präzision. Wechseln ist (vorerst) kostenlos, Ränge bleiben erhalten.
+export const SPEC_LEVELS = [10, 20, 30];
+export const TALENTS = {
+  bollwerk:          { hero: 'bruno', tier: 0, name: 'Bollwerk', short: 'Rüstung & Konter',
+                       desc: (v) => `+${pct(v.armorPct)} Rüstung. ${pct(v.counter)} Chance, nach einem Treffer mit ${pct(v.counterDmg)} Schaden zurückzuschlagen.` },
+  berserker:         { hero: 'bruno', tier: 0, name: 'Berserker', short: 'Wut bei wenig Leben',
+                       desc: (v) => `+${pct(v.atkPct)} Angriff, dazu bis zu +${pct(v.rage)}, je weniger Leben Bruno hat.` },
+  schildwall:        { hero: 'bruno', tier: 1, name: 'Schildwall', short: 'Beschützt die Gruppe',
+                       desc: (v) => `Nimmt ${pct(v.dr)} weniger Schaden. ${pct(v.guard)} Chance, Angriffe auf die hintere Reihe abzufangen.` },
+  blutrausch:        { hero: 'bruno', tier: 1, name: 'Blutrausch', short: 'Heilt sich beim Zuschlagen',
+                       desc: (v) => `Heilt sich um ${pct(v.leech, 1)} des Schadens, den er austeilt.` },
+  unerschuetterlich: { hero: 'bruno', tier: 2, name: 'Unerschütterlich', short: 'Mehr Leben',
+                       desc: (v) => `+${pct(v.hpPct)} Leben. Eiserner Wille heilt zusätzlich ${pct(v.healPlus)} der Max-LP.` },
+  raserei:           { hero: 'bruno', tier: 2, name: 'Raserei', short: 'Schneller zuschlagen',
+                       desc: (v) => `+${pct(v.speed)} Angriffstempo.` },
+  sturmpfeile:       { hero: 'wren', tier: 0, name: 'Sturmpfeile', short: 'Blitz trifft alle',
+                       desc: (v) => `Jeder ${v.every}. Schuss ist ein Blitzpfeil: Er springt auf alle anderen Gegner über, je ${pct(v.chain)} Schaden.` },
+  scharfschuetzin:   { hero: 'wren', tier: 0, name: 'Scharfschützin', short: 'Kritische Treffer',
+                       desc: (v) => `+${pct(v.crit, 1)} Krit-Chance und +${pct(v.critDmg)} Krit-Schaden.` },
+  gewitter:          { hero: 'wren', tier: 1, name: 'Gewitter', short: 'Stärkerer Pfeilregen',
+                       desc: (v) => `Pfeilregen macht +${pct(v.rainPlus)} Schaden und betäubt alle Getroffenen ${String(v.stun).replace('.', ',')} s.` },
+  schwachstelle:     { hero: 'wren', tier: 1, name: 'Schwachstelle', short: 'Gegen Elite & Bosse',
+                       desc: (v) => `+${pct(v.bigDmg)} Schaden gegen Elite-Gegner und Bosse.` },
+  sturmauge:         { hero: 'wren', tier: 2, name: 'Sturmauge', short: 'Schneller schießen',
+                       desc: (v) => `+${pct(v.speed)} Angriffstempo. Adlerauge wirkt ${v.buffPlus} s länger.` },
+  todesschuss:       { hero: 'wren', tier: 2, name: 'Todesschuss', short: 'Erledigt Angeschlagene',
+                       desc: (v) => `+${pct(v.exec)} Schaden gegen Gegner unter ${pct(v.below)} Leben.` },
+};

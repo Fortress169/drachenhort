@@ -38,7 +38,7 @@ function makeHero(state, id) {
   const stats = heroStats(state, id);
   const cds = {};
   for (const k of Object.keys(state.heroes[id].skills)) cds[k] = START_CDS[k] ?? 2;
-  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0 };
+  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0 };
 }
 function c0(id) { return id === 'bruno' ? 0 : 0.25; }
 
@@ -160,6 +160,7 @@ function pickTarget(c, def) {
   const up = c.heroes.filter((h) => !h.down);
   if (!up.length) return null;
   if (def.backline && up.length > 1) {
+    if (Math.random() < up[0].stats.t.guard) { c.emit('talent', { id: 'schildwall', heroId: up[0].id }); return up[0]; }
     const back = up.slice(1);
     return back[Math.floor(Math.random() * back.length)];
   }
@@ -185,6 +186,15 @@ function updateFight(c, state, dt) {
       if (target) {
         h.atkTimer += h.stats.interval;
         hitEnemy(c, state, h, target, h.stats.atk, 'attack');
+        const t = h.stats.t;
+        if (t.chain > 0 && ++h.shots >= t.every) {
+          h.shots = 0;
+          const others = c.enemies.filter((e) => e.hp > 0 && e !== target);
+          if (others.length) {
+            c.emit('talent', { id: 'sturmpfeile', heroId: h.id, from: target, targets: others });
+            for (const e of others) hitEnemy(c, state, h, e, h.stats.atk * t.chain, 'chain');
+          }
+        }
       } else h.atkTimer = 0;
     }
   }
@@ -235,9 +245,14 @@ function updateFight(c, state, dt) {
       if (!h) break;
       const armor = h.stats.armor;
       const reduce = armor / (armor + C.armorK(s));
-      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce)));
+      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - h.stats.t.dr)));
       h.hp -= dmg;
       c.emit('heroHit', { heroId: h.id, amount: dmg, by: e });
+      if (h.hp > 0 && h.stats.t.counter > 0 && Math.random() < h.stats.t.counter) {
+        c.emit('talent', { id: 'bollwerk', heroId: h.id, target: e });
+        hitEnemy(c, state, h, e, h.stats.atk * h.stats.t.counterDmg, 'counter');
+        if (e.hp <= 0) continue;
+      }
       if (h.stats.kochtopf && Math.random() < B.loot.kochtopfChance) {
         e.stun = Math.max(e.stun, 2);
         c.emit('laugh', { enemy: e });
@@ -277,7 +292,7 @@ function castSkills(c, state, h, alive) {
       const v = skillValues('eiserner', sk.eiserner);
       if (h.hp < h.stats.maxHp * v.threshold) {
         use('eiserner');
-        const amount = Math.round(h.stats.maxHp * v.heal);
+        const amount = Math.round(h.stats.maxHp * (v.heal + h.stats.t.healPlus));
         h.hp = Math.min(h.stats.maxHp, h.hp + amount);
         c.emit('heroHeal', { heroId: h.id, amount });
       }
@@ -297,7 +312,7 @@ function castSkills(c, state, h, alive) {
   } else if (h.id === 'wren') {
     if (ready('adlerauge')) {
       const v = use('adlerauge');
-      c.buff = { crit: v.crit, time: v.duration };
+      c.buff = { crit: v.crit, time: v.duration + h.stats.t.buffPlus };
     }
     if (ready('doppelschuss')) {
       const target = weakest(c);
@@ -311,7 +326,12 @@ function castSkills(c, state, h, alive) {
     }
     if (ready('pfeilregen')) {
       const v = use('pfeilregen');
-      for (const e of alive) if (e.hp > 0) hitEnemy(c, state, h, e, h.stats.atk * v.dmg, 'skill');
+      const t = h.stats.t;
+      for (const e of alive) {
+        if (e.hp <= 0) continue;
+        if (t.stun > 0) e.stun = Math.max(e.stun, t.stun);
+        hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (1 + t.rainPlus), 'skill');
+      }
     }
   }
 }
@@ -319,10 +339,25 @@ function castSkills(c, state, h, alive) {
 function hitEnemy(c, state, h, e, base, source) {
   if (e.hp <= 0) return;
   const crit = Math.random() < h.stats.crit + c.buff.crit;
-  let dmg = roll(base) * (crit ? h.stats.critMult : 1);
+  const t = h.stats.t;
+  let mult = 1;
+  if (t.rage > 0) mult += t.rage * (1 - Math.max(0, h.hp) / h.stats.maxHp);
+  if (t.bigDmg > 0 && e.rank !== 'normal') mult += t.bigDmg;
+  if (t.exec > 0 && e.hp / e.maxHp < t.below) mult += t.exec;
+  let dmg = roll(base) * mult * (crit ? h.stats.critMult : 1);
   const skin = e.skin > 0 ? ENEMIES[e.key].stoneskin.reduce : 0;
   dmg = Math.max(1, Math.round(dmg * (1 - skin)));
   e.hp -= dmg;
+  // Blutrausch: Heilung sammeln und gebündelt anzeigen
+  if (t.leech > 0 && !h.down) {
+    h.leech += dmg * t.leech;
+    const amount = Math.min(Math.floor(h.leech), h.stats.maxHp - h.hp);
+    if (h.leech >= h.stats.maxHp * 0.04 || (amount > 0 && h.hp + amount >= h.stats.maxHp)) {
+      h.hp += Math.max(0, amount);
+      h.leech = 0;
+      if (amount > 0) c.emit('heroHeal', { heroId: h.id, amount, leech: true });
+    }
+  }
   c.emit('enemyHit', { enemy: e, amount: dmg, crit, source, heroId: h.id, blocked: skin > 0 });
   if (e.hp <= 0) {
     e.hp = 0;

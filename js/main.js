@@ -5,7 +5,7 @@ import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea } from './game/combat.js';
-import { learnSkill, xpToNext, gainXp } from './game/hero.js';
+import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent } from './game/hero.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
 import { equip, equipBest, salvage, salvageJunk, upgradeItem, makeItem, receive } from './game/items.js';
 import { RARITIES } from './config/content.js';
@@ -68,6 +68,8 @@ function showWelcome(sum) {
 // ---------- Aktionen aus der Bedienung ----------
 const actions = {
   learn(id) { if (learnSkill(state, id)) { persist(); } },
+  chooseSpec(heroId, tier, tid) { if (chooseSpec(state, heroId, tier, tid)) { refreshHero(combat, state); persist(); } },
+  learnTalent(heroId, tier) { if (learnTalent(state, heroId, tier)) { refreshHero(combat, state); persist(); } },
   collect() {
     const got = collect(state);
     if (got.holz > 0) {

@@ -1,8 +1,9 @@
 // Unterer Bedienbereich: Tabs "Kampf", "Held", "Beute", "Dorf", "Mehr". Logik bleibt in game/.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, SKILLS, HEROES, HERO_IDS, BUILDINGS, ENEMIES } from '../config/content.js';
+import { AREAS, SKILLS, HEROES, HERO_IDS, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS } from '../config/content.js';
 import { VERSION } from '../config/version.js';
-import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill } from '../game/hero.js';
+import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill, canSpendPoint, pendingSpecs,
+  specOptions, specUnlocked, talentValues, canLearnTalent } from '../game/hero.js';
 import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap } from '../game/village.js';
 import { h, setText, coin, wood } from './dom.js';
 import { createLootTab } from './loot-panel.js';
@@ -15,7 +16,7 @@ const AREA_DOTS = ['#7FB069', '#5FB8B4'];
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {
-  const skillPts = Object.fromEntries(s.party.map((id) => [id, HERO_IDS.includes(id) && skillsOf(id).some((k) => canLearnSkill(s, k)) ? s.heroes[id].skillPoints : 0]));
+  const skillPts = Object.fromEntries(s.party.map((id) => [id, (canSpendPoint(s, id) ? s.heroes[id].skillPoints : 0) + pendingSpecs(s, id)]));
   const ups = bestUpgrades(s);
   const upsBy = {};
   for (const u of ups) upsBy[u.hero] = (upsBy[u.hero] || 0) + 1;
@@ -39,7 +40,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   const who = () => party().length > 1 ? 'Die Gruppe trainiert' : 'Bruno trainiert';
   bus.on('newStage', ({ stage }) => pushLog(`Stufe ${stage} freigeschaltet`, 'good'));
   bus.on('newArea', ({ area }) => pushLog(`Neues Gebiet: ${AREAS[area].name}`, 'gold'));
-  bus.on('levelUp', ({ heroId, level }) => pushLog(`${HEROES[heroId].name} erreicht Heldenstufe ${level} (+1 Skillpunkt)`, 'gold'));
+  bus.on('levelUp', ({ heroId, level }) => {
+    pushLog(`${HEROES[heroId].name} erreicht Heldenstufe ${level} (+1 Skillpunkt)`, 'gold');
+    if (SPEC_LEVELS.includes(level)) pushLog(`${HEROES[heroId].name} kann eine Spezialisierung wählen!`, 'gold');
+  });
   bus.on('defeat', ({ stage }) => pushLog(`Niederlage auf Stufe ${stage}. ${who()} eine Stufe tiefer.`, 'bad'));
   bus.on('bossDefeated', ({ area }) => pushLog(`${bossName(area)} ist besiegt!`, 'gold'));
   bus.on('heroDown', ({ heroId }) => pushLog(`${HEROES[heroId].name} ist gefallen und steht gleich wieder auf.`, 'bad'));
@@ -216,6 +220,43 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       return el;
     }));
 
+    // Spezialisierungen: je Stufe (10/20/30) zwei Richtungen zur Wahl, danach Ränge mit Skillpunkten
+    const specBox = h('div', { class: 'spec-list' });
+    let specKey = '';
+    function renderSpecs(s) {
+      const hero = s.heroes[sel];
+      const key = [sel, hero.level >= 30 ? 3 : hero.level >= 20 ? 2 : hero.level >= 10 ? 1 : 0, hero.spec.join(), hero.talent.join(), hero.skillPoints, s.party.join()].join('|');
+      if (key === specKey) return;
+      specKey = key;
+      specBox.replaceChildren(...SPEC_LEVELS.map((lv, tier) => {
+        const open = specUnlocked(s, sel, tier);
+        const cur = hero.spec[tier];
+        const rank = cur ? hero.talent[tier] || 0 : 0;
+        const opts = specOptions(sel, tier);
+        const choose = (tid) => { if (tid !== cur) { actions.chooseSpec(sel, tier, tid); } };
+        const seg = h('div', { class: 'spec-opts' }, opts.map((tid) => h('button', {
+          class: 'spec-opt' + (tid === cur ? ' active' : ''), disabled: !open || null, onClick: () => choose(tid),
+        }, h('b', {}, TALENTS[tid].name), h('small', {}, TALENTS[tid].short))));
+        const head = h('div', { class: 'spec-head' }, h('span', { class: 'spec-lv' }, open ? `Ab Stufe ${lv}` : `🔒 Ab Stufe ${lv}`));
+        let desc;
+        if (!open) desc = h('p', { class: 'desc muted' }, `Wird ab Heldenstufe ${lv} freigeschaltet.`);
+        else if (!cur) desc = h('p', { class: 'desc spec-pick' }, 'Wähle eine Richtung.');
+        else {
+          head.append(h('div', { class: 'pips' }, Array.from({ length: B.talents.maxRank }, (_, i) => h('i', { class: i < rank ? 'on' : '' }))),
+            h('small', { class: 'rank' }, `${rank}/${B.talents.maxRank}`));
+          desc = h('p', { class: 'desc' }, TALENTS[cur].desc(talentValues(cur, Math.max(1, rank))) + (rank === 0 ? ' Noch kein Punkt investiert.' : ''));
+        }
+        const row = h('div', { class: 'spec-tier' + (!open ? ' locked' : !cur ? ' pending' : '') + (rank >= B.talents.maxRank ? ' maxed' : '') }, head, seg);
+        const body = h('div', { class: 'spec-body' }, desc);
+        if (cur && rank < B.talents.maxRank) {
+          body.append(h('button', { class: 'btn btn-primary btn-learn', disabled: !canLearnTalent(s, sel, tier) || null, 'aria-label': `${TALENTS[cur].name} verbessern`,
+            onClick: () => { actions.learnTalent(sel, tier); requestAnimationFrame(() => specBox.children[tier]?.classList.add('learned')); } }, '+1'));
+        }
+        row.append(body);
+        return row;
+      }));
+    }
+
     const el = h('div', { class: 'tab' },
       seg.el,
       h('section', { class: 'card' },
@@ -223,7 +264,11 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         role,
         h('div', { class: 'bar' }, xpFill, xpText),
         grid),
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList));
+      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList),
+      h('section', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', {}, 'Spezialisierung')),
+        h('p', { class: 'muted small' }, 'Wechseln geht jederzeit kostenlos, gelernte Ränge bleiben erhalten.'),
+        specBox));
     onSwipe(el, (dir) => {
       const pt = getState().party, i = pt.indexOf(sel);
       if (pt[i + dir]) pick(pt[i + dir]);
@@ -251,6 +296,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       setText(statEls.power, fmt(Math.sqrt(heroPower(st))));
       setText(pts, `${hero.skillPoints} Punkt${hero.skillPoints === 1 ? '' : 'e'} frei`);
       pts.classList.toggle('hidden', hero.skillPoints === 0);
+      renderSpecs(s);
       for (const [id, e] of Object.entries(skillEls)) {
         const def = SKILLS[id];
         e.el.hidden = def.hero !== sel;

@@ -2,7 +2,7 @@
 // Simuliert einen Spieler, der alle N Minuten reinschaut und sinnvoll entscheidet.
 import { createNewState } from '../js/core/state.js';
 import { createCombat, update, refreshHero } from '../js/game/combat.js';
-import { learnSkill, canLearnSkill } from '../js/game/hero.js';
+import { learnSkill, canLearnSkill, chooseSpec, learnTalent, specOptions, specUnlocked } from '../js/game/hero.js';
 import { collect, upgrade, upgradeStatus, BUILDING_IDS } from '../js/game/village.js';
 import { equipBest, salvageJunk, upgradeItem } from '../js/game/items.js';
 import { SLOT_IDS, SKILLS, AREAS } from '../js/config/content.js';
@@ -27,6 +27,12 @@ while (c.time < hours * 3600) {
   if (c.time >= nextSession) {
     nextSession += sessionMin * 60;
     for (let k = 0; k < 50; k++) for (const id of order) learnSkill(state, id);
+    // Spezialisierung: SPEC=0 (linke Richtung) oder 1 (rechte Richtung), Standard 1
+    const side = Number(process.env.SPEC ?? 1);
+    for (const hid of state.party) for (let tier = 0; tier < 3; tier++) {
+      if (specUnlocked(state, hid, tier) && !state.heroes[hid].spec[tier]) chooseSpec(state, hid, tier, specOptions(hid, tier)[side]);
+      for (let k = 0; k < 5; k++) learnTalent(state, hid, tier);
+    }
     collect(state);
     // Einfache Spielerstrategie: Dorfplatz, dann Taverne, sonst das günstigste mögliche Upgrade
     for (;;) {
