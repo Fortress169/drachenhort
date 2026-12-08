@@ -6,7 +6,7 @@ import { fmt } from './format.js';
 
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif';
 
-export function createScene(canvas, bus, getCombat, getState) {
+export function createScene(canvas, bus, getCombat, getState, getTopInset = () => 0) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
@@ -25,8 +25,9 @@ export function createScene(canvas, bus, getCombat, getState) {
   new ResizeObserver(resize).observe(canvas.parentElement);
   resize();
 
-  const groundY = () => H * 0.8;
+  const groundY = () => H * 0.84;
   const heroX = () => W * 0.24;
+  const sunY = () => getTopInset() + (groundY() - getTopInset()) * 0.3;
 
   function ent(e) {
     let s = ents.get(e.id);
@@ -110,8 +111,8 @@ export function createScene(canvas, bus, getCombat, getState) {
     g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // Sonne
-    ctx.fillStyle = 'rgba(255,246,216,.85)'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,246,216,.35)'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 40, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,216,.85)'; ctx.beginPath(); ctx.arc(W * 0.8, sunY(), 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,216,.35)'; ctx.beginPath(); ctx.arc(W * 0.8, sunY(), 40, 0, Math.PI * 2); ctx.fill();
 
     // Ferne Hügel
     const o1 = scroll * 0.12;
@@ -214,8 +215,9 @@ export function createScene(canvas, bus, getCombat, getState) {
     // Boss-Leiste
     const boss = c.enemies.find((e) => e.rank === 'boss' && e.hp > 0);
     if (boss) {
-      bar(W / 2, 40, W * 0.7, 14, boss.hp / boss.maxHp, '#E07A5F');
-      outlinedText(boss.name, W / 2, 28, 14, '#FBF3E0');
+      const by = getTopInset() + 22;
+      bar(W / 2, by, W * 0.7, 14, boss.hp / boss.maxHp, '#E07A5F');
+      outlinedText(boss.name, W / 2, by - 11, 14, '#FBF3E0');
     }
 
     // Ringe
@@ -257,8 +259,9 @@ export function createScene(canvas, bus, getCombat, getState) {
         const k = banner.life / banner.max;
         const ease = k > 0.85 ? 1 - (k - 0.85) / 0.15 : 1;
         ctx.globalAlpha = Math.min(1, k * 4);
-        outlinedText(banner.text, W / 2, H * 0.27 - (1 - ease) * 20, 24, banner.color);
-        if (banner.sub) outlinedText(banner.sub, W / 2, H * 0.27 + 24, 14, '#FBF3E0', 700);
+        const top = getTopInset(), y = top + (groundY() - 110 - top) * 0.5 + 12;
+        outlinedText(banner.text, W / 2, y - (1 - ease) * 20, 24, banner.color);
+        if (banner.sub) outlinedText(banner.sub, W / 2, y + 24, 14, '#FBF3E0', 700);
         ctx.globalAlpha = 1;
       }
     }

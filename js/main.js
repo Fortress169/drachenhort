@@ -148,7 +148,9 @@ bus.on('kill', () => { goldEl.parentElement.classList.remove('pulse'); void gold
 // ---------- Start ----------
 const elapsed = (Date.now() - state.lastSeen) / 1000;
 newCombat();
-const scene = createScene(document.getElementById('scene'), bus, () => combat, () => state);
+const topbarEl = document.querySelector('.topbar');
+const scene = createScene(document.getElementById('scene'), bus, () => combat, () => state,
+  () => topbarEl.offsetTop + topbarEl.offsetHeight);
 const panels = createPanels({
   root: document.getElementById('panel'),
   tabbar: document.getElementById('tabbar'),
@@ -179,6 +181,12 @@ if (isNew) {
   });
 } else if (elapsed > 3) {
   catchUp(elapsed);
+}
+
+// Im Safari-Browser (nicht installiert): Hinweis auf Vollbild-Modus
+if (navigator.standalone === false && !sessionStorage.getItem('dh.installHint')) {
+  sessionStorage.setItem('dh.installHint', '1');
+  setTimeout(() => toast('Tipp: Teilen → „Zum Home-Bildschirm“ – dann läuft Drachenhort im Vollbild ohne Adressleiste.', { duration: 7000 }), 1500);
 }
 
 document.getElementById('splash')?.classList.add('hide');

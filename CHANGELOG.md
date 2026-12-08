@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 – Mehr Platz auf dem Bildschirm
+- Kopfzeile (Gold, Heldenstufe) liegt jetzt direkt über der Kampfszene statt in einer eigenen Leiste
+- Kampfszene richtet ihre Höhe nach dem wirklich sichtbaren Bereich (Safari-Adressleiste wird berücksichtigt)
+- Tab-Leiste und Karten etwas kompakter
+- Hinweis auf den Vollbild-Modus, wenn das Spiel im Safari-Browser statt als App läuft
+
 ## 0.1.0 – Prototyp 1: Kampf im Flüsterwald
 - PWA-Grundgerüst: installierbar über „Zum Home-Bildschirm“, Vollbild, läuft komplett offline (Service Worker)
 - Update-Hinweis, wenn eine neue Version bereitsteht
