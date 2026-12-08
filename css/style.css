@@ -600,3 +600,16 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .seg2.n3 .seg-count { top: -7px; right: -2px; z-index: 2; }
 .seg-areas.n3 .seg-dot { display: none; }
 .seg-areas.n3 .seg-label { font-size: 13px; }
+
+/* v0.7.1 Schadensanzeige in der Gruppen-Karte */
+.dmg-head { margin-bottom: 12px; }
+.dmg-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; margin-bottom: 6px; }
+.dmg-title small { font-weight: 700; color: #85727A; font-size: 12px; }
+.dmg-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(59,42,47,.1); border: 2px solid #3B2A2F; gap: 2px; }
+.dmg-stack i { flex: 0 0 0; flex-grow: 0; transition: flex-grow .6s ease; }
+.dmg-stack i[hidden] { display: none; }
+.party-name > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmg-val { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+.dmg-val i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #3B2A2F; align-self: center; }
+.dmg-val b { font-size: 14px; }
+.dmg-val small { font-weight: 700; color: #85727A; font-size: 12px; }

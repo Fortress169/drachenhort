@@ -9,11 +9,13 @@ import { h, setText, coin, wood } from './dom.js';
 import { createLootTab } from './loot-panel.js';
 import { bestUpgrades, itemUpgradeStatus, allEquipped } from '../game/items.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
+import { meterSnapshot } from '../game/dmgmeter.js';
 import { avatar, segmented, onSwipe } from './widgets.js';
 import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
 const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9'];
+export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9' };
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {
@@ -102,10 +104,19 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
 
     // Gruppe: je Held eine kompakte Zeile
     const rows = {};
-    const partyCard = h('section', { class: 'card' }, HERO_IDS.map((hid) => {
+    // Schaden: Anteil der letzten Minute Kampfzeit als geteilter Balken
+    const dmgTotal = h('small');
+    const dmgSegs = Object.fromEntries(HERO_IDS.map((hid) => [hid, h('i', { style: `background:${HERO_COLORS[hid]}` })]));
+    const dmgHead = h('div', { class: 'dmg-head' },
+      h('div', { class: 'dmg-title' }, h('b', {}, 'Schaden'), dmgTotal),
+      h('div', { class: 'dmg-stack' }, Object.values(dmgSegs)));
+    const partyCard = h('section', { class: 'card' }, dmgHead, HERO_IDS.map((hid) => {
       const hpFill = h('div', { class: 'bar-fill hp' });
       const hpText = h('span', { class: 'bar-text' });
       const lvl = h('small');
+      const dmgPct = h('b');
+      const dmgDps = h('small');
+      const dmgEl = h('span', { class: 'dmg-val' }, h('i', { style: `background:${HERO_COLORS[hid]}` }), dmgPct, dmgDps);
       const cdEls = {};
       const skillRow = h('div', { class: 'cd-row' }, skillsOf(hid).map((id) => {
         const fill = h('div', { class: 'cd-fill' });
@@ -117,10 +128,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         h('div', { class: 'party-top' },
           avatar(hid, 36),
           h('div', { class: 'party-info' },
-            h('div', { class: 'party-name' }, h('b', {}, HEROES[hid].name), lvl),
+            h('div', { class: 'party-name' }, h('span', {}, h('b', {}, HEROES[hid].name), ' ', lvl), dmgEl),
             h('div', { class: 'bar' }, hpFill, hpText))),
         skillRow);
-      rows[hid] = { el, hpFill, hpText, lvl, cdEls };
+      rows[hid] = { el, hpFill, hpText, lvl, cdEls, dmgPct, dmgDps };
       return el;
     }));
     const logList = h('ul', { class: 'log' });
@@ -167,11 +178,22 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         setText(blockedText, `Stufe ${p.blocked.stage}${where} war zu schwer. ${subj} stark genug ist:`);
         blockedFill.style.width = (ratio * 100).toFixed(0) + '%';
       }
+      const m = meterSnapshot(c.meter);
+      const ready = m.time >= 3 && m.total > 0;
+      setText(dmgTotal, ready ? `letzte ${m.time >= 59 ? 'Minute' : Math.floor(m.time) + ' s'} · ${fmt(Math.round(m.dps))}/s` : 'wird gemessen …');
+      for (const hid of HERO_IDS) {
+        const share = ready && c.heroes.some((x) => x.id === hid) ? (m.heroes[hid]?.share || 0) : 0;
+        dmgSegs[hid].style.flexGrow = share.toFixed(3);
+        dmgSegs[hid].hidden = share <= 0;
+      }
       for (const hid of HERO_IDS) {
         const r = rows[hid], ch = c.heroes.find((x) => x.id === hid);
         r.el.hidden = !ch;
         if (!ch) continue;
-        setText(r.lvl, `Stufe ${s.heroes[hid].level} · ${HEROES[hid].className}`);
+        setText(r.lvl, `Stufe ${s.heroes[hid].level}`);
+        const hm = m.heroes[hid];
+        setText(r.dmgPct, ready ? fmtPct(hm?.share || 0) : '–');
+        setText(r.dmgDps, ready ? `${fmt(Math.round(hm?.dps || 0))}/s` : '');
         r.hpFill.style.width = (100 * ch.hp / ch.stats.maxHp).toFixed(1) + '%';
         r.hpFill.classList.toggle('down', ch.down);
         r.hpFill.classList.toggle('low', !ch.down && ch.hp < ch.stats.maxHp * 0.3);

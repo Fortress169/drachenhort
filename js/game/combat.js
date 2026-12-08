@@ -5,6 +5,7 @@ import { AREAS, ENEMIES, elementMult } from '../config/content.js';
 import { heroStats, partyPower, gainXp, skillValues, recruit } from './hero.js';
 import { bonuses, updateVillage } from './village.js';
 import { rollDrops, receive } from './items.js';
+import { createMeter, meterAdd, meterTick } from './dmgmeter.js';
 
 let nextId = 1;
 const C = B.combat;
@@ -27,6 +28,7 @@ export function createCombat(state, emit = () => {}, opts = {}) {
     heroes: [],          // Kampfzustand je Gruppenmitglied, vorne (Tank) nach hinten
     buff: { crit: 0, time: 0 },
     time: 0,
+    meter: createMeter(B.combat.meterWindow),
   };
   startStage(c, state);
   return c;
@@ -71,6 +73,7 @@ export function update(c, state, dt) {
   c.time += dt;
   state.stats.playTime += dt;
   updateVillage(state, dt);
+  if (c.phase === 'fight') meterTick(c.meter, dt);
   switch (c.phase) {
     case 'walk':
       for (const h of c.heroes) {
@@ -397,6 +400,7 @@ function hitEnemy(c, state, h, e, base, source, element = 'phys') {
   const sk = ENEMIES[e.key].stoneskin;
   const skin = e.skin > 0 && !(sk.physOnly && element !== 'phys') ? sk.reduce : 0;
   dmg = Math.max(1, Math.round(dmg * (1 - skin)));
+  meterAdd(c.meter, h.id, Math.min(dmg, e.hp)); // nur echter Schaden, kein Überschuss
   e.hp -= dmg;
   // Blutrausch: Heilung sammeln und gebündelt anzeigen
   if (t.leech > 0 && !h.down) {

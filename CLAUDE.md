@@ -86,7 +86,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - 4C aufgeteilt: 4C-1 Spezialisierungen → 4C-2 Magier Fizzwick + Elemente + Nebelfriedhof (Boss Rasselbein).
 - v0.6.0 Spezialisierungen (4C-1).
 - v0.6.1 große Auswahl-Ansicht für Spezialisierungen + kompakte „Weg“-Karte: Feedback „passt“.
-- Aktuell: v0.7.0 Fizzwick + Elemente + Nebelfriedhof (4C-2), wartet auf Feedback. Danach weitere Gebiete bis Frostwyrm (Ork-Steppe, Frostgipfel), Klerikerin Sela, Schurke Nyx.
+- v0.7.0 Fizzwick + Elemente + Nebelfriedhof (4C-2).
+- Aktuell: v0.7.1 Schadensanzeige je Held (letzte Minute Kampfzeit), wartet auf Feedback. Danach weitere Gebiete bis Frostwyrm (Ork-Steppe, Frostgipfel), Klerikerin Sela, Schurke Nyx.
 - Abweichung: Feuer ist auch stark gegen Untote (solange es noch keine Klerikerin mit Licht gibt). Fizzwick kommt nach Brockenbauch, die Klerikerin fehlt noch (Grunzbart befreit vorerst niemanden).
 - Abweichung: Spezialisierungen haben je 5 Ränge (Skillpunkte), damit Punkte nach vollen Skills nicht verpuffen. Wechsel kostenlos, bis es den Magierturm gibt.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.

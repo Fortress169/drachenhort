@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 – Schadensanzeige
+- Kampf-Tab: Karte „Schaden“ mit geteiltem Balken (Anteil je Held) und Gruppen-Schaden pro Sekunde
+- Je Held: Anteil in % und Schaden pro Sekunde, gemessen über die letzte Minute Kampfzeit (Laufwege zählen nicht, Überschuss-Schaden auf fast tote Gegner auch nicht)
+- Heldenfarben: Bruno blau, Wren grün, Fizzwick lila
+
 ## 0.7.0 – Fizzwick, Elemente & Nebelfriedhof (Phase 4C-2)
 - Neuer Held: Gnom-Magier **Fizzwick**, befreit durch den Sieg über Brockenbauch (bestehende Spielstände bekommen ihn sofort)
   - Skills: Feuerball (Fläche), Frostnova (verlangsamt alle), Kettenblitz (springt durch mehrere Gegner)
