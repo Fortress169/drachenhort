@@ -108,6 +108,8 @@ function spawnWave(c, state) {
   const list = [];
   if (isBossStage(stage)) {
     list.push(makeEnemy(state, area.boss, 'boss'));
+    const guard = ENEMIES[area.boss].guard;
+    if (guard) list.push(makeEnemy(state, guard.enemy, 'guard'));
   } else {
     const pool = [...area.pools].reverse().find((p) => stage >= p.from).enemies;
     const pick = () => pool[Math.floor(Math.random() * pool.length)];
@@ -128,7 +130,7 @@ export function makeEnemy(state, key, rank = 'normal') {
   const def = ENEMIES[key];
   const s = globalStage(state);
   const E = B.enemy;
-  const m = rank === 'boss' ? B.boss : rank === 'elite' ? B.elite : { hp: 1, atk: 1, gold: 1, xp: 1 };
+  const m = rank === 'boss' ? B.boss : rank === 'elite' ? B.elite : rank === 'minion' ? B.minion : rank === 'guard' ? B.guard : { hp: 1, atk: 1, gold: 1, xp: 1 };
   const maxHp = Math.round(E.hpBase * Math.pow(E.hpGrowth, s - 1) * def.hp * m.hp);
   return {
     id: nextId++,
@@ -145,7 +147,11 @@ export function makeEnemy(state, key, rank = 'normal') {
     gold: Math.max(1, Math.round(E.goldBase * Math.pow(E.goldGrowth, s - 1) * m.gold)),
     xp: Math.max(1, Math.round(E.xpBase * Math.pow(E.xpGrowth, s - 1) * m.xp)),
     ilvl: s,
-    summonTimer: def.summon ? def.summon.every : 0,
+    summonTimer: def.summon ? (def.summon.first ?? def.summon.every) : 0,
+    guardTimer: def.guard ? def.guard.respawn : 0, guardHeal: 0,
+    doomTimer: def.doom ? def.doom.every : 0,
+    melt: 0,             // Eispanzer geschmolzen (Sekunden)
+    horde: 0,            // Anzahl Helfer (Kriegshorde)
     healTimer: def.heal ? def.heal.every * (0.6 + Math.random() * 0.4) : 0,
     skinTimer: def.stoneskin ? def.stoneskin.every * 0.6 : 0,
     skin: 0,             // Steinhaut aktiv (Sekunden)
@@ -246,6 +252,7 @@ function updateFight(c, state, dt) {
     }
     if (e.blind > 0) e.blind -= dt;
     if (e.skin > 0) e.skin -= dt;
+    if (def.horde) e.horde = c.enemies.filter((x) => x.hp > 0 && x !== e && x.key === def.summon.enemy).length;
     if (e.stun > 0) { e.stun -= dt; continue; }
     if (def.summon) {
       e.summonTimer -= dt;
@@ -253,11 +260,49 @@ function updateFight(c, state, dt) {
         e.summonTimer = def.summon.every;
         const adds = c.enemies.filter((x) => x.hp > 0 && x.key === def.summon.enemy).length;
         if (adds < def.summon.max) {
-          const add = makeEnemy(state, def.summon.enemy);
+          const add = makeEnemy(state, def.summon.enemy, def.summon.minion ? 'minion' : 'normal');
           c.enemies.push(add);
           c.emit('summon', { by: e, enemy: add });
         }
       }
+    }
+    if (def.guard) {
+      // Schamanen-Schutz: solange der Beschützer steht, heilt sich der Boss laufend
+      const g = c.enemies.find((x) => x.hp > 0 && x.key === def.guard.enemy);
+      if (g) {
+        e.guardHeal += e.maxHp * def.guard.heal * dt;
+        if (e.guardHeal >= e.maxHp * 0.03 || (e.guardHeal >= 1 && e.hp + e.guardHeal >= e.maxHp)) {
+          const amount = Math.min(e.maxHp - e.hp, Math.round(e.guardHeal));
+          e.guardHeal = 0;
+          if (amount > 0) { e.hp += amount; c.emit('enemyHeal', { by: g, enemy: e, amount, link: true }); }
+        }
+      } else {
+        e.guardHeal = 0;
+        e.guardTimer -= dt;
+        if (e.guardTimer <= 0) {
+          e.guardTimer = def.guard.respawn;
+          const add = makeEnemy(state, def.guard.enemy, 'guard');
+          c.enemies.push(add);
+          c.emit('summon', { by: e, enemy: add, guard: true });
+        }
+      }
+    }
+    if (def.doom) {
+      // Wut-Uhr: läuft das Stundenglas ab, trifft ein Knochensturm alle
+      e.doomTimer -= dt;
+      if (e.doomTimer <= 0) {
+        e.doomTimer = def.doom.every;
+        c.emit('doom', { enemy: e });
+        for (const h of c.heroes) {
+          if (h.down) continue;
+          const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
+          if (hurtHero(c, state, h, Math.round(h.stats.maxHp * def.doom.dmg * (1 - shield)), e, { doom: true })) return;
+        }
+      }
+    }
+    if (def.iceArmor && e.melt > 0) {
+      e.melt -= dt;
+      if (e.melt <= 0) c.emit('iceForm', { enemy: e });
     }
     if (def.heal) {
       e.healTimer -= dt;
@@ -299,20 +344,21 @@ function updateFight(c, state, dt) {
           const reduce = h.stats.armor / (h.stats.armor + C.armorK(s));
           const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
           const dmg = Math.max(1, Math.round(roll(e.atk * def.breath.dmg) * (1 - reduce) * (1 - shield) * blind));
-          h.hp -= dmg;
           h.slow = def.breath.slowTime; h.slowPct = def.breath.slow;
-          c.emit('heroHit', { heroId: h.id, amount: dmg, by: e, breath: true });
-          if (h.hp <= 0) {
-            h.hp = 0; h.down = true;
-            h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1) * (1 - reviveHelp(c).fast);
-            if (c.heroes.every((x) => x.down)) { defeat(c, state); return; }
-            c.emit('heroDown', { heroId: h.id });
-          }
+          if (hurtHero(c, state, h, dmg, e, { breath: true })) return;
         }
       }
     }
     if (e.slow > 0) e.slow -= dt;
-    e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1) * (e.rage > 0 ? 1 + def.enrage.speed : 1);
+    let rage = def.horde ? 1 + def.horde.per * e.horde : 1; // Kriegshorde: wütender je mehr Helfer
+    if (e.rank === 'boss') {
+      // Boss-Wut: lange Kämpfe werden immer gefährlicher
+      const F = B.bossFury, before = e.fight || 0;
+      e.fight = before + dt;
+      if (before < F.after && e.fight >= F.after) c.emit('fury', { enemy: e });
+      if (e.fight > F.after) rage *= 1 + (e.fight - F.after) / 10 * F.per10s;
+    }
+    e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1) * (e.rage > 0 ? 1 + def.enrage.speed : 1) * rage;
     if (e.atkTimer <= 0) {
       e.atkTimer += e.interval;
       const h = pickTarget(c, def);
@@ -322,7 +368,7 @@ function updateFight(c, state, dt) {
       const armor = h.stats.armor;
       const reduce = armor / (armor + C.armorK(s));
       const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
-      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - shield) * (e.blind > 0 ? 1 - e.blindPct : 1)));
+      const dmg = Math.max(1, Math.round(roll(e.atk * rage) * (1 - reduce) * (1 - shield) * (e.blind > 0 ? 1 - e.blindPct : 1)));
       h.hp -= dmg;
       c.emit('heroHit', { heroId: h.id, amount: dmg, by: e });
       if (h.stats.glitzerschuppe && e.hp > 0 && Math.random() < B.loot.glitzerChance) {
@@ -354,6 +400,18 @@ function updateFight(c, state, dt) {
     if (c.wave >= c.waves) stageCleared(c, state);
     else { c.phase = 'walk'; c.timer = C.walkTime; }
   }
+}
+
+// Schaden an einer Heldin / einem Helden durch Flächenangriffe. true = ganze Gruppe liegt (Niederlage)
+function hurtHero(c, state, h, dmg, by, extra = {}) {
+  h.hp -= dmg;
+  c.emit('heroHit', { heroId: h.id, amount: dmg, by, ...extra });
+  if (h.hp > 0) return false;
+  h.hp = 0; h.down = true;
+  h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1) * (1 - reviveHelp(c).fast);
+  if (c.heroes.every((x) => x.down)) { defeat(c, state); return true; }
+  c.emit('heroDown', { heroId: h.id });
+  return false;
 }
 
 // Arkaner Schild: wirkt auf alle, solange die Quelle steht
@@ -537,8 +595,13 @@ function hitEnemy(c, state, h, e, base, source, element = 'phys', noCrit = false
   const eff = elementMult(element, e.key);
   if (eff > 1) mult += t.weakDmg;
   let dmg = roll(base) * mult * eff * (crit ? h.stats.critMult : 1);
-  const sk = ENEMIES[e.key].stoneskin;
-  const skin = e.skin > 0 && !(sk.physOnly && element !== 'phys') ? sk.reduce : 0;
+  const edef = ENEMIES[e.key], sk = edef.stoneskin;
+  let skin = e.skin > 0 && !(sk.physOnly && element !== 'phys') ? sk.reduce : 0;
+  // Eispanzer: Feuer schmilzt ihn, alles andere prallt größtenteils ab
+  if (edef.iceArmor) {
+    if (element === 'feuer') { if (e.melt <= 0) c.emit('iceBreak', { enemy: e }); e.melt = edef.iceArmor.melt; }
+    else if (e.melt <= 0) skin = Math.max(skin, edef.iceArmor.reduce);
+  }
   dmg = Math.max(1, Math.round(dmg * (1 - skin)));
   meterAdd(c.meter, h.id, Math.min(dmg, e.hp)); // nur echter Schaden, kein Überschuss
   e.hp -= dmg;

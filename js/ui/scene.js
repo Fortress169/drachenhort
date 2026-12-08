@@ -1,6 +1,7 @@
 // Kampfszene auf Canvas: Hintergrund mit Parallax, Figuren, Effekte, Schadenszahlen.
 // Liest den Kampfzustand nur aus und reagiert auf Ereignisse.
 import { AREAS, ENEMIES, SKILLS, HEROES, ELEMENTS, elementMult } from '../config/content.js';
+import { BALANCE as B } from '../config/balance.js';
 import { meterSnapshot } from '../game/dmgmeter.js';
 import { HERO_COLORS } from './widgets.js';
 import { drawHero, drawEnemy, star, INK } from './sprites.js';
@@ -112,8 +113,13 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     if (eff > 1 && Math.random() < 0.35) addText(s.x + 14, y - 18, 'Schwachstelle!', ELEMENTS[element].color, 12, { vy: -35, g: 0, vx: 0, life: 0.8 });
     if (crit || source === 'skill') burst(s.x - 10, y + 20, 6, ['#FBF3E0', '#F2C14E'], 90, 0.35, 2.5);
   });
-  bus.on('enemyHeal', ({ by, enemy, amount }) => {
+  bus.on('enemyHeal', ({ by, enemy, amount, link }) => {
     const s = ent(enemy), b = ent(by);
+    if (link) { // Schamanen-Schutz: leiser, aber stetig
+      addText(s.x + 20, groundY() - 70 * enemyScale(enemy), '+' + fmt(amount), '#8BD17A', 15, { vy: -40, g: 0, vx: 6, life: 0.8 });
+      burst(s.x, groundY() - 40, 5, ['#8BD17A', '#D8F5C8'], 40, 0.6, 2.5);
+      return;
+    }
     addText(s.x, groundY() - 70 * enemyScale(enemy), '+' + fmt(amount), '#8BD17A', 18, { vy: -45, g: 0, vx: 0 });
     burst(s.x, groundY() - 30, 12, ['#8BD17A', '#D8F5C8'], 60, 0.8, 3);
     rings.push({ x: b.x, y: groundY() - 40, r: 6, max: 34, life: 0.5, maxLife: 0.5, color: '#8BD17A' });
@@ -304,6 +310,38 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     addText(s.x, ty + 20, 'Trifft alle, macht langsamer', '#FBF3E0', 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
     breaths.push({ x0: s.x - 30 * sc, y0: groundY() - 72 * sc, x1: W * 0.03, life: 0.9, max: 0.9 });
     for (const h of getCombat().heroes) burst(heroX(h.id), groundY() - 36, 10, ['#FFFFFF', '#BFE6F5', '#8ECAE6'], 90, 0.8, 3);
+  });
+  function bossText(enemy, text, color, sub, subColor = '#FBF3E0') {
+    const s = ent(enemy);
+    const ty = Math.max(getTopInset() + 48, groundY() - 150);
+    addText(s.x, ty, text, color, 18, { vy: -8, g: 0, vx: 0, life: 1.5 });
+    if (sub) addText(s.x, ty + 20, sub, subColor, 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
+    return s;
+  }
+  bus.on('summon', ({ by, enemy, guard }) => {
+    if (!guard) return;
+    const s = ent(enemy);
+    addText(s.x, groundY() - 90, 'Schamane eilt herbei!', '#8BD17A', 14, { vy: -25, g: 0, vx: 0, life: 1.4 });
+    burst(s.x, groundY() - 30, 14, ['#8BD17A', '#FFF6D8'], 80, 0.6, 3);
+  });
+  bus.on('doom', ({ enemy }) => {
+    const s = bossText(enemy, ENEMIES[enemy.key].doom.label, '#F2C14E', 'Der Sand ist durch');
+    rings.push({ x: s.x, y: groundY() - 50, r: 10, max: W * 0.7, life: 0.8, maxLife: 0.8, color: '#E8DDC8' });
+    for (const h of getCombat().heroes) { hfx(h.id).shake = 1; burst(heroX(h.id), groundY() - 36, 10, ['#E8DDC8', '#FBF3E0', '#B9A88C'], 110, 0.7, 3); }
+  });
+  bus.on('iceBreak', ({ enemy }) => {
+    const s = ent(enemy);
+    addText(s.x, groundY() - 120 * enemyScale(enemy), 'Eis schmilzt!', '#F39237', 16, { vy: -25, g: 0, vx: 0, life: 1.3 });
+    burst(s.x, groundY() - 60, 24, ['#CFEFFF', '#FFFFFF', '#8ECAE6'], 160, 0.8, 3.5);
+  });
+  bus.on('iceForm', ({ enemy }) => {
+    const s = ent(enemy);
+    addText(s.x, groundY() - 120 * enemyScale(enemy), 'Eispanzer!', '#BFE6F5', 15, { vy: -20, g: 0, vx: 0, life: 1.2 });
+    rings.push({ x: s.x, y: groundY() - 55, r: 70, max: 40, life: 0.5, maxLife: 0.5, color: '#CFEFFF' });
+  });
+  bus.on('fury', ({ enemy }) => {
+    const s = bossText(enemy, 'Wird wütend!', '#F08A70', 'Lange Kämpfe werden gefährlich');
+    rings.push({ x: s.x, y: groundY() - 50, r: 10, max: 90, life: 0.6, maxLife: 0.6, color: '#E07A5F' });
   });
   bus.on('recruit', ({ id }) => {
     setTimeout(() => showBanner(`${HEROES[id].name} kämpft mit!`, '#B8A1D9', 2.2, 'Neu in der Gruppe'), 2600);
@@ -731,6 +769,75 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     return elCache.els;
   }
 
+  // ---- Boss-Prüfungen: sichtbare Hinweise (bewusst ohne Erklärtext) ----
+  function bossBehind(c, e, s, sc, gy) {
+    const def = ENEMIES[e.key];
+    if (def.guard) {
+      // grünes, pulsierendes Band vom Schamanen zum Boss
+      const g = c.enemies.find((x) => x.hp > 0 && x.key === def.guard.enemy);
+      const gs = g && ents.get(g.id);
+      if (gs) {
+        ctx.save(); ctx.strokeStyle = `rgba(139,209,122,${0.55 + Math.sin(t * 5) * 0.25})`; ctx.lineWidth = 4;
+        ctx.setLineDash([8, 7]); ctx.lineDashOffset = t * 30;
+        ctx.beginPath(); ctx.moveTo(gs.x, gy - 46); ctx.quadraticCurveTo((gs.x + s.x) / 2, gy - 110 * sc, s.x + 10, gy - 60 * sc); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(139,209,122,.25)'; ctx.beginPath(); ctx.ellipse(s.x, gy - 50 * sc, 44 * sc, 58 * sc, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (def.horde && e.horde > 0) {
+      // rote Aura, wächst mit der Horde
+      const k = Math.min(1, e.horde / 5), r = (46 + 30 * k + Math.sin(t * 6) * 4) * sc;
+      const gr = ctx.createRadialGradient(s.x, gy - 50 * sc, 6, s.x, gy - 50 * sc, r);
+      gr.addColorStop(0, `rgba(230,60,40,${0.55 + 0.35 * k})`); gr.addColorStop(0.7, `rgba(230,70,50,${0.4 + 0.35 * k})`); gr.addColorStop(1, 'rgba(224,122,95,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(s.x, gy - 50 * sc, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function bossFront(e, s, sc, gy) {
+    const def = ENEMIES[e.key], F = B.bossFury;
+    if (def.iceArmor) {
+      const ice = e.melt <= 0;
+      ctx.save(); ctx.globalAlpha = ice ? 0.55 + Math.sin(t * 2) * 0.08 : 0.12;
+      ctx.fillStyle = '#CFEFFF'; ctx.strokeStyle = '#4F9DDE'; ctx.lineWidth = 2;
+      for (let k = 0; k < 7; k++) {
+        const a = -Math.PI * 0.95 + k * 0.32, rx = 52 * sc, ry = 60 * sc;
+        const x = s.x + Math.cos(a) * rx * 0.85, y = gy - 46 * sc + Math.sin(a) * ry * 0.75;
+        ctx.beginPath(); ctx.moveTo(x, y - 14 * sc); ctx.lineTo(x + 7 * sc, y); ctx.lineTo(x, y + 12 * sc); ctx.lineTo(x - 7 * sc, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      if (!ice) for (let k = 0; k < 2; k++) { // Dampf, solange geschmolzen
+        const ph = (t * 0.8 + k / 2) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - ph)})`;
+        ctx.beginPath(); ctx.arc(s.x - 20 + k * 40, gy - 90 * sc - ph * 30, 6 + ph * 8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (def.doom) {
+      // Stundenglas über dem Boss, Sand läuft ab
+      const frac = Math.max(0, Math.min(1, e.doomTimer / def.doom.every));
+      const x = s.x + 46 * sc, y = Math.max(getTopInset() + 26, gy - 120 * sc), w = 12, h = 17;
+      const warn = frac < 0.2 ? Math.sin(t * 18) * 0.5 + 0.5 : 0;
+      ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#3B2A2F';
+      ctx.fillStyle = 'rgba(251,243,224,.85)';
+      ctx.beginPath(); ctx.moveTo(x - w, y - h); ctx.lineTo(x + w, y - h); ctx.lineTo(x + 2, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x - w, y + h); ctx.lineTo(x - 2, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = warn ? `rgb(240,${Math.round(193 - 90 * warn)},78)` : '#F2C14E';
+      const top = frac * (h - 3); // oben verbleibender Sand
+      ctx.beginPath(); ctx.moveTo(x - w * top / h, y - top); ctx.lineTo(x + w * top / h, y - top); ctx.lineTo(x + 1, y - 1); ctx.lineTo(x - 1, y - 1); ctx.closePath(); ctx.fill();
+      const bot = (1 - frac) * (h - 3);
+      ctx.beginPath(); ctx.moveTo(x - w + 2, y + h - 1); ctx.lineTo(x + w - 2, y + h - 1); ctx.lineTo(x + (w - 2) * (1 - bot / h), y + h - 1 - bot); ctx.lineTo(x - (w - 2) * (1 - bot / h), y + h - 1 - bot); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - w, y - h); ctx.lineTo(x + w, y - h); ctx.lineTo(x + 2, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x - w, y + h); ctx.lineTo(x - 2, y); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = '#8A5A3B'; ctx.fillRect(x - w - 3, y - h - 4, 2 * w + 6, 4); ctx.fillRect(x - w - 3, y + h, 2 * w + 6, 4);
+      ctx.restore();
+    }
+    if ((e.fight || 0) > F.after) {
+      // Boss-Wut: roter Dampf, wird dichter
+      const k = Math.min(1, (e.fight - F.after) / 60);
+      for (let i = 0; i < 4; i++) {
+        const ph = (t * 1.3 + i / 4) % 1;
+        ctx.fillStyle = `rgba(224,90,70,${(0.25 + 0.35 * k) * (1 - ph)})`;
+        ctx.beginPath(); ctx.arc(s.x + (i - 1.5) * 16 * sc, gy - 85 * sc - ph * 35, 6 + ph * 9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
   function bar(x, y, w, h, frac, color) {
     ctx.fillStyle = 'rgba(59,42,47,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h, h / 2); ctx.fill();
     if (frac > 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x - w / 2 + 1.5, y + 1.5, Math.max(h - 3, (w - 3) * frac), h - 3, (h - 3) / 2); ctx.fill(); }
@@ -833,8 +940,10 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       s.shake = Math.max(0, s.shake - dt * 6);
       const sc = enemyScale(e);
       const skinDef = ENEMIES[e.key].stoneskin;
+      if (e.rank === 'boss') bossBehind(c, e, s, sc, gy);
       drawEnemy(ctx, e.key, s.x, gy, { t: t + e.id, shake: s.shake, scale: sc, elite: e.rank === 'elite', stunned: e.stun > 0,
         skin: e.skin > 0 ? (skinDef.physOnly ? '#D8CCF0' : true) : false, slowed: e.slow > 0 });
+      if (e.rank === 'boss') bossFront(e, s, sc, gy);
       if (e.poison) {
         // Gift: grüne Bläschen steigen auf
         for (let k = 0; k < 3; k++) {

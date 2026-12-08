@@ -139,7 +139,7 @@ export function topLevel(state) {
 // Erfahrung für einen Helden. Wer hinter der Gruppe liegt, lernt schneller.
 export function gainXp(state, id, amount) {
   const h = state.heroes[id];
-  if (h.level < topLevel(state)) amount = Math.round(amount * B.hero.catchUpXp);
+  amount = Math.round(amount * catchUp(state, id));
   h.xp += amount;
   let levels = 0;
   while (h.xp >= xpToNext(h.level)) {
@@ -151,22 +151,18 @@ export function gainXp(state, id, amount) {
   return levels;
 }
 
-// Neues Gruppenmitglied (aus der Taverne oder nach einem Boss).
-// Ist die Gruppe voll, kommt die oder der Neue trotzdem rein und jemand anderes geht in die Reserve (Vorschlag).
+// Aufhol-Faktor: Wer hinter der stärksten Figur liegt, lernt deutlich schneller (je größer der Abstand, desto mehr)
+export function catchUp(state, id) {
+  const gap = topLevel(state) - state.heroes[id].level;
+  return gap > 0 ? Math.min(B.hero.catchUpMax, 1 + gap * B.hero.catchUpPerLevel) : 1;
+}
+
+// Neues Gruppenmitglied (aus der Taverne oder nach einem Boss). Startet auf Stufe 1 und holt schnell auf.
+// Ist ein Platz frei, kämpft sie/er sofort mit (hinten geschützt), sonst wartet sie/er in der Reserve.
 export function recruit(state, id) {
   if (roster(state).includes(id)) return false;
-  const h = state.heroes[id];
-  const lvl = Math.max(1, topLevel(state) - B.hero.joinLevelsBelow);
-  if (h.level < lvl) {
-    h.skillPoints += (lvl - h.level) * B.hero.skillPointsPerLevel;
-    h.level = lvl;
-    h.xp = 0;
-  }
   if (state.party.length < B.hero.partySize) state.party = sortFormation([...state.party, id]);
-  else {
-    const pick = suggestParty(state, [...roster(state), id], id);
-    setParty(state, pick, [...roster(state), id]);
-  }
+  else state.bench = sortFormation([...(state.bench || []), id]);
   return true;
 }
 

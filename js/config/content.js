@@ -111,7 +111,8 @@ export const ENEMIES = {
   brockenbauch:  { name: 'Brockenbauch', title: 'Höhlentroll', kind: 'riese',
                    hp: 1.0, atk: 1.0, interval: 2.2, boss: true,
                    tags: ['gepanzert'],
-                   stoneskin: { every: 12, duration: 4, reduce: 0.7 } },
+                   // Prüfung „Schamanen-Schutz“: Ein Schamane hinter ihm heilt ihn ständig. Wer ihn nicht erwischt, verliert.
+                   guard: { enemy: 'schamane', heal: 0.03, respawn: 14 } },
   // Nebelfriedhof. tags: weitere Wesens-Typen (geist = physischer Schaden nur halb)
   klapperskelett: { name: 'Klapperskelett', kind: 'untot', hp: 1.2, atk: 1.05, interval: 1.25 },
   skelettBogner:  { name: 'Skelett-Bogner', kind: 'untot', hp: 0.8, atk: 0.95, interval: 1.5, backline: true },
@@ -120,8 +121,8 @@ export const ENEMIES = {
   rasselbein:     { name: 'Rasselbein', title: 'Der Knochenkönig', kind: 'untot', scale: 1.3,
                     hp: 1.0, atk: 1.0, interval: 2.0, boss: true,
                     summon: { enemy: 'klapperskelett', every: 13, max: 2 },
-                    // Knochenpanzer: hält nur physischen Schaden ab, Magie geht durch
-                    stoneskin: { every: 14, duration: 5, reduce: 0.75, physOnly: true, label: 'Knochenpanzer!' } },
+                    // Prüfung „Wut-Uhr“: Läuft das Stundenglas ab, trifft ein Knochensturm alle (Anteil ihrer Max-LP)
+                    doom: { every: 30, dmg: 0.7, label: 'Knochensturm!' } },
   // Ork-Steppe
   orkRaufbold:  { name: 'Ork-Raufbold', kind: 'humanoid', tags: ['gepanzert'], hp: 1.25, atk: 1.1, interval: 1.35 },
   wargReiter:   { name: 'Warg-Reiter', kind: 'humanoid', hp: 0.9, atk: 0.9, interval: 0.8 },
@@ -130,19 +131,21 @@ export const ENEMIES = {
   steingolem:   { name: 'Steingolem', kind: 'riese', tags: ['gepanzert'], hp: 2.1, atk: 0.85, interval: 2.0 },
   grimmzahn:    { name: 'Grimmzahn', title: 'Ork-Kriegsfürst', kind: 'humanoid', tags: ['gepanzert'], scale: 1.3,
                   hp: 1.0, atk: 1.0, interval: 1.9, boss: true,
-                  summon: { enemy: 'orkRaufbold', every: 15, max: 1 },
-                  // Kriegsschrei: greift eine Weile viel schneller an
-                  enrage: { every: 13, duration: 4, speed: 0.7, label: 'Kriegsschrei!' } },
+                  // Prüfung „Kriegshorde“: ruft ständig Raufbolde; je mehr stehen, desto wütender wird er
+                  summon: { enemy: 'orkRaufbold', every: 5, max: 6, minion: true, first: 3 },
+                  horde: { per: 0.2 } },
   // Frostgipfel (frost: Feuer stark, Eis schwach)
   eiskobold:  { name: 'Eiskobold', kind: 'frost', hp: 0.72, atk: 0.8, interval: 1.05 },
   frostwolf:  { name: 'Frostwolf', kind: 'frost', hp: 0.65, atk: 0.8, interval: 0.9 },
   yeti:       { name: 'Yeti', kind: 'riese', tags: ['frost'], hp: 1.6, atk: 0.95, interval: 2.0 },
   frostgeist: { name: 'Frostgeist', kind: 'frost', tags: ['geist'], hp: 0.65, atk: 0.75, interval: 1.4, backline: true, flying: true },
   glitzerkralle: { name: 'Glitzerkralle', title: 'Der Frostwyrm', kind: 'drache', tags: ['frost'], scale: 1.45,
-                   hp: 0.9, atk: 0.9, interval: 2.1, boss: true,
+                   hp: 0.5, atk: 0.75, interval: 2.1, boss: true,
                    summon: { enemy: 'eiskobold', every: 16, max: 2 },
+                   // Prüfung „Eispanzer“: hält fast allen Schaden ab, Feuer schmilzt ihn für ein paar Sekunden
+                   iceArmor: { reduce: 0.94, melt: 6 },
                    // Frostatem: trifft die ganze Gruppe und lässt sie langsamer angreifen
-                   breath: { every: 12, dmg: 0.5, slow: 0.25, slowTime: 3, label: 'Frostatem!' } },
+                   breath: { every: 12, dmg: 0.4, slow: 0.25, slowTime: 3, label: 'Frostatem!' } },
 };
 
 // Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf:
@@ -157,8 +160,8 @@ export const ELEMENTS = {
 };
 export const ELEMENT_CHART = {
   phys:     { geist: 0.5 },
-  feuer:    { natur: 1.5, frost: 1.5, untot: 1.5, feuerwesen: 0.5, drache: 0.5 },
-  eis:      { feuerwesen: 1.5, drache: 1.5, frost: 0.5 },
+  feuer:    { natur: 1.5, frost: 1.5, untot: 1.5, feuerwesen: 0.5 },
+  eis:      { feuerwesen: 1.5, frost: 0.5 },
   blitz:    { gepanzert: 1.5, natur: 0.5 },
   licht:    { untot: 1.5 },
   schatten: { humanoid: 1.5, untot: 0.5 },
@@ -170,6 +173,26 @@ export function elementMult(element, enemyKey) {
   for (const k of [def.kind, ...(def.tags || [])]) m *= chart[k] ?? 1;
   return m;
 }
+
+// Gerüchte aus der Taverne nach einer Niederlage gegen einen Boss: erst vage, dann deutlicher
+export const BOSS_RUMORS = {
+  brockenbauch: [
+    'Man sagt, Brockenbauch steht nie allein. Irgendwer hinter ihm flickt ihn immer wieder zusammen.',
+    'Wer zuerst den Schamanen hinter dem Troll erwischt, hat halb gewonnen. Wer zielt in deiner Gruppe gern auf die Schwächsten?',
+  ],
+  rasselbein: [
+    'Rasselbeins Stundenglas läuft nicht zum Spaß. Wenn der Sand durch ist, rasselt es gewaltig.',
+    'Gegen den Knochenkönig zählt Tempo: Wer ihn schnell genug zerlegt, erlebt den Sturm nie. Alles, was viel Schaden macht, hilft.',
+  ],
+  grimmzahn: [
+    'Grimmzahn allein ist halb so wild. Aber seine Horde macht ihn rasend.',
+    'Räum die Raufbolde weg, bevor es zu viele werden. Schläge, Pfeile und Zauber, die alle treffen, sind jetzt Gold wert.',
+  ],
+  glitzerkralle: [
+    'Man erzählt sich, Glitzerkralle fürchte nur eines: Hitze.',
+    'Feuer bringt ihren Panzer zum Schmelzen. Kennst du jemanden, der Feuer zaubert?',
+  ],
+};
 
 export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot', riese: 'Riese', geist: 'Geist', gepanzert: 'Gepanzert', frost: 'Frost', drache: 'Drache' };
 

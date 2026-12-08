@@ -1,10 +1,10 @@
 // Einstiegspunkt: verbindet Spiellogik, Speichern, Darstellung und Bedienung.
 import { BALANCE as B } from './config/balance.js';
-import { HEROES, AREAS, ENEMIES, LEGENDARIES } from './config/content.js';
+import { HEROES, AREAS, ENEMIES, LEGENDARIES, BOSS_RUMORS } from './config/content.js';
 import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
-import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea, startStage } from './game/combat.js';
+import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea, startStage, isBossStage } from './game/combat.js';
 import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked, recruit, setParty, roster } from './game/hero.js';
 import { openPartyChooser } from './ui/party-ui.js';
 import { openSpecChooser } from './ui/spec-ui.js';
@@ -341,6 +341,34 @@ bus.on('bossDefeated', ({ area }) => {
 });
 bus.on('newArea', persist);
 
+// Niederlage gegen einen Boss: in der Taverne kursieren Gerüchte (erst vage, dann deutlicher)
+bus.on('defeat', ({ stage, area }) => {
+  const key = isBossStage(stage) && AREAS[area].boss;
+  const rumors = key && BOSS_RUMORS[key];
+  if (!rumors) return;
+  const fails = (state.settings.bossFails ||= {});
+  fails[key] = (fails[key] || 0) + 1;
+  persist();
+  if (fails[key] > rumors.length) return;
+  const text = rumors[fails[key] - 1];
+  setTimeout(() => {
+    if (document.querySelector('#modal-root .overlay')) return; // steht auch im Kampf-Tab
+    openModal({
+      title: 'Gerücht aus der Taverne',
+      body: h('div', {}, h('p', { class: 'muted small' }, `Nach eurer Niederlage gegen ${ENEMIES[key].name} hört ihr am Tresen:`), h('p', { class: 'rumor-big' }, `„${text}“`)),
+      buttons: [{ label: 'Gut zu wissen', primary: true }],
+    });
+  }, 2600);
+});
+
+// v0.11.0: Neue Helden starten auf Stufe 1 und holen mit viel Bonus-Erfahrung auf
+function catchUpNote(id) {
+  const lvl = state.heroes[id].level, top = Math.max(...roster(state).map((x) => state.heroes[x].level));
+  if (top - lvl < 3) return '';
+  const where = state.party.includes(id) ? 'kämpft hinten geschützt mit' : 'wartet in der Reserve';
+  return h('p', { class: 'catchup' }, `${HEROES[id].name} ist noch Stufe ${lvl} und ${where}. Solange ${HEROES[id].name} hinter den anderen liegt, gibt es ein Vielfaches an Erfahrung – das Aufholen geht schnell.`);
+}
+
 function welcomeHero(id) {
   const d = HEROES[id];
   openModal({
@@ -366,7 +394,7 @@ function welcomeHero(id) {
           : `${d.name} schließt sich der Gruppe an.`),
         h('p', {}, `${d.name} kämpft ab sofort mit. Bruno hält die Gegner auf sich, ${d.name} schießt aus der zweiten Reihe. Wer fällt, steht nach kurzer Zeit wieder auf.`),
         h('p', { class: 'muted small' }, 'Im Tab „Held“ und „Beute“ schaltest du oben zwischen den Helden um. Bögen kann nur Wren tragen, Schwerter nur Bruno.'),
-      ])),
+      ]), catchUpNote(id)),
     buttons: id === 'nyx' && state.bench.length
       ? [{ label: 'Gruppe ändern', onClick: () => setTimeout(() => openPartyChooser({ getState: () => state, actions }), 250) }, { label: 'Willkommen!', primary: true }]
       : [{ label: 'Willkommen!', primary: true }],

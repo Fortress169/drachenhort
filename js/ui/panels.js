@@ -1,6 +1,6 @@
 // Unterer Bedienbereich: Tabs "Kampf", "Held", "Beute", "Dorf", "Mehr". Logik bleibt in game/.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, SKILLS, HEROES, HERO_IDS, FORMATION, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS } from '../config/content.js';
+import { AREAS, SKILLS, HEROES, HERO_IDS, FORMATION, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS, BOSS_RUMORS } from '../config/content.js';
 import { VERSION } from '../config/version.js';
 import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill, canSpendPoint, pendingSpecs,
   specOptions, specUnlocked, canLearnTalent } from '../game/hero.js';
@@ -145,9 +145,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     const autoHint = h('span', { class: 'switch-hint' });
     const blockedBox = h('div', { class: 'notice' });
     const blockedText = h('p');
+    const rumorText = h('p', { class: 'rumor' });
     const blockedFill = h('div', { class: 'bar-fill power' });
     const retryBtn = h('button', { class: 'btn btn-primary', onClick: () => actions.retry() }, 'Jetzt erneut versuchen');
-    blockedBox.append(blockedText, h('div', { class: 'bar slim' }, blockedFill), retryBtn);
+    blockedBox.append(blockedText, rumorText, h('div', { class: 'bar slim' }, blockedFill), retryBtn);
 
     // Gruppe: je Held eine kompakte Zeile
     const rows = {};
@@ -245,6 +246,12 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         const subj = s.party.length > 1 ? 'Die Gruppe trainiert und versucht es von allein wieder, wenn sie' : 'Bruno trainiert und versucht es von allein wieder, wenn er';
         setText(blockedText, `Stufe ${p.blocked.stage}${where} war zu schwer. ${subj} stark genug ist:`);
         blockedFill.style.width = (ratio * 100).toFixed(0) + '%';
+        // Boss-Prüfung: das letzte Gerücht aus der Taverne als Erinnerung
+        const bk = p.blocked.stage === B.combat.stagesPerArea && AREAS[p.blocked.area].boss;
+        const n = bk ? ((s.settings.bossFails || {})[bk] || 0) : 0;
+        const rumor = n > 0 && BOSS_RUMORS[bk] ? BOSS_RUMORS[bk][Math.min(n, BOSS_RUMORS[bk].length) - 1] : '';
+        rumorText.hidden = !rumor;
+        setText(rumorText, rumor ? `🍺 Gerücht: „${rumor}“` : '');
       }
       // Gruppe in Kampf-Reihenfolge, Reserve darunter
       const all = roster(s);

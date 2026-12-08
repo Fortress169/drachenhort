@@ -41,9 +41,9 @@ export const BALANCE = {
   bossRecruit: { 1: 'fizzwick', 2: 'sela', 3: 'nyx' },
   hero: {
     skillPointsPerLevel: 1,
-    // Wer neu in die Gruppe kommt, startet so viele Stufen unter der stärksten Heldin / dem stärksten Helden
-    joinLevelsBelow: 2,
-    catchUpXp: 1.5,       // Erfahrungs-Bonus für Helden unter der höchsten Gruppenstufe
+    // Neue Helden starten auf Stufe 1. Aufholen: +catchUpPerLevel Erfahrung je Stufe Abstand zur Stärksten, höchstens ×catchUpMax
+    catchUpPerLevel: 0.35,
+    catchUpMax: 6,
     partySize: 4,         // so viele kämpfen gleichzeitig, der Rest wartet in der Reserve
     benchXp: 0.6,         // Anteil der Erfahrung, den die Reserve mitbekommt
   },
@@ -58,6 +58,10 @@ export const BALANCE = {
   },
   elite: { hp: 3, atk: 1.4, gold: 4, xp: 3 },
   boss:  { hp: 16, atk: 2.2, gold: 40, xp: 20 },
+  // Boss-Wut: Nach so vielen Sekunden Kampf wird jeder Boss alle 10 s stärker (Schaden und Tempo). Bosskämpfe sind damit begrenzt.
+  bossFury: { after: 90, per10s: 0.25 },
+  minion: { hp: 0.45, atk: 0.5, gold: 0.3, xp: 0.3 }, // gerufene Helfer (Kriegshorde), keine Beute
+  guard:  { hp: 3, atk: 0.8, gold: 0.5, xp: 0.5 },    // Beschützer eines Bosses (Schamanen-Schutz), keine Beute
 
   // Dorf Moosbrunn. Kosten für das Upgrade VON Stufe L auf L+1: base × growth^L
   village: {

@@ -17,9 +17,13 @@ const emit = (type, d) => {
   if (type === 'newStage') log.push([c.time, `Stufe ${d.stage} (${AREAS[d.area].name}) erreicht`]);
   if (type === 'bossDefeated') log.push([c.time, `BOSS ${AREAS[d.area].boss} besiegt`]);
   if (type === 'recruit') log.push([c.time, `Neu: ${d.id} → Gruppe ${state.party.join('/')}`]);
+  if (type === 'wave' && d.enemies[0]?.rank === 'boss') { bossStart = c.time; lastBoss = d.enemies[0]; }
+  if (process.env.BOSSLOG && type === 'bossDefeated') log.push([c.time, `  Bosskampf gewonnen nach ${Math.round(c.time - bossStart)} s`]);
+  if (process.env.BOSSLOG && type === 'defeat' && d.stage === 10) log.push([c.time, `  Bosskampf verloren nach ${Math.round(c.time - bossStart)} s, Boss ${Math.round(100 * (lastBoss?.hp || 0) / (lastBoss?.maxHp || 1))} %, ${state.party.map((id) => id + ' ' + state.heroes[id].level).join('/')}`]);
   if (type === 'defeat') { const k = `${d.area}-${d.stage}`; defeats[k] = (defeats[k] || 0) + 1; }
 };
 const defeats = {};
+let bossStart = 0, lastBoss = null;
 const c = createCombat(state, emit);
 const step = 0.1;
 let nextSession = 0;

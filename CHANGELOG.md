@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0 – Boss-Prüfungen
+- Jeder Boss außer Grunzbart hat jetzt eine **Prüfung**, die man mit roher Stärke kaum schafft:
+  - **Brockenbauch:** Ein Schamane heilt ihn laufend (grünes Band), nach seinem Tod kommt er wieder.
+  - **Rasselbein:** Stundenglas über dem Kopf. Läuft es ab, trifft ein Knochensturm die ganze Gruppe.
+  - **Grimmzahn:** Ruft ständig Raufbolde. Je mehr stehen, desto wütender wird er (rote Aura).
+  - **Glitzerkralle:** Eispanzer schluckt fast allen Schaden. Nur Feuer schmilzt ihn für ein paar Sekunden.
+- **Boss-Wut:** Dauert ein Bosskampf länger als 90 s, wird jeder Boss immer stärker (roter Dampf). Bosskämpfe dauern dadurch nicht mehr ewig.
+- **Gerüchte aus der Taverne:** Nach der 1. und 2. Niederlage gegen einen Boss gibt es einen Hinweis, erst vage, dann deutlicher. Der letzte Hinweis steht auch im Kampf-Tab.
+- **Neue Helden starten auf Stufe 1:**
+  - Wer hinter den anderen liegt, bekommt viel mehr Erfahrung, bis zu ×6, und holt schnell auf.
+  - Neue Helden kommen in die Gruppe, wenn ein Platz frei ist, sonst in die Reserve.
+  - Bestehende Helden behalten ihre Stufe.
+
 ## 0.10.0 – Nyx, Frostgipfel & der erste Drache (4D-2)
 - Neue Heldin **Nyx** (Schurkin, Schatten): greift die hinterste Gegnerreihe an. Skills Giftklinge (Gift über Zeit), Schattenschritt (garantiert kritisch), Rauchbombe (Gegner treffen schwächer). Wege: Giftmischerin/Meuchlerin, Schattentanz/Hinterhalt, Nebelmeisterin/Klingensturm. Kommt nach Grimmzahn.
 - **4 von 5:** Höchstens 4 kämpfen, der Rest wartet in der Reserve (60 % Erfahrung). Gruppe im Tab „Kampf“ → „Gruppe → Ändern“, mit „Vorschlag“ (Bruno + Sela + die Stärksten fürs Gebiet, Element-Eignung „▲ stark hier / ▼ schwach hier“).
