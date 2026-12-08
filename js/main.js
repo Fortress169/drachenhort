@@ -91,7 +91,7 @@ const actions = {
   equipBest() { const n = equipBest(state); if (n) { refreshHero(combat, state); persist(); toast(`${n} Teil${n > 1 ? 'e' : ''} angelegt`, { duration: 1300 }); } },
   salvage(id) { const st = salvage(state, id); if (st) { persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1200 }); } },
   salvageJunk() { const st = salvageJunk(state); persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1300 }); },
-  upgradeItem(id) { if (upgradeItem(state, id)) { refreshHero(combat, state); persist(); toast('Verbessert!', { duration: 1000 }); } },
+  upgradeItem(id) { if (!upgradeItem(state, id)) return false; refreshHero(combat, state); persist(); return true; },
   setAutoSalvage(r, on) { state.inventory.autoSalvage[r] = on; persist(); },
   selectStage(stage) { selectStage(combat, state, stage); scene.reset(); persist(); },
   selectArea(area) { selectArea(combat, state, area); scene.reset(); persist(); },

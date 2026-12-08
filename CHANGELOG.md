@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 – Ausrüstung vergleichen & verbessern
+- Detailfenster zeigt eine Vergleichstabelle: angelegt gegen dieses Teil, Wert für Wert mit ▲/▼
+- Darunter die Auswirkung auf die Heldin / den Helden: Kampfkraft vorher → nachher und alle Werte, die sich ändern (grün/rot hinterlegt)
+- Bei Rüstung, Helm und Amulett kann man oben zwischen „für Bruno“ und „für Wren“ umschalten; die Anlegen-Knöpfe zeigen den Unterschied in %
+- Verbessern: Vorschau „+2 → +3“ mit steigenden Werten, neuer Kampfkraft und Kosten (benötigt / vorhanden). Das Fenster bleibt offen, man kann mehrmals hintereinander verbessern und sieht jede Veränderung aufleuchten
+- Rucksack: Verbesserungen zeigen direkt „+4,2 %“ statt der Gegenstandsstufe
+
 ## 0.5.1 – Bedienung & Übersicht
 - Neuer Umschalter für Helden (Held, Beute) mit Porträt, Stufe und gleitender Markierung; Wischen nach links/rechts wechselt die Heldin / den Helden
 - Kampf-Tab neu sortiert: Gebiet und Stufe oben. Jede Stufe ist direkt antippbar, Wellen als Punkte, die Kampfkraft bis zum nächsten Versuch als Balken
