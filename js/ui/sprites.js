@@ -30,8 +30,14 @@ export function groundShadow(ctx, x, y, w) {
   ellipse(ctx, x, y, w, w * 0.26); ctx.fill();
 }
 
-// ---------- Held: Bruno, der Krieger ----------
-export function drawHero(ctx, x, y, o) {
+// ---------- Helden ----------
+export function drawHero(ctx, id, x, y, o) {
+  if (id === 'wren') return drawWren(ctx, x, y, o);
+  return drawBruno(ctx, x, y, o);
+}
+
+// Bruno, der Krieger
+function drawBruno(ctx, x, y, o) {
   const { t = 0, walking = false, lunge = 0, shake = 0, down = false, cheer = 0 } = o;
   ctx.save();
   ctx.translate(x + lunge * 16 + (Math.random() - 0.5) * 6 * shake, y);
@@ -74,11 +80,62 @@ export function drawHero(ctx, x, y, o) {
   ctx.restore();
 }
 
+// Wren, die Bogenschützin. lunge = Sehne gespannt / Schuss
+function drawWren(ctx, x, y, o) {
+  const { t = 0, walking = false, lunge = 0, shake = 0, down = false, cheer = 0 } = o;
+  ctx.save();
+  ctx.translate(x - lunge * 4 + (Math.random() - 0.5) * 6 * shake, y);
+  groundShadow(ctx, 0, 0, 17);
+  if (down) { ctx.translate(-4, -6); ctx.rotate(-Math.PI / 2 * 0.92); ctx.translate(0, 8); }
+  ink(ctx);
+  const step = walking ? Math.sin(t * 10 + 1) * 4 : 0;
+  const bob = walking ? -Math.abs(Math.sin(t * 10 + 1)) * 3 : Math.sin(t * 2.4 + 1) * 1 - cheer * 10;
+
+  rr(ctx, -8 + step, -13, 7, 13, 3); fillStroke(ctx, '#5B4636');
+  rr(ctx, 1 - step, -13, 7, 13, 3); fillStroke(ctx, '#5B4636');
+  ctx.translate(0, bob);
+
+  // Köcher auf dem Rücken
+  ctx.save(); ctx.translate(-11, -38); ctx.rotate(-0.35);
+  rr(ctx, -4, -6, 8, 22, 3); fillStroke(ctx, '#9C6B45');
+  for (const dx of [-2, 1.5]) { ctx.beginPath(); ctx.moveTo(dx, -6); ctx.lineTo(dx, -13); ctx.stroke(); tri(ctx, dx - 2.5, -13, dx + 2.5, -13, dx, -17); fillStroke(ctx, '#E07A5F'); }
+  ctx.restore();
+
+  // Umhang & Körper
+  ctx.beginPath(); ctx.moveTo(-12, -38); ctx.quadraticCurveTo(-17, -18, -13, -10); ctx.lineTo(9, -10); ctx.quadraticCurveTo(12, -26, 8, -38); ctx.closePath(); fillStroke(ctx, '#5E9450');
+  rr(ctx, -9, -36, 17, 24, 7); fillStroke(ctx, '#7FB069');
+  ctx.lineWidth = 2; rr(ctx, -9, -22, 17, 3.5, 1.5); fillStroke(ctx, '#7A5640'); ink(ctx);
+
+  // Kopf mit Kapuze und Zopf
+  rr(ctx, -16, -52, 7, 16, 3.5); fillStroke(ctx, '#C9733F');
+  circle(ctx, 1, -50, 13); fillStroke(ctx, '#F6D2B0');
+  ctx.beginPath(); ctx.arc(0, -51, 15, Math.PI * 0.95, Math.PI * 2.05); ctx.quadraticCurveTo(10, -72, -4, -70); ctx.closePath(); fillStroke(ctx, '#5E9450');
+  ctx.fillStyle = '#C9733F'; ctx.beginPath(); ctx.ellipse(5, -58, 8, 3.5, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  dot(ctx, 5, -48, 2.1); dot(ctx, 11, -48, 2.1);
+  ctx.fillStyle = 'rgba(224,122,95,.45)'; ellipse(ctx, 3, -43, 2.6, 1.8); ctx.fill(); ellipse(ctx, 13, -43, 2.2, 1.8); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(8.5, -44, 2, 0.2, Math.PI - 0.2); ctx.stroke(); ink(ctx);
+
+  // Bogen vorne, Sehne wird beim Schuss gespannt
+  const pull = Math.min(1, lunge) * 7;
+  ctx.save(); ctx.translate(14, -28 - cheer * 4);
+  ctx.lineWidth = 4.5; ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.arc(-6, 0, 18, -1.15, 1.15); ctx.stroke();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = '#B5835A';
+  ctx.beginPath(); ctx.arc(-6, 0, 18, -1.15, 1.15); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = '#FBF3E0';
+  const ex = -6 + Math.cos(1.15) * 18, ey = Math.sin(1.15) * 18;
+  ctx.beginPath(); ctx.moveTo(ex, -ey); ctx.lineTo(-pull, 0); ctx.lineTo(ex, ey); ctx.stroke();
+  ink(ctx, 2);
+  circle(ctx, -pull - 1, 0, 3.5); fillStroke(ctx, '#F6D2B0');
+  ctx.restore();
+  ctx.restore();
+}
+
 // ---------- Gegner ----------
-const DRAW = { goblin, wolf, pilzling, skelett, grunzbart };
+const DRAW = { goblin, wolf, pilzling, skelett, grunzbart, goblinKrieger, fledermaus, schleim, schamane, brockenbauch };
 
 export function drawEnemy(ctx, key, x, y, o) {
-  const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false } = o;
+  const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false, skin = false } = o;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x + (Math.random() - 0.5) * 7 * shake, y);
@@ -88,6 +145,20 @@ export function drawEnemy(ctx, key, x, y, o) {
   ink(ctx, 2.5 / Math.sqrt(scale));
   (DRAW[key] || goblin)(ctx, t);
   ctx.restore();
+  if (skin) {
+    // Steinhaut: grauer Schimmer mit Steinsplittern
+    ctx.save(); ctx.translate(x, y - 34 * scale);
+    ctx.globalAlpha = 0.55 + Math.sin(t * 6) * 0.15;
+    ctx.strokeStyle = '#C9D1D9'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 0, 30 * scale, 36 * scale, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) {
+      const a = t * 1.5 + i * Math.PI / 2;
+      ctx.fillStyle = '#9AA3AE'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      rr(ctx, Math.cos(a) * 30 * scale - 4, Math.sin(a) * 34 * scale - 3, 8, 6, 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (stunned) {
     ctx.save();
     ctx.translate(x, y - 66 * scale);
@@ -119,6 +190,13 @@ function goblin(ctx, t, opts = {}) {
   if (opts.club) {
     ctx.save(); ctx.translate(14, -20); ctx.rotate(-0.4);
     rr(ctx, -4, -30, 9, 30, 4); fillStroke(ctx, '#9C7A58'); ctx.restore();
+  } else if (opts.staff) {
+    rr(ctx, 12, -50, 4, 50, 2); fillStroke(ctx, '#7A5640');
+    ctx.fillStyle = '#8EE3E0'; ctx.beginPath(); ctx.moveTo(14, -64); ctx.lineTo(20, -56); ctx.lineTo(14, -48); ctx.lineTo(8, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (opts.sword) {
+    ctx.save(); ctx.translate(14, -18); ctx.rotate(-0.3);
+    rr(ctx, -2.5, -24, 5, 24, 2); fillStroke(ctx, '#D5DCE3');
+    rr(ctx, -6, -2, 12, 4, 2); fillStroke(ctx, '#7A5640'); ctx.restore();
   } else {
     rr(ctx, 12, -44, 4, 40, 2); fillStroke(ctx, '#9C7A58');
     tri(ctx, 10, -44, 18, -44, 14, -56); fillStroke(ctx, '#C9D1D9');
@@ -133,6 +211,14 @@ function goblin(ctx, t, opts = {}) {
     rr(ctx, -17, -49, 34, 5, 2.5); fillStroke(ctx, '#A9B2BE');
     rr(ctx, 12, -58, 9, 4, 2); fillStroke(ctx, '#6B4F3A');
   }
+  if (opts.helmet) {
+    ctx.beginPath(); ctx.arc(0, -42, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); fillStroke(ctx, '#8D96A3');
+    rr(ctx, -2, -60, 4, 6, 2); fillStroke(ctx, '#E07A5F');
+  }
+  if (opts.feathers) {
+    for (const [dx, c] of [[-8, '#E07A5F'], [0, '#F2C14E'], [8, '#8ECAE6']]) { ellipse(ctx, dx, -58, 3.5, 9, dx * 0.04); fillStroke(ctx, c); }
+    rr(ctx, -14, -53, 28, 5, 2.5); fillStroke(ctx, '#9C7A58');
+  }
   if (opts.beard) { tri(ctx, -4, -30, 14, -30, 4, -14); fillStroke(ctx, '#7A5640'); }
   circle(ctx, 4, -40, 4); fillStroke(ctx, '#F7E68A'); dot(ctx, 5.5, -40, 1.8);
   circle(ctx, 11, -40, 3.5); fillStroke(ctx, '#F7E68A'); dot(ctx, 12.2, -40, 1.6);
@@ -140,6 +226,74 @@ function goblin(ctx, t, opts = {}) {
 }
 
 function grunzbart(ctx, t) { goblin(ctx, t, { pot: true, beard: true, club: true }); }
+
+function goblinKrieger(ctx, t) {
+  goblin(ctx, t, { helmet: true, sword: true });
+  // Holzschild vorne
+  circle(ctx, 6, -20, 10); fillStroke(ctx, '#B5835A');
+  circle(ctx, 6, -20, 3); fillStroke(ctx, '#8D96A3');
+}
+
+function schamane(ctx, t) {
+  goblin(ctx, t, { feathers: true, staff: true });
+  // Knochenkette
+  for (let i = -2; i <= 2; i++) { ellipse(ctx, i * 4, -25 + Math.abs(i), 2, 1.3); fillStroke(ctx, '#F1ECE0'); }
+}
+
+function fledermaus(ctx, t) {
+  const flap = Math.sin(t * 14);
+  ctx.translate(0, -48 + Math.sin(t * 3) * 5);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.scale(side, 1); ctx.rotate(flap * 0.35 * side);
+    ctx.beginPath(); ctx.moveTo(4, -2); ctx.quadraticCurveTo(18, -16 - flap * 4, 30, -6);
+    ctx.quadraticCurveTo(24, -2, 22, 4); ctx.quadraticCurveTo(16, 0, 12, 6); ctx.quadraticCurveTo(8, 2, 4, 4); ctx.closePath();
+    fillStroke(ctx, '#7A6890'); ctx.restore();
+  }
+  ellipse(ctx, 0, 0, 10, 11); fillStroke(ctx, '#8E7CA6');
+  tri(ctx, -7, -7, -3, -9, -8, -18); fillStroke(ctx, '#8E7CA6');
+  tri(ctx, 7, -7, 3, -9, 8, -18); fillStroke(ctx, '#8E7CA6');
+  dot(ctx, 3, -2, 2.4, '#F7E68A'); dot(ctx, 8, -2, 2.2, '#F7E68A');
+  ctx.fillStyle = '#fff'; tri(ctx, 4, 4, 6, 4, 5, 7.5); ctx.fill();
+}
+
+function schleim(ctx, t) {
+  const w = Math.sin(t * 5) * 2;
+  ctx.beginPath();
+  ctx.moveTo(-20 - w, 0);
+  ctx.quadraticCurveTo(-22 - w, -26 + w, 0, -32 + w);
+  ctx.quadraticCurveTo(22 + w, -26 + w, 20 + w, 0);
+  ctx.closePath();
+  ctx.globalAlpha *= 0.92; fillStroke(ctx, '#7FD1B9'); ctx.globalAlpha /= 0.92;
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ellipse(ctx, -9, -22 + w, 4, 6, -0.5); ctx.fill();
+  circle(ctx, 3, -18 + w, 4.5); fillStroke(ctx, '#FBF3E0'); dot(ctx, 4.5, -18 + w, 2);
+  circle(ctx, 13, -17 + w, 4); fillStroke(ctx, '#FBF3E0'); dot(ctx, 14.2, -17 + w, 1.8);
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(9, -10 + w, 3, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.fillStyle = 'rgba(59,42,47,.18)'; circle(ctx, -4, -8, 2.5); ctx.fill(); circle(ctx, -12, -12, 1.8); ctx.fill();
+}
+
+function brockenbauch(ctx, t) {
+  const b = Math.sin(t * 2.5) * 1.5;
+  rr(ctx, -16, -16, 12, 16, 5); fillStroke(ctx, '#7B8A80');
+  rr(ctx, 4, -16, 12, 16, 5); fillStroke(ctx, '#7B8A80');
+  ctx.translate(0, b);
+  // Keule aus Tropfstein
+  ctx.save(); ctx.translate(22, -30); ctx.rotate(-0.5);
+  ctx.beginPath(); ctx.moveTo(-4, 6); ctx.lineTo(-8, -30); ctx.quadraticCurveTo(0, -40, 8, -30); ctx.lineTo(4, 6); ctx.closePath(); fillStroke(ctx, '#A9A39A');
+  ctx.restore();
+  // Bauch
+  ellipse(ctx, 0, -32, 24, 22); fillStroke(ctx, '#8C9A8E');
+  ellipse(ctx, 3, -27, 15, 13); fillStroke(ctx, '#B3BDB2');
+  // Moos und Steinflecken
+  ctx.fillStyle = '#6E8F5E'; ellipse(ctx, -14, -46, 7, 4, -0.4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(59,42,47,.25)'; circle(ctx, -12, -28, 2.5); ctx.fill(); circle(ctx, 14, -40, 2); ctx.fill();
+  // Arm
+  rr(ctx, 10, -40, 11, 22, 5); fillStroke(ctx, '#8C9A8E');
+  // Kopf (klein im Vergleich)
+  circle(ctx, 6, -58, 11); fillStroke(ctx, '#8C9A8E');
+  ctx.fillStyle = '#FBF3E0'; tri(ctx, 4, -52, 8, -52, 6, -46); ctx.fill(); ctx.stroke(); tri(ctx, 12, -52, 15, -52, 14, -47); ctx.fill(); ctx.stroke();
+  dot(ctx, 7, -61, 2); dot(ctx, 13, -61, 2);
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(3, -66); ctx.lineTo(10, -64); ctx.moveTo(12, -64); ctx.lineTo(17, -66); ctx.stroke();
+}
 
 function wolf(ctx, t) {
   const run = Math.sin(t * 8) * 2;

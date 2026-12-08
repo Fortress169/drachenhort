@@ -19,15 +19,22 @@ export const BALANCE = {
     armorK: (s) => 20 + 4 * s, // Rüstungsformel: Reduktion = R / (R + K)
     variance: 0.1,        // ±10 % Schadensstreuung
     retryPowerFactor: 1.15, // gesperrte Stufe wird erneut versucht ab +15 % Kampfkraft
+    reviveTime: 10,       // Sekunden, bis eine gefallene Heldin / ein gefallener Held wieder aufsteht
+    reviveHp: 0.4,        // mit diesem Anteil der Max-LP
   },
 
+  // Grundwerte je Held (Stufe 1) und Wachstum pro Stufe
+  heroes: {
+    bruno: { hp: 70, hpGrowth: 1.11, atk: 7, atkGrowth: 1.10, armor: 4, armorPerLevel: 1.2,
+             interval: 1.1, crit: 0.05, critMult: 1.5 },
+    wren:  { hp: 44, hpGrowth: 1.11, atk: 6.2, atkGrowth: 1.10, armor: 2, armorPerLevel: 0.7,
+             interval: 0.95, crit: 0.10, critMult: 1.6 },
+  },
   hero: {
-    hp: 70, hpGrowth: 1.11,
-    atk: 7, atkGrowth: 1.10,
-    armor: 4, armorPerLevel: 1.2,
-    interval: 1.1,        // Sekunden pro Angriff
-    crit: 0.05, critMult: 1.5,
     skillPointsPerLevel: 1,
+    // Wer neu in die Gruppe kommt, startet so viele Stufen unter der stärksten Heldin / dem stärksten Helden
+    joinLevelsBelow: 2,
+    catchUpXp: 1.5,       // Erfahrungs-Bonus für Helden unter der höchsten Gruppenstufe
   },
 
   xpToNext: (level) => Math.round(40 * Math.pow(level, 2.5)),
@@ -44,11 +51,13 @@ export const BALANCE = {
   // Dorf Moosbrunn. Kosten für das Upgrade VON Stufe L auf L+1: base × growth^L
   village: {
     storageHours: 8, // so viel Produktion passt ins Lager (= Offline-Obergrenze)
+    // needsStage: nötiger Fortschritt für Stufe n. Fortschritt = Stufe im Flüsterwald (1–10), 11 = Grunzbart besiegt,
+    // 12–21 = Stufe 1–10 in den Goblin-Höhlen, 22 = Brockenbauch besiegt
     dorfplatz: {
-      maxLevel: 5,
+      maxLevel: 7,
       capPerLevel: 3,            // andere Gebäude bis Stufe Dorfplatz × 3
       goldBonus: 0.05,           // +5 % Gold je Stufe über 1
-      needsStage: [0, 0, 3, 5, 8, 11], // nötige höchste Stufe für Dorfplatz-Stufe n (11 = Boss besiegt)
+      needsStage: [0, 0, 3, 5, 8, 11, 15, 19],
       cost: { gold: [150, 3.0], holz: [40, 2.4] },
     },
     holzfaeller: {
@@ -62,6 +71,12 @@ export const BALANCE = {
     schmiede: {
       unlockStage: 5, atkBonus: 0.08,
       cost: { gold: [55, 1.62], holz: [16, 1.45] },
+    },
+    taverne: {
+      recruit: { 2: 'wren' },   // Stufe → wer einzieht
+      xpBonus: 0.05,            // +5 % Erfahrung je Stufe über 2
+      needsStage: [0, 0, 6],    // Stufe 2 (Wren) ab Stufe 6 im Flüsterwald
+      cost: { gold: [110, 1.9], holz: [30, 1.6] },
     },
   },
 
@@ -109,5 +124,8 @@ export const BALANCE = {
     schildstoss: { cooldown: 8,  dmg: 1.6, dmgPerRank: 0.35, stun: 1.5 },
     wirbelhieb:  { cooldown: 10, dmg: 0.9, dmgPerRank: 0.25 },
     eiserner:    { cooldown: 16, heal: 0.15, healPerRank: 0.05, threshold: 0.6 },
+    doppelschuss:{ cooldown: 6,  dmg: 0.75, dmgPerRank: 0.15 },
+    pfeilregen:  { cooldown: 12, dmg: 0.7, dmgPerRank: 0.2 },
+    adlerauge:   { cooldown: 18, crit: 0.15, critPerRank: 0.04, duration: 6 },
   },
 };

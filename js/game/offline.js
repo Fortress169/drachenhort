@@ -2,13 +2,16 @@
 import { BALANCE as B } from '../config/balance.js';
 import { createCombat, update } from './combat.js';
 
+const levels = (state) => Object.fromEntries(state.party.map((id) => [id, state.heroes[id].level]));
+const highest = (state) => state.progress.highest.reduce((a, h, i) => a + h + i * 100, 0);
+
 export function simulate(state, seconds) {
   const capped = Math.min(seconds, B.offline.capHours * 3600);
   const sum = {
     seconds, simulated: capped, capped: seconds > capped,
     gold: 0, xp: 0, kills: 0, levels: 0, defeats: 0,
-    startLevel: state.hero.level, startStage: state.progress.stage,
-    startHighest: state.progress.highestStage,
+    startLevels: levels(state), startArea: state.progress.area,
+    startHighestKey: highest(state),
     holzStored: state.village.stored.holz,
     items: 0, bestRarity: -1, staub: 0,
   };
@@ -24,9 +27,10 @@ export function simulate(state, seconds) {
   const c = createCombat(state, emit, { offline: true });
   const step = B.offline.step;
   for (let t = 0; t < capped; t += step) update(c, state, step);
-  sum.endStage = state.progress.stage;
-  sum.endHighest = state.progress.highestStage;
-  sum.endLevel = state.hero.level;
+  sum.endLevels = levels(state);
+  sum.newStages = highest(state) > sum.startHighestKey;
+  sum.endArea = state.progress.area;
+  sum.endHighest = state.progress.highest[state.progress.area];
   sum.holz = Math.floor(state.village.stored.holz - sum.holzStored);
   return sum;
 }

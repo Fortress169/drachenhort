@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 – Prototyp 4: Gruppe, Taverne & Goblin-Höhlen
+- Neue Heldin: Bogenschützin Wren. Sie zieht ein, wenn die Taverne Stufe 2 erreicht (ab Stufe 6 im Flüsterwald)
+- Gruppenkampf: Bruno hält die Gegner auf sich, Wren schießt aus der zweiten Reihe auf den schwächsten Gegner. Wer fällt, steht nach 10 s wieder auf; verloren ist erst, wenn alle liegen
+- Wrens Fähigkeiten: Doppelschuss, Pfeilregen (trifft alle), Adlerauge (+Krit für die ganze Gruppe)
+- Die Taverne ist ein echtes Gebäude (in der Dorfszene antippbar); ab Stufe 3 gibt jede Stufe +5 % Erfahrung
+- Neues Gebiet Goblin-Höhlen mit Höhlen-Optik (Tropfsteine, Fackeln, Kristalle) und 4 neuen Gegnern: Goblin-Krieger, Höhlenfledermaus (greift die hintere Reihe an), Glibberschleim, Goblin-Schamane (heilt)
+- Boss Brockenbauch, der Höhlentroll: legt regelmäßig Steinhaut an (70 % weniger Schaden für 4 s)
+- Neues legendäres Teil „Brockenbauchs Steinherz“ (doppelt so schnell wieder aufstehen)
+- Waffen gehören einer Heldin / einem Helden: Schwerter für Bruno, Bögen für Wren. Rüstung, Helm und Amulett passen allen
+- Held- und Beute-Tab mit Umschalter zwischen den Helden; „Bestes anlegen“ rüstet die ganze Gruppe aus
+- Kampf-Tab: Lebensleisten und Fähigkeiten beider Helden, Gebietswahl
+- Dorfplatz bis Stufe 7; höhere Stufen brauchen Fortschritt in den Höhlen
+- Debug: „Boss besiegt“ schaltet das nächste Gebiet frei
+- Spielstand-Migration v3 → v4 (Bruno, Ausrüstung und Fortschritt werden übernommen)
+
 ## 0.4.1 – Prototyp 3: Ausrüstung & Beute
 - Gegner lassen Waffen, Rüstungen, Helme und Amulette fallen (Elite öfter, Bosse immer 2 Teile)
 - 5 Seltenheiten: Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär – mit 0–3 Zusatzeigenschaften (Angriff, Leben, Rüstung, Krit, Tempo, Gold, Erfahrung)

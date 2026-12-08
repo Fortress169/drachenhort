@@ -1,10 +1,10 @@
 // Einstiegspunkt: verbindet Spiellogik, Speichern, Darstellung und Bedienung.
 import { BALANCE as B } from './config/balance.js';
-import { HERO } from './config/content.js';
+import { HEROES, AREAS, ENEMIES } from './config/content.js';
 import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
-import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage } from './game/combat.js';
+import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea } from './game/combat.js';
 import { learnSkill, xpToNext, gainXp } from './game/hero.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
 import { equip, equipBest, salvage, salvageJunk, upgradeItem, makeItem, receive } from './game/items.js';
@@ -49,14 +49,19 @@ function showWelcome(sum) {
   if (sum.holz > 0) lines.push(['Holz im Lager', '+' + fmt(sum.holz), 'wood']);
   if (sum.items > 0) lines.push(['Neue Ausrüstung', `${sum.items} Teil${sum.items > 1 ? 'e' : ''}` + (sum.bestRarity >= 2 ? ` (bestes: ${RARITIES[sum.bestRarity].name})` : '')]);
   if (sum.staub > 0) lines.push(['Sternenstaub (zerlegt)', '+' + fmt(sum.staub)]);
-  if (sum.levels) lines.push(['Heldenstufe', `${sum.startLevel} → ${sum.endLevel}`]);
-  if (sum.endHighest > sum.startHighest) lines.push(['Neue Stufen', `bis Stufe ${sum.endHighest}`]);
+  for (const [id, lv] of Object.entries(sum.endLevels)) {
+    const from = sum.startLevels[id] ?? lv;
+    if (lv > from) lines.push([`Stufe ${HEROES[id].name}`, `${from} → ${lv}`]);
+  }
+  if (sum.newStages) lines.push(['Neue Stufen', `bis Stufe ${sum.endHighest}` + (sum.endArea ? ` (${AREAS[sum.endArea].name})` : '')]);
+  const team = state.party.length > 1 ? 'Deine Gruppe hat' : `${HEROES.bruno.name} hat`;
+  const pts = state.party.reduce((a, id) => a + state.heroes[id].skillPoints, 0);
   const body = h('div', {},
-    h('p', { class: 'center' }, `Du warst ${fmtDuration(sum.seconds)} weg. ${HERO.name} hat in der Zeit weitergekämpft:`),
+    h('p', { class: 'center' }, `Du warst ${fmtDuration(sum.seconds)} weg. ${team} in der Zeit weitergekämpft:`),
     h('div', { class: 'rows reward' }, lines.map(([a, b, gold]) => h('div', { class: 'row' }, h('span', {}, a), h('b', {}, gold === true ? coin() : gold === 'wood' ? wood() : null, b)))),
     sum.capped ? h('p', { class: 'muted small center' }, `Offline zählen höchstens ${B.offline.capHours} Stunden.`) : null,
-    sum.defeats ? h('p', { class: 'muted small center' }, `${sum.defeats}× musste ${HERO.name} sich zurückziehen.`) : null,
-    state.hero.skillPoints ? h('p', { class: 'center hint' }, `${state.hero.skillPoints} Skillpunkt(e) warten im Tab „Held“.`) : null);
+    sum.defeats ? h('p', { class: 'muted small center' }, `${sum.defeats}× ${state.party.length > 1 ? 'musste sich die Gruppe' : 'musste Bruno sich'} zurückziehen.`) : null,
+    pts ? h('p', { class: 'center hint' }, `${pts} Skillpunkt(e) warten im Tab „Held“.`) : null);
   openModal({ title: 'Willkommen zurück!', body, buttons: [{ label: 'Einsammeln', primary: true, onClick: () => { actions.collect(); setTimeout(showNotices, 250); } }] });
 }
 
@@ -73,20 +78,23 @@ const actions = {
   },
   build(id) {
     const lvl = state.village.buildings[id] || 0;
+    const partySize = state.party.length;
     if (upgrade(state, id)) {
       refreshHero(combat, state);
       persist();
       bus.emit('building', { id, level: lvl + 1 });
+      if (state.party.length > partySize) welcomeHero(state.party.at(-1));
     }
   },
   toast: (t) => toast(t, { duration: 1200 }),
-  equip(id) { if (equip(state, id)) { refreshHero(combat, state); persist(); } },
+  equip(id, heroId) { if (equip(state, id, heroId)) { refreshHero(combat, state); persist(); } },
   equipBest() { const n = equipBest(state); if (n) { refreshHero(combat, state); persist(); toast(`${n} Teil${n > 1 ? 'e' : ''} angelegt`, { duration: 1300 }); } },
   salvage(id) { const st = salvage(state, id); if (st) { persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1200 }); } },
   salvageJunk() { const st = salvageJunk(state); persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1300 }); },
   upgradeItem(id) { if (upgradeItem(state, id)) { refreshHero(combat, state); persist(); toast('Verbessert!', { duration: 1000 }); } },
   setAutoSalvage(r, on) { state.inventory.autoSalvage[r] = on; persist(); },
   selectStage(stage) { selectStage(combat, state, stage); scene.reset(); persist(); },
+  selectArea(area) { selectArea(combat, state, area); scene.reset(); persist(); },
   setAuto(on) { state.progress.autoAdvance = on; persist(); },
   retry() { retryBlocked(combat, state); scene.reset(); persist(); },
   exportSave() {
@@ -143,15 +151,28 @@ function openDebug() {
           const g = Math.max(500, Math.round(state.gold)), w = Math.max(200, Math.round(state.resources.holz));
           state.gold += g; state.resources.holz += w; persist(); toast(`+${fmt(g)} Gold, +${fmt(w)} Holz`);
         }),
-        btn('+1 Heldenstufe', () => { gainXp(state, xpToNext(state.hero.level) - state.hero.xp); refreshHero(combat, state, true); persist(); }),
+        btn('+1 Heldenstufe', () => {
+          for (const id of state.party) { const hh = state.heroes[id]; hh.xp = xpToNext(hh.level) - 1; gainXp(state, id, 1); }
+          refreshHero(combat, state, true); persist(); toast('Alle +1 Stufe');
+        }),
         btn('Beute würfeln', () => {
           for (let i = 0; i < 5; i++) {
             const r = [0, 1, 2, 3, 4][Math.floor(Math.random() * 5)];
-            receive(state, makeItem(state, Math.max(1, state.progress.highestStage), r, undefined, r === 4 ? 'kochtopf' : null));
+            const ilvl = state.progress.area * B.combat.stagesPerArea + state.progress.highest[state.progress.area];
+            const leg = r === 4 ? (Math.random() < 0.5 ? 'kochtopf' : 'steinherz') : null;
+            receive(state, makeItem(state, ilvl, r, leg ? { kochtopf: 'helm', steinherz: 'amulet' }[leg] : undefined, leg));
           }
           persist(); toast('5 Teile in den Rucksack');
         }),
-        btn('Alle Stufen frei', () => { state.progress.highestStage = B.combat.stagesPerArea; persist(); toast('Alle Stufen freigeschaltet'); }),
+        btn('Alle Stufen frei', () => { const p = state.progress; p.highest[p.area] = B.combat.stagesPerArea; persist(); toast('Alle Stufen in diesem Gebiet frei'); }),
+        btn('Boss besiegt', () => {
+          const p = state.progress;
+          p.highest[p.area] = B.combat.stagesPerArea;
+          p.bossDefeated[p.area] = true;
+          if (AREAS[p.area + 1] && p.highest.length === p.area + 1) p.highest.push(1);
+          p.blocked = null;
+          persist(); toast(`${ENEMIES[AREAS[p.area].boss].name} gilt als besiegt`);
+        }),
       ),
       h('div', { class: 'btn-row' }, speedLabel,
         btn('×1', () => { speed = 1; updSpeed(); }), btn('×4', () => { speed = 4; updSpeed(); }), btn('×16', () => { speed = 16; updSpeed(); })),
@@ -175,6 +196,8 @@ function openDebug() {
 const goldEl = document.getElementById('gold');
 const levelEl = document.getElementById('hero-level');
 const xpEl = document.getElementById('hero-xp');
+const xp2El = document.getElementById('hero-xp2');
+const xp2Track = document.getElementById('hero-xp2-track');
 const holzEl = document.getElementById('holz');
 function pulse(which) {
   const el = which === 'holz' ? holzEl : goldEl;
@@ -187,8 +210,11 @@ function updateTopbar(dt) {
   if (Math.abs(state.gold - shownGold) < 1) shownGold = state.gold;
   setText(goldEl, fmt(shownGold));
   setText(holzEl, fmt(state.resources.holz));
-  setText(levelEl, `Stufe ${state.hero.level}`);
-  xpEl.style.width = (100 * state.hero.xp / xpToNext(state.hero.level)).toFixed(1) + '%';
+  const [a, b] = state.party.map((id) => state.heroes[id]);
+  setText(levelEl, b ? `Bruno ${a.level} · Wren ${b.level}` : `Bruno · Stufe ${a.level}`);
+  xpEl.style.width = (100 * a.xp / xpToNext(a.level)).toFixed(1) + '%';
+  xp2Track.hidden = !b;
+  if (b) xp2El.style.width = (100 * b.xp / xpToNext(b.level)).toFixed(1) + '%';
 }
 bus.on('kill', () => pulse('gold'));
 
@@ -219,16 +245,36 @@ document.getElementById('scene').addEventListener('click', (e) => {
 
 bus.on('levelUp', persist);
 bus.on('newStage', persist);
-bus.on('bossDefeated', () => {
+bus.on('bossDefeated', ({ area }) => {
   persist();
+  const texts = [
+    ['Grunzbart ist besiegt! 🎉', 'Der Goblin-Häuptling zerfällt zu Glitzerstaub. Hinter seinem Lager führt ein Gang hinab in die Goblin-Höhlen.',
+      'Neues Gebiet: Goblin-Höhlen. Deine Gruppe zieht automatisch weiter. Zurück in den Flüsterwald kommst du jederzeit im Tab „Kampf“.'],
+    ['Brockenbauch ist besiegt! 🎉', 'Der Höhlentroll bröckelt zu Kieselsteinen zusammen. Aus der Tiefe weht ein kalter Wind …',
+      'Hier endet dieser Prototyp. Weitere Gebiete folgen. Deine Gruppe kann weiter trainieren und Brockenbauch erneut herausfordern.'],
+  ][area];
+  if (!texts) return;
   setTimeout(() => openModal({
-    title: 'Grunzbart ist besiegt! 🎉',
-    body: h('div', {},
-      h('p', {}, 'Der Goblin-Häuptling zerfällt zu Glitzerstaub. Im fertigen Spiel befreit Bruno jetzt die Schmiedin Hilde und das nächste Gebiet öffnet sich.'),
-      h('p', { class: 'muted small' }, 'Hier endet Prototyp 1. Bruno kann weiter trainieren und Grunzbart erneut herausfordern.')),
+    title: texts[0],
+    body: h('div', {}, h('p', {}, texts[1]), h('p', { class: 'muted small' }, texts[2])),
     buttons: [{ label: 'Weiter', primary: true }],
   }), 1200);
 });
+bus.on('newArea', persist);
+
+function welcomeHero(id) {
+  const d = HEROES[id];
+  openModal({
+    title: `${d.name} ist da!`,
+    body: h('div', {},
+      h('p', {}, id === 'wren'
+        ? 'In der Taverne sitzt eine Bogenschützin mit grüner Kapuze und einem Köcher voller Pfeile. „Ihr sucht Hilfe gegen Goblins? Ich treffe auf hundert Schritt jeden Hut.“'
+        : `${d.name} schließt sich der Gruppe an.`),
+      h('p', {}, `${d.name} kämpft ab sofort mit. Bruno hält die Gegner auf sich, ${d.name} schießt aus der zweiten Reihe. Wer fällt, steht nach kurzer Zeit wieder auf.`),
+      h('p', { class: 'muted small' }, 'Im Tab „Held“ und „Beute“ schaltest du oben zwischen den Helden um. Bögen kann nur Wren tragen, Schwerter nur Bruno.')),
+    buttons: [{ label: 'Willkommen!', primary: true }],
+  });
+}
 
 if (isNew) {
   persist();
@@ -264,6 +310,16 @@ function showNotices() {
         h('p', {}, 'Gegner lassen jetzt Waffen, Rüstungen, Helme und Amulette fallen – von Grau bis Legendär.'),
         h('p', {}, 'Im Tab „Beute“ zeigt ein grüner Pfeil, was Bruno stärker macht. Schlechtes zerlegst du zu Sternenstaub, damit verbessert die Schmiede deine Ausrüstung.')),
       buttons: [{ label: 'Zur Beute', primary: true, onClick: () => { panels.show('beute'); showNotices(); } }],
+    });
+  } else if (n.id === 'v4-gruppe') {
+    const wrenReady = (state.village.buildings.taverne || 0) < 2;
+    openModal({
+      title: 'Neu: Gruppe, Taverne & Goblin-Höhlen',
+      body: h('div', {},
+        h('p', {}, 'Die Taverne ist jetzt ein echtes Gebäude. Baust du sie auf Stufe 2 aus, schließt sich die Bogenschützin Wren an.'),
+        h('p', {}, 'Nach Grunzbart geht es weiter in die Goblin-Höhlen mit neuen Gegnern und dem Höhlentroll Brockenbauch.'),
+        state.progress.bossDefeated[0] ? h('p', { class: 'hint' }, 'Du hast Grunzbart schon besiegt: Die Höhlen sind offen. Wechsle im Tab „Kampf“ das Gebiet.') : null),
+      buttons: [{ label: wrenReady ? 'Zur Taverne' : 'Weiter', primary: true, onClick: () => { if (wrenReady) panels.show('dorf'); showNotices(); } }],
     });
   } else showNotices();
 }

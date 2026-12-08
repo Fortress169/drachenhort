@@ -26,6 +26,28 @@ const MIGRATIONS = {
     s.version = 3;
     return s;
   },
+  // v3 → v4: Gruppe. Bruno zieht von state.hero nach state.heroes.bruno, Ausrüstung je Held,
+  // höchste Stufe je Gebiet, Taverne als Gebäude.
+  3: (s) => {
+    s.heroes = { bruno: s.hero };
+    delete s.hero;
+    s.party = ['bruno'];
+    const eq = s.inventory?.equipped || {};
+    if (s.inventory) {
+      s.inventory.equipped = { bruno: eq };
+      // Alte Waffen sind Schwerter → gehören Bruno
+      for (const it of [...Object.values(eq), ...(s.inventory.bag || [])]) if (it && it.slot === 'weapon') it.for = 'bruno';
+    }
+    const p = s.progress;
+    p.highest = [p.highestStage || 1];
+    if (p.bossDefeated?.[0]) p.highest.push(1); // Grunzbart schon besiegt → Höhlen offen
+    delete p.highestStage;
+    if (p.blocked) p.blocked.area = 0;
+    s.village.buildings.taverne = 1;
+    s.notices = [...(s.notices || []), { id: 'v4-gruppe' }];
+    s.version = 4;
+    return s;
+  },
 };
 
 export function migrate(data) {
@@ -100,6 +122,6 @@ export function importCode(code) {
   if (!clean.startsWith('DH1:')) throw new Error('Das ist kein Drachenhort-Code.');
   const bytes = Uint8Array.from(atob(clean.slice(4)), (c) => c.charCodeAt(0));
   const data = JSON.parse(new TextDecoder().decode(bytes));
-  if (typeof data.version !== 'number' || !data.hero) throw new Error('Code ist beschädigt.');
+  if (typeof data.version !== 'number' || !(data.hero || data.heroes)) throw new Error('Code ist beschädigt.');
   return migrate(data);
 }

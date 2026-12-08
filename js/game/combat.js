@@ -1,8 +1,8 @@
-// Automatischer Kampf. Rechnet nur mit Zeit-Deltas, kennt keine Darstellung.
+// Automatischer Gruppenkampf. Rechnet nur mit Zeit-Deltas, kennt keine Darstellung.
 // Ereignisse gehen über emit(type, data) nach außen.
 import { BALANCE as B } from '../config/balance.js';
 import { AREAS, ENEMIES } from '../config/content.js';
-import { heroStats, heroPower, gainXp, skillValues } from './hero.js';
+import { heroStats, partyPower, gainXp, skillValues } from './hero.js';
 import { bonuses, updateVillage } from './village.js';
 import { rollDrops, receive } from './items.js';
 
@@ -24,21 +24,29 @@ export function createCombat(state, emit = () => {}, opts = {}) {
     wave: 0,
     waves: 0,
     enemies: [],
-    hero: null,
+    heroes: [],          // Kampfzustand je Gruppenmitglied, vorne (Tank) nach hinten
+    buff: { crit: 0, time: 0 },
     time: 0,
   };
   startStage(c, state);
   return c;
 }
 
+const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3 };
+
+function makeHero(state, id) {
+  const stats = heroStats(state, id);
+  const cds = {};
+  for (const k of Object.keys(state.heroes[id].skills)) cds[k] = START_CDS[k] ?? 2;
+  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0 };
+}
+function c0(id) { return id === 'bruno' ? 0 : 0.25; }
+
+export function heroById(c, id) { return c.heroes.find((h) => h.id === id); }
+
 export function startStage(c, state) {
-  const stats = heroStats(state);
-  c.hero = {
-    stats,
-    hp: stats.maxHp,
-    atkTimer: 0.4,
-    cds: { schildstoss: 2, wirbelhieb: 4, eiserner: 0 },
-  };
+  c.heroes = state.party.map((id) => makeHero(state, id));
+  c.buff = { crit: 0, time: 0 };
   c.wave = 0;
   c.waves = isBossStage(state.progress.stage) ? 1 : C.wavesPerStage;
   c.enemies = [];
@@ -47,11 +55,16 @@ export function startStage(c, state) {
   c.emit('stageStart', { stage: state.progress.stage, area: state.progress.area });
 }
 
-// Nach Stufenaufstieg oder Gebäude-Upgrade: Werte neu, LP anteilig mitnehmen
+// Nach Stufenaufstieg, Gebäude-Upgrade oder neuer Ausrüstung: Werte neu, LP anteilig mitnehmen.
+// Neue Gruppenmitglieder (Taverne) kommen sofort dazu.
 export function refreshHero(c, state, fullHeal = false) {
-  const old = c.hero.stats.maxHp;
-  c.hero.stats = heroStats(state);
-  c.hero.hp = fullHeal ? c.hero.stats.maxHp : Math.min(c.hero.stats.maxHp, c.hero.hp * c.hero.stats.maxHp / old);
+  for (const id of state.party) if (!heroById(c, id)) c.heroes.push(makeHero(state, id));
+  for (const h of c.heroes) {
+    const old = h.stats.maxHp;
+    h.stats = heroStats(state, h.id);
+    if (h.down) continue;
+    h.hp = fullHeal ? h.stats.maxHp : Math.min(h.stats.maxHp, h.hp * h.stats.maxHp / old);
+  }
 }
 
 export function update(c, state, dt) {
@@ -60,7 +73,10 @@ export function update(c, state, dt) {
   updateVillage(state, dt);
   switch (c.phase) {
     case 'walk':
-      c.hero.hp = Math.min(c.hero.stats.maxHp, c.hero.hp + c.hero.stats.maxHp * C.walkRegen * dt);
+      for (const h of c.heroes) {
+        if (h.down) standUp(c, h);
+        h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * C.walkRegen * dt);
+      }
       c.timer -= dt;
       if (c.timer <= 0) spawnWave(c, state);
       break;
@@ -123,6 +139,9 @@ export function makeEnemy(state, key, rank = 'normal') {
     xp: Math.max(1, Math.round(E.xpBase * Math.pow(E.xpGrowth, s - 1) * m.xp)),
     ilvl: s,
     summonTimer: def.summon ? def.summon.every : 0,
+    healTimer: def.heal ? def.heal.every * (0.6 + Math.random() * 0.4) : 0,
+    skinTimer: def.stoneskin ? def.stoneskin.every * 0.6 : 0,
+    skin: 0,             // Steinhaut aktiv (Sekunden)
   };
 }
 
@@ -130,28 +149,53 @@ function roll(base) {
   return base * (1 - C.variance + Math.random() * 2 * C.variance);
 }
 
+function standUp(c, h, frac = C.reviveHp) {
+  h.down = false;
+  h.hp = Math.max(h.hp, Math.round(h.stats.maxHp * frac));
+  c.emit('heroRevive', { heroId: h.id });
+}
+
+// Wen greift ein Gegner an? Normal die vorderste stehende Figur, Flieger lieber die hintere Reihe.
+function pickTarget(c, def) {
+  const up = c.heroes.filter((h) => !h.down);
+  if (!up.length) return null;
+  if (def.backline && up.length > 1) {
+    const back = up.slice(1);
+    return back[Math.floor(Math.random() * back.length)];
+  }
+  return up[0];
+}
+
 function updateFight(c, state, dt) {
-  const h = c.hero;
   const alive = c.enemies.filter((e) => e.hp > 0);
+  if (c.buff.time > 0) { c.buff.time -= dt; if (c.buff.time <= 0) c.buff.crit = 0; }
 
-  // Skills
-  for (const id of Object.keys(h.cds)) h.cds[id] -= dt;
-  castSkills(c, state, alive);
-
-  // Normaler Angriff
-  h.atkTimer -= dt;
-  if (h.atkTimer <= 0 && alive.length) {
-    h.atkTimer += h.stats.interval;
-    const target = c.enemies.find((e) => e.hp > 0);
-    if (target) hitEnemy(c, state, target, h.stats.atk, 'attack');
+  for (const h of c.heroes) {
+    if (h.down) {
+      h.revive -= dt;
+      if (h.revive <= 0) standUp(c, h);
+      continue;
+    }
+    for (const id of Object.keys(h.cds)) h.cds[id] -= dt;
+    castSkills(c, state, h, alive);
+    // Normaler Angriff: Bruno trifft den vordersten Gegner, Wren den schwächsten
+    h.atkTimer -= dt;
+    if (h.atkTimer <= 0) {
+      const target = h.id === 'wren' ? weakest(c) : c.enemies.find((e) => e.hp > 0);
+      if (target) {
+        h.atkTimer += h.stats.interval;
+        hitEnemy(c, state, h, target, h.stats.atk, 'attack');
+      } else h.atkTimer = 0;
+    }
   }
 
   // Gegner
   const s = globalStage(state);
   for (const e of c.enemies) {
     if (e.hp <= 0) continue;
-    if (e.stun > 0) { e.stun -= dt; continue; }
     const def = ENEMIES[e.key];
+    if (e.skin > 0) e.skin -= dt;
+    if (e.stun > 0) { e.stun -= dt; continue; }
     if (def.summon) {
       e.summonTimer -= dt;
       if (e.summonTimer <= 0) {
@@ -164,19 +208,47 @@ function updateFight(c, state, dt) {
         }
       }
     }
+    if (def.heal) {
+      e.healTimer -= dt;
+      if (e.healTimer <= 0) {
+        e.healTimer = def.heal.every;
+        const hurt = c.enemies.filter((x) => x.hp > 0 && x.hp < x.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (hurt) {
+          const amount = Math.min(hurt.maxHp - hurt.hp, Math.round(hurt.maxHp * def.heal.pct));
+          hurt.hp += amount;
+          c.emit('enemyHeal', { by: e, enemy: hurt, amount });
+        }
+      }
+    }
+    if (def.stoneskin) {
+      e.skinTimer -= dt;
+      if (e.skinTimer <= 0) {
+        e.skinTimer = def.stoneskin.every;
+        e.skin = def.stoneskin.duration;
+        c.emit('stoneskin', { enemy: e });
+      }
+    }
     e.atkTimer -= dt;
     if (e.atkTimer <= 0) {
       e.atkTimer += e.interval;
+      const h = pickTarget(c, def);
+      if (!h) break;
       const armor = h.stats.armor;
       const reduce = armor / (armor + C.armorK(s));
       const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce)));
       h.hp -= dmg;
-      c.emit('heroHit', { amount: dmg, by: e });
+      c.emit('heroHit', { heroId: h.id, amount: dmg, by: e });
       if (h.stats.kochtopf && Math.random() < B.loot.kochtopfChance) {
         e.stun = Math.max(e.stun, 2);
         c.emit('laugh', { enemy: e });
       }
-      if (h.hp <= 0) { h.hp = 0; defeat(c, state); return; }
+      if (h.hp <= 0) {
+        h.hp = 0;
+        h.down = true;
+        h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1);
+        if (c.heroes.every((x) => x.down)) { defeat(c, state); return; }
+        c.emit('heroDown', { heroId: h.id });
+      }
     }
   }
 
@@ -188,55 +260,89 @@ function updateFight(c, state, dt) {
   }
 }
 
-function castSkills(c, state, alive) {
-  const h = c.hero;
-  const sk = state.hero.skills;
+function weakest(c) {
+  let best = null;
+  for (const e of c.enemies) if (e.hp > 0 && (!best || e.hp < best.hp)) best = e;
+  return best;
+}
+
+function castSkills(c, state, h, alive) {
+  const sk = state.heroes[h.id].skills;
   if (!alive.length) return;
-  if (sk.eiserner > 0 && h.cds.eiserner <= 0) {
-    const v = skillValues('eiserner', sk.eiserner);
-    if (h.hp < h.stats.maxHp * v.threshold) {
-      h.cds.eiserner = v.cooldown;
-      const amount = Math.round(h.stats.maxHp * v.heal);
-      h.hp = Math.min(h.stats.maxHp, h.hp + amount);
-      c.emit('skill', { id: 'eiserner' });
-      c.emit('heroHeal', { amount });
+  const ready = (id) => sk[id] > 0 && h.cds[id] <= 0;
+  const use = (id, extra = {}) => { const v = skillValues(id, sk[id]); h.cds[id] = v.cooldown; c.emit('skill', { id, heroId: h.id, ...extra }); return v; };
+
+  if (h.id === 'bruno') {
+    if (ready('eiserner')) {
+      const v = skillValues('eiserner', sk.eiserner);
+      if (h.hp < h.stats.maxHp * v.threshold) {
+        use('eiserner');
+        const amount = Math.round(h.stats.maxHp * v.heal);
+        h.hp = Math.min(h.stats.maxHp, h.hp + amount);
+        c.emit('heroHeal', { heroId: h.id, amount });
+      }
     }
-  }
-  if (sk.schildstoss > 0 && h.cds.schildstoss <= 0) {
-    const v = skillValues('schildstoss', sk.schildstoss);
-    const target = alive[0];
-    h.cds.schildstoss = v.cooldown;
-    c.emit('skill', { id: 'schildstoss', target });
-    target.stun = Math.max(target.stun, v.stun);
-    hitEnemy(c, state, target, h.stats.atk * v.dmg, 'skill');
-  }
-  if (sk.wirbelhieb > 0 && h.cds.wirbelhieb <= 0) {
-    const v = skillValues('wirbelhieb', sk.wirbelhieb);
-    h.cds.wirbelhieb = v.cooldown;
-    c.emit('skill', { id: 'wirbelhieb' });
-    for (const e of alive) if (e.hp > 0) hitEnemy(c, state, e, h.stats.atk * v.dmg, 'skill');
+    if (ready('schildstoss')) {
+      const target = c.enemies.find((e) => e.hp > 0);
+      if (target) {
+        const v = use('schildstoss', { target });
+        target.stun = Math.max(target.stun, v.stun);
+        hitEnemy(c, state, h, target, h.stats.atk * v.dmg, 'skill');
+      }
+    }
+    if (ready('wirbelhieb')) {
+      const v = use('wirbelhieb');
+      for (const e of alive) if (e.hp > 0) hitEnemy(c, state, h, e, h.stats.atk * v.dmg, 'skill');
+    }
+  } else if (h.id === 'wren') {
+    if (ready('adlerauge')) {
+      const v = use('adlerauge');
+      c.buff = { crit: v.crit, time: v.duration };
+    }
+    if (ready('doppelschuss')) {
+      const target = weakest(c);
+      if (target) {
+        const v = use('doppelschuss', { target });
+        for (let i = 0; i < 2; i++) {
+          const t = target.hp > 0 ? target : weakest(c);
+          if (t) hitEnemy(c, state, h, t, h.stats.atk * v.dmg, 'skill');
+        }
+      }
+    }
+    if (ready('pfeilregen')) {
+      const v = use('pfeilregen');
+      for (const e of alive) if (e.hp > 0) hitEnemy(c, state, h, e, h.stats.atk * v.dmg, 'skill');
+    }
   }
 }
 
-function hitEnemy(c, state, e, base, source) {
+function hitEnemy(c, state, h, e, base, source) {
   if (e.hp <= 0) return;
-  const crit = Math.random() < c.hero.stats.crit;
-  const dmg = Math.max(1, Math.round(roll(base) * (crit ? c.hero.stats.critMult : 1)));
+  const crit = Math.random() < h.stats.crit + c.buff.crit;
+  let dmg = roll(base) * (crit ? h.stats.critMult : 1);
+  const skin = e.skin > 0 ? ENEMIES[e.key].stoneskin.reduce : 0;
+  dmg = Math.max(1, Math.round(dmg * (1 - skin)));
   e.hp -= dmg;
-  c.emit('enemyHit', { enemy: e, amount: dmg, crit, source });
+  c.emit('enemyHit', { enemy: e, amount: dmg, crit, source, heroId: h.id, blocked: skin > 0 });
   if (e.hp <= 0) {
     e.hp = 0;
-    const gold = Math.round(e.gold * (bonuses(state).goldMult + c.hero.stats.goldMult));
-    const xp = Math.round(e.xp * c.hero.stats.xpMult);
+    let goldPct = 0;
+    for (const x of c.heroes) goldPct += x.stats.goldMult;
+    const gold = Math.round(e.gold * (bonuses(state).goldMult + goldPct));
     state.gold += gold;
     state.stats.goldEarned += gold;
     state.stats.kills++;
-    c.emit('kill', { enemy: e, gold, xp });
+    c.emit('kill', { enemy: e, gold, xp: e.xp, heroId: h.id });
     for (const item of rollDrops(state, e)) c.emit('loot', { item, enemy: e, ...receive(state, item) });
-    const levels = gainXp(state, xp);
-    if (levels > 0) {
-      refreshHero(c, state, true);
-      c.emit('levelUp', { level: state.hero.level, levels });
+    // Erfahrung bekommt die ganze Gruppe, jede und jeder mit eigenem Bonus
+    for (const x of c.heroes) {
+      const levels = gainXp(state, x.id, Math.round(e.xp * x.stats.xpMult));
+      if (levels > 0) {
+        refreshHero(c, state);
+        const fresh = heroById(c, x.id);
+        if (!fresh.down) fresh.hp = fresh.stats.maxHp;
+        c.emit('levelUp', { heroId: x.id, level: state.heroes[x.id].level, levels });
+      }
     }
   }
 }
@@ -247,8 +353,12 @@ function stageCleared(c, state) {
     p.bossDefeated[p.area] = true;
     state.stats.bossKills++;
     c.emit('bossDefeated', { area: p.area });
+    if (AREAS[p.area + 1] && p.highest.length === p.area + 1) {
+      p.highest.push(1);
+      c.emit('newArea', { area: p.area + 1 });
+    }
   }
-  if (p.blocked && p.blocked.stage <= p.stage) p.blocked = null;
+  if (p.blocked && p.blocked.area === p.area && p.blocked.stage <= p.stage) p.blocked = null;
   c.phase = 'clear';
   c.timer = C.clearTime;
   c.emit('stageClear', { stage: p.stage });
@@ -257,8 +367,8 @@ function stageCleared(c, state) {
 export function canAdvanceTo(c, state, stage) {
   const p = state.progress;
   if (stage > C.stagesPerArea) return false;
-  if (p.blocked && stage >= p.blocked.stage &&
-      heroPower(heroStats(state)) < p.blocked.power * C.retryPowerFactor) return false;
+  if (p.blocked && p.blocked.area === p.area && stage >= p.blocked.stage &&
+      partyPower(state) < p.blocked.power * C.retryPowerFactor) return false;
   // Offline keine Boss-Versuche: den Moment soll man live erleben
   if (c.offline && isBossStage(stage) && !p.bossDefeated[p.area]) return false;
   return true;
@@ -266,13 +376,20 @@ export function canAdvanceTo(c, state, stage) {
 
 function afterClear(c, state) {
   const p = state.progress;
+  // Nach dem Boss weiter ins nächste Gebiet (falls offen und Auto-Vorrücken an)
+  if (p.autoAdvance && isBossStage(p.stage) && p.highest[p.area + 1]) {
+    p.area++;
+    p.stage = p.highest[p.area];
+    startStage(c, state);
+    return;
+  }
   const next = p.stage + 1;
   if (p.autoAdvance && canAdvanceTo(c, state, next)) {
-    if (p.blocked && next >= p.blocked.stage) p.blocked = null; // stark genug → neuer Versuch
+    if (p.blocked && p.blocked.area === p.area && next >= p.blocked.stage) p.blocked = null; // stark genug → neuer Versuch
     p.stage = next;
-    if (next > p.highestStage) {
-      p.highestStage = next;
-      c.emit('newStage', { stage: next });
+    if (next > p.highest[p.area]) {
+      p.highest[p.area] = next;
+      c.emit('newStage', { stage: next, area: p.area });
     }
   }
   startStage(c, state);
@@ -280,10 +397,10 @@ function afterClear(c, state) {
 
 function defeat(c, state) {
   const p = state.progress;
-  p.blocked = { stage: p.stage, power: heroPower(heroStats(state)) };
+  p.blocked = { area: p.area, stage: p.stage, power: partyPower(state) };
   c.phase = 'defeat';
   c.timer = C.defeatTime;
-  c.emit('defeat', { stage: p.stage });
+  c.emit('defeat', { stage: p.stage, area: p.area });
 }
 
 function afterDefeat(c, state) {
@@ -296,6 +413,7 @@ function afterDefeat(c, state) {
 export function retryBlocked(c, state) {
   const p = state.progress;
   if (!p.blocked) return;
+  p.area = p.blocked.area ?? p.area;
   p.stage = p.blocked.stage;
   p.blocked = null;
   p.autoAdvance = true;
@@ -304,8 +422,17 @@ export function retryBlocked(c, state) {
 
 export function selectStage(c, state, stage) {
   const p = state.progress;
-  if (stage < 1 || stage > p.highestStage) return;
+  if (stage < 1 || stage > p.highest[p.area]) return;
   p.stage = stage;
-  if (stage < p.highestStage) p.autoAdvance = false;
+  if (stage < p.highest[p.area]) p.autoAdvance = false;
+  startStage(c, state);
+}
+
+export function selectArea(c, state, area) {
+  const p = state.progress;
+  if (area < 0 || area >= p.highest.length || area === p.area) return;
+  p.area = area;
+  p.stage = p.highest[area];
+  p.autoAdvance = area === p.highest.length - 1;
   startStage(c, state);
 }

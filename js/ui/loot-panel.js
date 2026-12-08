@@ -1,7 +1,7 @@
 // Tab „Beute“: angelegte Ausrüstung, Rucksack, Detailfenster. Logik steckt in game/items.js.
 import { BALANCE as B } from '../config/balance.js';
-import { RARITIES, SLOTS, SLOT_IDS, AFFIXES, BASE_LABELS, LEGENDARIES } from '../config/content.js';
-import { baseValue, powerDelta, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades } from '../game/items.js';
+import { RARITIES, SLOTS, SLOT_IDS, AFFIXES, BASE_LABELS, LEGENDARIES, HEROES, HERO_IDS } from '../config/content.js';
+import { baseValue, powerDelta, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
 import { level } from '../game/village.js';
 import { h, setText, coin } from './dom.js';
 import { openModal } from './modal.js';
@@ -12,10 +12,12 @@ const ICONS = {
   armor: '<path d="M8 3 4 6v5h3v10h10V11h3V6l-4-3-2 2h-4z"/>',
   helm: '<path d="M4 17v-4a8 8 0 0 1 16 0v4h-6v-4h-4v4z"/>',
   amulet: '<path d="M7 3l5 7 5-7"/><circle cx="12" cy="15" r="5"/>',
+  bow: '<path d="M6 3c8 3 8 15 0 18M6 3v18M4 12h15m-3-3 3 3-3 3"/>',
 };
-export function slotIcon(slot) {
+export function slotIcon(slot, forHero) {
   const el = h('span', { class: 'slot-icon' });
-  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[slot]}</svg>`;
+  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot;
+  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
   return el;
 }
 export function staubIcon() { return h('span', { class: 'staub', 'aria-hidden': 'true' }); }
@@ -29,13 +31,20 @@ function itemLines(item) {
 function tile(item, { badge = '', onClick } = {}) {
   const r = RARITIES[item.rarity];
   return h('button', { class: `tile r${item.rarity}`, style: `--rc:${r.color}`, onClick, 'aria-label': item.name },
-    slotIcon(item.slot),
+    slotIcon(item.slot, item.for),
     item.plus ? h('span', { class: 'tile-plus' }, '+' + item.plus) : null,
     h('span', { class: 'tile-lvl' }, 'St. ' + item.ilvl),
     badge ? h('span', { class: 'tile-badge ' + badge }, badge === 'up' ? '▲' : '') : null);
 }
 
+function slotName(item) {
+  return item.slot === 'weapon' ? (item.for === 'wren' ? 'Bogen' : 'Schwert') : SLOTS[item.slot].name;
+}
+
 export function createLootTab({ getState, actions }) {
+  let sel = 'bruno';
+  const segBtns = {};
+  const seg = h('div', { class: 'seg' }, HERO_IDS.map((hid) => (segBtns[hid] = h('button', { onClick: () => { sel = hid; lastKey = ''; update(); } }, HEROES[hid].name))));
   const slotEls = {};
   const eqRow = h('div', { class: 'eq-row' }, SLOT_IDS.map((slot) => (slotEls[slot] = h('div', { class: 'eq-slot' }))));
   const bagGrid = h('div', { class: 'bag' });
@@ -49,6 +58,7 @@ export function createLootTab({ getState, actions }) {
   const el = h('div', { class: 'tab' },
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h3', {}, 'Angelegt'), h('span', { class: 'pill' }, staubIcon(), ' ', staubText)),
+      seg,
       eqRow),
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h3', {}, 'Rucksack'), bagCount),
@@ -67,18 +77,27 @@ export function createLootTab({ getState, actions }) {
     setText(junkBtn, j.length ? `${j.length} Schlechtere zerlegen` : 'Nichts zu zerlegen');
     junkBtn.disabled = j.length === 0;
     autoBox.hidden = level(s, 'schmiede') <= 0;
+    if (!s.party.includes(sel)) sel = s.party[0];
+    seg.hidden = s.party.length < 2;
+    for (const [hid, b] of Object.entries(segBtns)) {
+      b.hidden = !s.party.includes(hid);
+      b.classList.toggle('active', hid === sel);
+      b.classList.toggle('badge', ups.some((u) => u.hero === hid));
+    }
 
     // Nur neu bauen, wenn sich etwas geändert hat (sonst flackern Tipps)
-    const key = JSON.stringify([SLOT_IDS.map((x) => inv.equipped[x] && [inv.equipped[x].id, inv.equipped[x].plus]), inv.bag.map((x) => x.id), inv.autoSalvage, s.gold >= 0 && SLOT_IDS.map((x) => inv.equipped[x] && itemUpgradeStatus(s, inv.equipped[x]).ok)]);
+    const eqAll = s.party.map((hid) => SLOT_IDS.map((x) => { const it = inv.equipped[hid][x]; return it && [it.id, it.plus, itemUpgradeStatus(s, it).ok]; }));
+    const key = JSON.stringify([sel, s.party, eqAll, inv.bag.map((x) => x.id), inv.autoSalvage]);
     if (key === lastKey) return;
     lastKey = key;
+    const eq = inv.equipped[sel];
     for (const slot of SLOT_IDS) {
-      const it = inv.equipped[slot];
+      const it = eq[slot];
       const st = it && itemUpgradeStatus(s, it);
       slotEls[slot].replaceChildren(
         it ? tile(it, { badge: st.ok ? 'plus' : '', onClick: () => showItem(it.id) })
-           : h('div', { class: 'tile empty' }, slotIcon(slot)),
-        h('span', { class: 'eq-label' }, SLOTS[slot].name));
+           : h('div', { class: 'tile empty' }, slotIcon(slot, sel)),
+        h('span', { class: 'eq-label' }, slot === 'weapon' ? (sel === 'wren' ? 'Bogen' : 'Schwert') : SLOTS[slot].name));
     }
     const sorted = [...inv.bag].sort((a, b) => (isUpgrade(s, b) - isUpgrade(s, a)) || (b.rarity - a.rarity) || (b.ilvl - a.ilvl));
     bagGrid.replaceChildren(...(sorted.length
@@ -95,7 +114,7 @@ export function createLootTab({ getState, actions }) {
     const staub = j.reduce((a, it) => a + salvageValue(it), 0);
     openModal({
       title: 'Schlechtere zerlegen?',
-      body: h('p', {}, `${j.length} Teile, die Bruno nicht stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub. Legendäres bleibt immer erhalten.`),
+      body: h('p', {}, `${j.length} Teile, die ${s.party.length > 1 ? 'niemanden in der Gruppe' : 'Bruno nicht'} stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub. Legendäres bleibt immer erhalten.`),
       buttons: [{ label: 'Zerlegen', primary: true, onClick: () => actions.salvageJunk() }, { label: 'Abbrechen' }],
     });
   }
@@ -104,26 +123,34 @@ export function createLootTab({ getState, actions }) {
     const s = getState();
     const item = findItem(s, id);
     if (!item) return;
-    const equipped = s.inventory.equipped[item.slot];
-    const isEquipped = equipped && equipped.id === item.id;
+    const owner = ownerOf(s, item.id);
+    const isEquipped = !!owner;
+    const two = s.party.length > 1;
     const r = RARITIES[item.rarity];
     const lines = itemLines(item);
+    const onlyFor = item.slot === 'weapon' && two ? ` · nur für ${HEROES[item.for || 'bruno'].name}` : '';
     const body = h('div', { class: 'item-detail' },
       h('div', { class: 'detail-head' }, tile(item),
         h('div', {}, h('div', { class: 'detail-name', style: `color:${r.color}` }, item.name + (item.plus ? ` +${item.plus}` : '')),
-          h('div', { class: 'small muted' }, `${r.name} · ${SLOTS[item.slot].name} · Gegenstandsstufe ${item.ilvl}`))),
+          h('div', { class: 'small muted' }, `${r.name} · ${slotName(item)} · Gegenstandsstufe ${item.ilvl}${onlyFor}`),
+          owner && two ? h('div', { class: 'eq-owner' }, `Trägt: ${HEROES[owner].name}`) : null)),
       h('ul', { class: 'stat-list' }, lines.map((l) => h('li', {}, l))),
       item.legendary ? h('p', { class: 'legend-text' }, LEGENDARIES[item.legendary].text) : null);
-    if (!isEquipped) {
-      const d = powerDelta(s, item);
-      body.append(h('p', { class: 'compare ' + (d > 0.004 ? 'up' : d < -0.004 ? 'down' : '') },
-        equipped ? `Kampfkraft ${d >= 0 ? '+' : ''}${fmtPct(d, 1)} gegenüber „${equipped.name}${equipped.plus ? ' +' + equipped.plus : ''}“`
-          : `Kampfkraft +${fmtPct(d, 1)} (Platz ist noch leer)`));
-      if (equipped) body.append(h('p', { class: 'small muted' }, 'Angelegt: ' + itemLines(equipped).join(' · ')));
-    }
     const buttons = [];
     if (!isEquipped) {
-      buttons.push({ label: 'Anlegen', primary: true, onClick: () => actions.equip(item.id) });
+      // Vergleich für jede Heldin / jeden Helden, der das Teil tragen kann (bester zuerst)
+      const best = bestHeroFor(s, item);
+      const heroes = s.party.filter((hid) => canUse(item, hid)).sort((a, b) => (b === best) - (a === best));
+      for (const hid of heroes) {
+        const equipped = s.inventory.equipped[hid][item.slot];
+        const d = powerDelta(s, item, hid);
+        const who = two ? `${HEROES[hid].name}: ` : '';
+        body.append(h('p', { class: 'compare ' + (d > 0.004 ? 'up' : d < -0.004 ? 'down' : '') },
+          who + (equipped ? `Kampfkraft ${d >= 0 ? '+' : ''}${fmtPct(d, 1)} gegenüber „${equipped.name}${equipped.plus ? ' +' + equipped.plus : ''}“`
+            : `Kampfkraft +${fmtPct(d, 1)} (Platz ist noch leer)`)));
+        if (equipped && !two) body.append(h('p', { class: 'small muted' }, 'Angelegt: ' + itemLines(equipped).join(' · ')));
+        buttons.push({ label: two ? `${HEROES[hid].name} anlegen` : 'Anlegen', primary: hid === best, onClick: () => actions.equip(item.id, hid) });
+      }
       buttons.push({ label: `Zerlegen (+${fmt(salvageValue(item))} Staub)`, danger: item.rarity >= 3, onClick: () => actions.salvage(item.id) });
     } else {
       const st = itemUpgradeStatus(s, item);

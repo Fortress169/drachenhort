@@ -19,7 +19,8 @@ export function tierOf(lvl) {
 // Position der Gebäude (Anteil der Breite) in der vorderen Reihe
 const SPOTS = { holzfaeller: 0.14, farm: 0.38, dorfplatz: 0.62, schmiede: 0.86 };
 // Hintergrundhäuser: erscheinen mit steigender Dorfplatz-Stufe (zurückgekehrte Bewohner)
-const BACK_HOUSES = [0.27, 0.74, 0.08, 0.93, 0.5];
+const BACK_HOUSES = [0.27, 0.74, 0.08, 0.93, 0.36, 0.64];
+const TAVERNE_X = 0.5;
 
 export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBuildingTap, onCollect }) {
   let t = 0;
@@ -42,11 +43,12 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
 
   bus.on('building', ({ id, level: lvl }) => {
     const { W, H } = size();
-    const x = W * SPOTS[id], gy = groundY(H);
+    const back = id === 'taverne';
+    const x = W * (back ? TAVERNE_X : SPOTS[id]), gy = groundY(H) - (back ? 30 : 0);
     anim[id] = { bounce: 1 };
     burst(x, gy - 10, 26, ['#E9DCC0', '#D8C7A3', '#FBF3E0'], 90, 0.9, 7, -10);
     burst(x, gy - 40, 16, ['#F2C14E', '#FFF6D8'], 140, 1.0, 4.5, 80);
-    const newLook = id !== 'dorfplatz' && tierOf(lvl) !== tierOf(lvl - 1);
+    const newLook = id !== 'dorfplatz' && (tierOf(lvl) !== tierOf(lvl - 1) || (back && lvl === 2));
     addText(x, gy - 105, lvl === 1 ? 'Gebaut!' : `Stufe ${lvl}!`, '#F2C14E', 20);
     if (newLook || id === 'dorfplatz') addText(x, gy - 82, id === 'dorfplatz' ? 'Ein Bewohner kehrt heim' : 'Neues Aussehen!', '#FBF3E0', 13, 1.8);
   });
@@ -296,14 +298,27 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
     return { top, w: 70 };
   }
 
-  function taverne() {
-    ctx.save(); ctx.rotate(-0.04); // die „schiefe“ Taverne
-    const info = house(2, { w: 62, wall: '#F7E2C2' });
+  // Stufe 1: die „schiefe“ Taverne. Ab Stufe 2 gerade gerückt, mit Wrens Bogen am Schild.
+  function taverne(lvl) {
+    ctx.save();
+    if (lvl <= 1) ctx.rotate(-0.04);
+    const tier = lvl <= 1 ? 2 : Math.max(2, tierOf(lvl));
+    const info = house(tier, { w: 62 + (lvl >= 4 ? 8 : 0), wall: '#F7E2C2' });
     // Schild mit Krug
     ink(ctx, 2);
     rr(ctx, -40, -30, 3, 14, 1); fillStroke(ctx, '#7A5640');
     rr(ctx, -50, -18, 16, 12, 3); fillStroke(ctx, '#F2C14E');
     rr(ctx, -46, -16, 7, 8, 1.5); fillStroke(ctx, '#FBF3E0');
+    if (lvl >= 2) {
+      // Bogen und Zielscheibe neben der Tür
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(46, -20, 12, -1.2, 1.2); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#B5835A'; ctx.beginPath(); ctx.arc(46, -20, 12, -1.2, 1.2); ctx.stroke();
+      ink(ctx, 2);
+      circle(ctx, 58, -10, 8); fillStroke(ctx, '#FBF3E0'); circle(ctx, 58, -10, 4.5); fillStroke(ctx, '#E07A5F'); circle(ctx, 58, -10, 1.5); fillStroke(ctx, '#FBF3E0');
+      // Laternen leuchten
+      const glow = 0.6 + Math.sin(t * 3) * 0.15;
+      ctx.fillStyle = `rgba(255,231,160,${glow})`; circle(ctx, -30, -40, 5); ctx.fill(); ctx.stroke();
+    }
     ctx.restore();
     return info;
   }
@@ -350,6 +365,7 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
     const gy = groundY(H);
     background(W, H, gy);
     hits = [];
+    let tavHit = null;
     const s = Math.min(1.15, W / 400);
 
     // Hintergrundreihe: Taverne + zurückgekehrte Bewohner
@@ -361,7 +377,23 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
       house(homeTier, { w: 46, wall: ['#F4E7CF', '#FBE9D0', '#EFE3CC'][i % 3] });
       ctx.restore();
     }
-    ctx.save(); ctx.translate(W * 0.5, backY - 2); ctx.scale(bs * 1.1, bs * 1.1); taverne(); ctx.restore();
+    {
+      const lvl = level(state, 'taverne');
+      const a = anim.taverne;
+      let sy = 1;
+      if (a) { a.bounce = Math.max(0, a.bounce - dt * 1.6); sy = 1 + Math.sin(a.bounce * Math.PI * 3) * 0.12 * a.bounce; }
+      const ts = bs * 1.1, tx = W * TAVERNE_X;
+      ctx.save(); ctx.translate(tx, backY - 2); ctx.scale(ts, ts * sy); const info = taverne(lvl); ctx.restore();
+      const top = backY + info.top * ts, half = (info.w / 2 + 10) * ts;
+      tavHit = { id: 'taverne', kind: 'building', x0: tx - half, x1: tx + half, y0: top - 6, y1: backY + 4 };
+      label(`Taverne ${lvl}`, tx, top - 8, 10);
+      if (upgradeStatus(state, 'taverne').ok) {
+        const ax = tx + half - 4, ay = top + 6 + Math.sin(t * 5) * 3;
+        ink(ctx, 2); circle(ctx, ax, ay, 10); fillStroke(ctx, '#F2C14E');
+        ctx.beginPath(); ctx.moveTo(ax - 4.5, ay + 1); ctx.lineTo(ax, ay - 4.5); ctx.lineTo(ax + 4.5, ay + 1);
+        ctx.moveTo(ax, ay - 4); ctx.lineTo(ax, ay + 5); ctx.stroke();
+      }
+    }
 
     // Vordere Reihe
     for (const id of Object.keys(SPOTS)) {
@@ -392,6 +424,9 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
         }
       }
     }
+
+    // Taverne liegt hinten: zuletzt prüfen, damit die vorderen Gebäude Vorrang haben
+    if (tavHit) hits.push(tavHit);
 
     // Partikel
     parts = parts.filter((p) => (p.life -= dt) > 0);

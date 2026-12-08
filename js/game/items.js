@@ -1,6 +1,6 @@
 // Ausrüstung: Erzeugen, Werte, Vergleich, Anlegen, Zerlegen, Verbessern. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
-import { SLOTS, SLOT_IDS, AFFIXES, LEGENDARIES } from '../config/content.js';
+import { SLOTS, SLOT_IDS, AFFIXES, LEGENDARIES, HEROES } from '../config/content.js';
 import { level } from './village.js';
 
 const L = B.loot;
@@ -16,9 +16,29 @@ function weighted(weights) {
 
 export function rollRarity(rank) { return weighted(L.rarityWeights[rank]); }
 
-function nounFor(slot, ilvl) {
-  const n = SLOTS[slot].nouns;
-  return n[Math.min(n.length - 1, Math.floor((ilvl - 1) / 4))];
+// Waffen gehören einem Helden (item.for), alle anderen Teile passen allen
+function slotInfo(item) {
+  return item.slot === 'weapon' ? HEROES[item.for || 'bruno'].weapon : SLOTS[item.slot];
+}
+
+function nounFor(item) {
+  const n = slotInfo(item).nouns;
+  return n[Math.min(n.length - 1, Math.floor((item.ilvl - 1) / 4))];
+}
+
+export function canUse(item, heroId) {
+  return item.slot !== 'weapon' || (item.for || 'bruno') === heroId;
+}
+
+// Für wen ist ein Teil gedacht? Bei Waffen fest, sonst die Heldin / der Held, dem es am meisten bringt
+export function bestHeroFor(state, item) {
+  if (item.slot === 'weapon') return item.for || 'bruno';
+  let best = state.party[0], bd = -Infinity;
+  for (const id of state.party) {
+    const d = powerDelta(state, item, id);
+    if (d > bd) { bd = d; best = id; }
+  }
+  return best;
 }
 
 function adjective(stem, gender) {
@@ -27,14 +47,14 @@ function adjective(stem, gender) {
 
 export function itemName(item) {
   if (item.legendary) return LEGENDARIES[item.legendary].name;
-  const g = SLOTS[item.slot].gender;
-  const noun = nounFor(item.slot, item.ilvl);
+  const g = slotInfo(item).gender;
+  const noun = nounFor(item);
   if (item.rarity === 0) return `${adjective('Rostig', g)} ${noun}`;
   const top = item.affixes[0];
   return `${adjective(AFFIXES[top.stat].stem, g)} ${noun}`;
 }
 
-export function makeItem(state, ilvl, rarity, slot = pick(SLOT_IDS), legendary = null) {
+export function makeItem(state, ilvl, rarity, slot = pick(SLOT_IDS), legendary = null, forHero = pick(state.party)) {
   const inv = state.inventory;
   const stats = Object.keys(L.affixes);
   const affixes = [];
@@ -48,6 +68,7 @@ export function makeItem(state, ilvl, rarity, slot = pick(SLOT_IDS), legendary =
     affixes.push({ stat, value: Math.round(value * 1000) / 1000 });
   }
   const item = { id: inv.nextId++, slot, rarity, ilvl, plus: 0, affixes, legendary };
+  if (slot === 'weapon') item.for = forHero;
   item.name = itemName(item);
   return item;
 }
@@ -60,13 +81,13 @@ export function baseValue(item) {
 
 // Summe aller Ausrüstungswerte (für heroStats)
 export function gearTotals(equipped) {
-  const t = { atk: 0, armor: 0, hp: 0, crit: 0, atkPct: 0, hpPct: 0, critDmg: 0, speed: 0, goldPct: 0, xpPct: 0, kochtopf: false };
+  const t = { atk: 0, armor: 0, hp: 0, crit: 0, atkPct: 0, hpPct: 0, critDmg: 0, speed: 0, goldPct: 0, xpPct: 0, kochtopf: false, steinherz: false };
   for (const slot of SLOT_IDS) {
     const it = equipped[slot];
     if (!it) continue;
     t[L.base[slot].stat] += baseValue(it);
     for (const a of it.affixes) t[a.stat] += a.value;
-    if (it.legendary === 'kochtopf') t.kochtopf = true;
+    if (it.legendary) t[it.legendary] = true;
   }
   return t;
 }
@@ -83,7 +104,8 @@ export function rollDrops(state, enemy) {
       if (i === 0 && inv.bossesSinceLegendary >= L.legendaryPity) rarity = 4;
       if (rarity === 4) {
         inv.bossesSinceLegendary = 0;
-        drops.push(makeItem(state, enemy.ilvl, 4, LEGENDARIES.kochtopf.slot, 'kochtopf'));
+        const key = Object.keys(LEGENDARIES).find((k) => LEGENDARIES[k].boss === enemy.key) || 'kochtopf';
+        drops.push(makeItem(state, enemy.ilvl, 4, LEGENDARIES[key].slot, key));
       } else drops.push(makeItem(state, enemy.ilvl, rarity));
     }
   } else if (Math.random() < chance) {
@@ -127,7 +149,8 @@ function salvageNew(state, item, reason) {
 
 // Bewertung für „was ist am wenigsten wert“: Kampfkraft-Gewinn, bei Gleichstand Seltenheit
 function itemScore(state, item) {
-  return powerDelta(state, item) + item.rarity * 0.001 + item.ilvl * 0.0001;
+  const d = Math.max(...state.party.map((id) => powerDelta(state, item, id)));
+  return d + item.rarity * 0.001 + item.ilvl * 0.0001;
 }
 
 export function salvage(state, id) {
@@ -140,15 +163,39 @@ export function salvage(state, id) {
   return staub;
 }
 
-export function equip(state, id) {
+// Anlegen aus dem Rucksack. Ein Teil, das schon ein anderer Held trägt, wird umgehängt.
+export function equip(state, id, heroId = null) {
   const inv = state.inventory;
+  let item = null;
   const i = inv.bag.findIndex((x) => x.id === id);
-  if (i < 0) return false;
-  const [item] = inv.bag.splice(i, 1);
-  const old = inv.equipped[item.slot];
-  inv.equipped[item.slot] = item;
+  if (i >= 0) item = inv.bag[i];
+  else {
+    const owner = ownerOf(state, id);
+    if (!owner) return false;
+    item = inv.equipped[owner][findSlot(state, owner, id)];
+  }
+  heroId = heroId || bestHeroFor(state, item);
+  if (!canUse(item, heroId)) return false;
+  const eq = inv.equipped[heroId];
+  if (eq[item.slot] === item) return false;
+  if (i >= 0) inv.bag.splice(i, 1);
+  else inv.equipped[ownerOf(state, id)][item.slot] = null;
+  const old = eq[item.slot];
+  eq[item.slot] = item;
   if (old) inv.bag.push(old);
   return true;
+}
+
+function findSlot(state, heroId, id) {
+  return SLOT_IDS.find((s) => state.inventory.equipped[heroId][s]?.id === id);
+}
+
+// Wer trägt das Teil? (null = im Rucksack)
+export function ownerOf(state, id) {
+  for (const [hid, eq] of Object.entries(state.inventory.equipped)) {
+    if (SLOT_IDS.some((s) => eq[s]?.id === id)) return hid;
+  }
+  return null;
 }
 
 // ---------- Vergleich ----------
@@ -157,34 +204,44 @@ let statsFn = null;
 let powerFn = null;
 export function setPowerFns(stats, power) { statsFn = stats; powerFn = power; }
 
-export function powerWith(state, item) {
-  const eq = { ...state.inventory.equipped, [item.slot]: item };
-  return powerFn(statsFn(state, eq));
+export function powerWith(state, item, heroId) {
+  const eq = { ...state.inventory.equipped[heroId], [item.slot]: item };
+  return powerFn(statsFn(state, heroId, eq));
 }
 
-export function powerDelta(state, item) {
-  const now = powerFn(statsFn(state));
-  return powerWith(state, item) / now - 1;
+export function powerDelta(state, item, heroId = bestHeroFor(state, item)) {
+  if (!canUse(item, heroId)) return -1;
+  const now = powerFn(statsFn(state, heroId));
+  return powerWith(state, item, heroId) / now - 1;
 }
 
-export function isUpgrade(state, item) { return powerDelta(state, item) > 0.004; }
+// Verbesserung für irgendein Gruppenmitglied?
+export function isUpgrade(state, item) {
+  return state.party.some((id) => canUse(item, id) && powerDelta(state, item, id) > 0.004);
+}
 
+// Bestes Teil je Held und Platz: [{ it, hero }]
 export function bestUpgrades(state) {
   const best = {};
-  for (const it of state.inventory.bag) {
-    const d = powerDelta(state, it);
-    if (d > 0.004 && (!best[it.slot] || d > best[it.slot].d)) best[it.slot] = { it, d };
+  for (const hero of state.party) {
+    for (const it of state.inventory.bag) {
+      if (!canUse(it, hero)) continue;
+      const d = powerDelta(state, it, hero);
+      const k = hero + it.slot;
+      if (d > 0.004 && (!best[k] || d > best[k].d)) best[k] = { it, hero, d };
+    }
   }
-  return Object.values(best).map((x) => x.it);
+  return Object.values(best).sort((a, b) => b.d - a.d);
 }
 
 export function equipBest(state) {
   let n = 0;
-  for (;;) {
+  for (let guard = 0; guard < 40; guard++) {
     const ups = bestUpgrades(state);
     if (!ups.length) return n;
-    equip(state, ups[0].id); n++;
+    equip(state, ups[0].it.id, ups[0].hero); n++;
   }
+  return n;
 }
 
 // Alle Teile im Rucksack, die keine Verbesserung sind (Legendäres bleibt)
@@ -211,7 +268,11 @@ export function upgradeItemCost(item) {
 
 export function findItem(state, id) {
   const inv = state.inventory;
-  return inv.bag.find((x) => x.id === id) || SLOT_IDS.map((s) => inv.equipped[s]).find((x) => x && x.id === id) || null;
+  return inv.bag.find((x) => x.id === id) || allEquipped(state).find((x) => x.id === id) || null;
+}
+
+export function allEquipped(state) {
+  return Object.values(state.inventory.equipped).flatMap((eq) => SLOT_IDS.map((s) => eq[s]).filter(Boolean));
 }
 
 export function itemUpgradeStatus(state, item) {
@@ -236,5 +297,5 @@ export function upgradeItem(state, id) {
 
 export function lootHasActions(state) {
   return bestUpgrades(state).length > 0 ||
-    SLOT_IDS.some((s) => state.inventory.equipped[s] && itemUpgradeStatus(state, state.inventory.equipped[s]).ok);
+    state.party.some((h) => SLOT_IDS.some((s) => state.inventory.equipped[h][s] && itemUpgradeStatus(state, state.inventory.equipped[h][s]).ok));
 }

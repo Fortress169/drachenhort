@@ -1,22 +1,29 @@
 // Unterer Bedienbereich: Tabs "Kampf", "Held", "Mehr". Logik bleibt in game/.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, SKILLS, HERO, BUILDINGS } from '../config/content.js';
+import { AREAS, SKILLS, HEROES, HERO_IDS, BUILDINGS, ENEMIES } from '../config/content.js';
+const ENEMY_NAMES = Object.fromEntries(Object.entries(ENEMIES).map(([k, v]) => [k, v.name]));
 import { VERSION } from '../config/version.js';
-import { heroStats, heroPower, xpToNext, skillValues, canLearnSkill, heroHasActions } from '../game/hero.js';
+import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill, heroHasActions } from '../game/hero.js';
 import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap, villageHasActions } from '../game/village.js';
 import { h, setText, coin, wood } from './dom.js';
 import { createLootTab } from './loot-panel.js';
 import { lootHasActions, maxPlus } from '../game/items.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 
+function bossName(area) { return ENEMY_NAMES[AREAS[area].boss]; }
+
 export function createPanels({ root, tabbar, bus, getState, getCombat, actions, onTab = () => {} }) {
   const log = [];
   const pushLog = (text, cls = '') => { log.unshift({ text, cls }); log.length = Math.min(log.length, 6); logDirty = true; };
   let logDirty = true;
+  const party = () => getState().party;
+  const who = () => party().length > 1 ? 'Die Gruppe trainiert' : 'Bruno trainiert';
   bus.on('newStage', ({ stage }) => pushLog(`Stufe ${stage} freigeschaltet`, 'good'));
-  bus.on('levelUp', ({ level }) => pushLog(`Bruno erreicht Heldenstufe ${level} (+1 Skillpunkt)`, 'gold'));
-  bus.on('defeat', ({ stage }) => pushLog(`Niederlage auf Stufe ${stage}. Bruno trainiert eine Stufe tiefer.`, 'bad'));
-  bus.on('bossDefeated', () => pushLog('Grunzbart ist besiegt!', 'gold'));
+  bus.on('newArea', ({ area }) => pushLog(`Neues Gebiet: ${AREAS[area].name}`, 'gold'));
+  bus.on('levelUp', ({ heroId, level }) => pushLog(`${HEROES[heroId].name} erreicht Heldenstufe ${level} (+1 Skillpunkt)`, 'gold'));
+  bus.on('defeat', ({ stage }) => pushLog(`Niederlage auf Stufe ${stage}. ${who()} eine Stufe tiefer.`, 'bad'));
+  bus.on('bossDefeated', ({ area }) => pushLog(`${AREAS[area] && AREAS[area].boss ? bossName(area) : 'Der Boss'} ist besiegt!`, 'gold'));
+  bus.on('heroDown', ({ heroId }) => pushLog(`${HEROES[heroId].name} ist gefallen und steht gleich wieder auf.`, 'bad'));
   bus.on('loot', ({ item, kept }) => { if (kept && item.rarity >= 2) pushLog(`Beute: ${item.name} (${['', '', 'Selten', 'Episch', 'Legendär'][item.rarity]})`, 'gold'); });
 
   const tabs = { kampf: kampfTab(), held: heldTab(), beute: createLootTab({ getState, actions }), dorf: dorfTab(), mehr: mehrTab() };
@@ -42,15 +49,26 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
 
   // ---------------- Kampf ----------------
   function kampfTab() {
-    const hpFill = h('div', { class: 'bar-fill hp' });
-    const hpText = h('span', { class: 'bar-text' });
-    const cdEls = {};
-    const skillRow = h('div', { class: 'cd-row' }, Object.keys(SKILLS).map((id) => {
-      const fill = h('div', { class: 'cd-fill' });
-      const el = h('div', { class: 'cd' }, fill, h('span', {}, SKILLS[id].name));
-      cdEls[id] = { el, fill };
+    // Je Held: Lebensleiste und Abklingzeiten der Fähigkeiten
+    const rows = {};
+    const partyBox = h('section', { class: 'card' }, HERO_IDS.map((hid) => {
+      const hpFill = h('div', { class: 'bar-fill hp' });
+      const hpText = h('span', { class: 'bar-text' });
+      const cdEls = {};
+      const skillRow = h('div', { class: 'cd-row' }, skillsOf(hid).map((id) => {
+        const fill = h('div', { class: 'cd-fill' });
+        const el = h('div', { class: 'cd' }, fill, h('span', {}, SKILLS[id].name));
+        cdEls[id] = { el, fill };
+        return el;
+      }));
+      const el = h('div', { class: 'party-row' },
+        h('div', { class: 'party-name' }, h('span', {}, HEROES[hid].name), h('small', {}, HEROES[hid].className)),
+        h('div', { class: 'bar big' }, hpFill, hpText),
+        skillRow);
+      rows[hid] = { el, hpFill, hpText, cdEls };
       return el;
     }));
+    const areaSeg = h('div', { class: 'seg' }, AREAS.map((a, i) => h('button', { onClick: () => actions.selectArea(i) }, a.name)));
     const stageText = h('div', { class: 'stepper-value' });
     const stageSub = h('div', { class: 'stepper-sub' });
     const prev = h('button', { class: 'btn btn-round', 'aria-label': 'Stufe zurück', onClick: () => actions.selectStage(getState().progress.stage - 1) }, '◀');
@@ -64,12 +82,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     const logList = h('ul', { class: 'log' });
 
     const el = h('div', { class: 'tab' },
-      h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', {}, `${HERO.name} · ${HERO.className}`)),
-        h('div', { class: 'bar big' }, hpFill, hpText),
-        skillRow),
+      partyBox,
       h('section', { class: 'card' },
         h('div', { class: 'card-head' }, areaTitle),
+        areaSeg,
         h('div', { class: 'stepper' }, prev, h('div', { class: 'stepper-mid' }, stageText, stageSub), next),
         h('label', { class: 'switch-row' }, h('span', {}, 'Automatisch vorrücken'), h('span', { class: 'switch' }, autoInput, h('span', { class: 'slider' }))),
         blockedBox),
@@ -78,28 +94,39 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     function update() {
       const s = getState(), c = getCombat(), p = s.progress;
       if (!c) return;
-      hpFill.style.width = (100 * c.hero.hp / c.hero.stats.maxHp).toFixed(1) + '%';
-      setText(hpText, `${fmt(Math.ceil(c.hero.hp))} / ${fmt(c.hero.stats.maxHp)} LP`);
-      for (const [id, { el, fill }] of Object.entries(cdEls)) {
-        const rank = s.hero.skills[id] || 0;
-        el.classList.toggle('locked', rank === 0);
-        const cd = skillValues(id, rank).cooldown;
-        const left = Math.max(0, c.hero.cds[id] ?? 0);
-        fill.style.height = rank ? (100 * (1 - left / cd)).toFixed(0) + '%' : '0%';
-        el.classList.toggle('ready', rank > 0 && left <= 0);
+      for (const hid of HERO_IDS) {
+        const r = rows[hid], ch = c.heroes.find((x) => x.id === hid);
+        r.el.hidden = !ch;
+        if (!ch) continue;
+        r.hpFill.style.width = (100 * ch.hp / ch.stats.maxHp).toFixed(1) + '%';
+        r.hpFill.classList.toggle('down', ch.down);
+        setText(r.hpText, ch.down ? `gefallen · steht in ${Math.ceil(Math.max(0, ch.revive))} s auf` : `${fmt(Math.ceil(ch.hp))} / ${fmt(ch.stats.maxHp)} LP`);
+        for (const [id, { el, fill }] of Object.entries(r.cdEls)) {
+          const rank = s.heroes[hid].skills[id] || 0;
+          el.classList.toggle('locked', rank === 0);
+          const cd = skillValues(id, rank).cooldown;
+          const left = Math.max(0, ch.cds[id] ?? 0);
+          fill.style.height = rank ? (100 * (1 - left / cd)).toFixed(0) + '%' : '0%';
+          el.classList.toggle('ready', rank > 0 && left <= 0);
+        }
       }
       setText(areaTitle, AREAS[p.area].name);
+      areaSeg.hidden = p.highest.length < 2;
+      [...areaSeg.children].forEach((b, i) => { b.hidden = i >= p.highest.length; b.classList.toggle('active', i === p.area); });
       const boss = p.stage === B.combat.stagesPerArea;
       setText(stageText, `Stufe ${p.stage} / ${B.combat.stagesPerArea}${boss ? ' · Boss' : ''}`);
       const wave = c.phase === 'walk' ? c.wave + 1 : c.wave;
-      setText(stageSub, `Welle ${Math.min(Math.max(wave, 1), c.waves)} von ${c.waves} · höchste Stufe ${p.highestStage}`);
+      const hi = p.highest[p.area];
+      setText(stageSub, `Welle ${Math.min(Math.max(wave, 1), c.waves)} von ${c.waves} · höchste Stufe ${hi}`);
       prev.disabled = p.stage <= 1;
-      next.disabled = p.stage >= p.highestStage;
+      next.disabled = p.stage >= hi;
       autoInput.checked = p.autoAdvance;
       blockedBox.hidden = !p.blocked;
       if (p.blocked) {
-        const ratio = heroPower(heroStats(s)) / (p.blocked.power * B.combat.retryPowerFactor);
-        setText(blockedText, `Stufe ${p.blocked.stage} war zu schwer. Bruno trainiert und versucht es automatisch wieder, sobald er stark genug ist (${fmtPct(Math.min(1, ratio))}).`);
+        const ratio = partyPower(s) / (p.blocked.power * B.combat.retryPowerFactor);
+        const where = p.blocked.area !== p.area ? ` in ${AREAS[p.blocked.area].name}` : '';
+        const subj = s.party.length > 1 ? 'Die Gruppe trainiert und versucht es automatisch wieder, sobald sie' : 'Bruno trainiert und versucht es automatisch wieder, sobald er';
+        setText(blockedText, `Stufe ${p.blocked.stage}${where} war zu schwer. ${subj} stark genug ist (${fmtPct(Math.min(1, ratio))}).`);
       }
       if (logDirty) {
         logDirty = false;
@@ -111,6 +138,11 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
 
   // ---------------- Held ----------------
   function heldTab() {
+    let sel = 'bruno';
+    const segBtns = {};
+    const seg = h('div', { class: 'seg' }, HERO_IDS.map((hid) => (segBtns[hid] = h('button', { onClick: () => { sel = hid; update(); } }, HEROES[hid].name))));
+    const title = h('h3');
+    const role = h('p', { class: 'muted small' });
     const lvl = h('span', { class: 'pill' });
     const xpFill = h('div', { class: 'bar-fill xp' });
     const xpText = h('span', { class: 'bar-text' });
@@ -132,31 +164,46 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     }));
 
     const el = h('div', { class: 'tab' },
+      seg,
       h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', {}, `${HERO.name} · ${HERO.className}`), lvl),
+        h('div', { class: 'card-head' }, title, lvl),
+        role,
         h('div', { class: 'bar' }, xpFill, xpText),
         grid),
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList));
 
     function update() {
       const s = getState();
-      const st = heroStats(s);
-      setText(lvl, `Stufe ${s.hero.level}`);
-      const need = xpToNext(s.hero.level);
-      xpFill.style.width = (100 * s.hero.xp / need).toFixed(1) + '%';
-      setText(xpText, `${fmt(s.hero.xp)} / ${fmt(need)} EP`);
+      if (!s.party.includes(sel)) sel = s.party[0];
+      seg.hidden = s.party.length < 2;
+      for (const [hid, b] of Object.entries(segBtns)) {
+        b.hidden = !s.party.includes(hid);
+        b.classList.toggle('active', hid === sel);
+        b.classList.toggle('badge', heroHasActions(s, hid));
+      }
+      const hero = s.heroes[sel], def = HEROES[sel];
+      const st = heroStats(s, sel);
+      setText(title, `${def.name} · ${def.className}`);
+      setText(role, def.role);
+      setText(lvl, `Stufe ${hero.level}`);
+      const need = xpToNext(hero.level);
+      xpFill.style.width = (100 * hero.xp / need).toFixed(1) + '%';
+      setText(xpText, `${fmt(hero.xp)} / ${fmt(need)} EP`);
       setText(statEls.maxHp, fmt(st.maxHp));
       setText(statEls.atk, fmt(st.atk));
       setText(statEls.armor, fmt(st.armor));
       setText(statEls.speed, (1 / st.interval).toFixed(2).replace('.', ','));
       setText(statEls.crit, fmtPct(st.crit));
       setText(statEls.power, fmt(Math.sqrt(heroPower(st))));
-      setText(pts, `${s.hero.skillPoints} Punkt${s.hero.skillPoints === 1 ? '' : 'e'}`);
-      pts.classList.toggle('hidden', s.hero.skillPoints === 0);
+      setText(pts, `${hero.skillPoints} Punkt${hero.skillPoints === 1 ? '' : 'e'}`);
+      pts.classList.toggle('hidden', hero.skillPoints === 0);
       for (const [id, e] of Object.entries(skillEls)) {
-        const def = SKILLS[id], rank = s.hero.skills[id] || 0;
+        const def = SKILLS[id];
+        e.el.hidden = def.hero !== sel;
+        if (def.hero !== sel) continue;
+        const rank = hero.skills[id] || 0;
         [...e.pips.children].forEach((p, i) => p.classList.toggle('on', i < rank));
-        const locked = s.hero.level < def.unlock;
+        const locked = hero.level < def.unlock;
         e.el.classList.toggle('locked', locked);
         const v = skillValues(id, Math.max(1, rank));
         setText(e.desc, locked ? `Ab Heldenstufe ${def.unlock}.` : def.desc(v) + ` Abklingzeit ${v.cooldown} s.` + (rank === 0 ? ' (noch nicht gelernt)' : ''));
@@ -189,7 +236,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Statistik')), stats),
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Über')),
         h('div', { class: 'rows' }, versionRow, h('div', { class: 'row' }, h('span', {}, 'Zuletzt gespeichert'), savedEl)),
-        h('p', { class: 'muted small' }, 'Drachenhort · Prototyp 1: Kampf im Flüsterwald.')));
+        h('p', { class: 'muted small' }, 'Drachenhort · Prototyp: Flüsterwald und Goblin-Höhlen.')));
     function update() {
       const s = getState();
       setText(statEls.kills, fmt(s.stats.kills));
@@ -242,6 +289,12 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         case 'holzfaeller': return `${fmt(holzPerSecond(s, lv) * 3600)} Holz/Std  →  ${fmt(holzPerSecond(s, lv + 1) * 3600)} Holz/Std`;
         case 'farm': return `+${fmtPct(lv * V.farm.hpBonus)} Leben  →  +${fmtPct((lv + 1) * V.farm.hpBonus)}`;
         case 'schmiede': return `+${fmtPct(lv * V.schmiede.atkBonus)} Angriff, Ausrüstung bis +${Math.min(10, lv)}  →  +${fmtPct((lv + 1) * V.schmiede.atkBonus)}, bis +${Math.min(10, lv + 1)}`;
+        case 'taverne': {
+          const joins = V.taverne.recruit[lv + 1];
+          if (joins) return `Stufe ${lv + 1}: ${HEROES[joins].name} (${HEROES[joins].className}) schließt sich an`;
+          const xp = (l) => Math.max(0, l - 2) * V.taverne.xpBonus;
+          return `${lv >= 2 ? `+${fmtPct(xp(lv))} Erfahrung` : 'Noch leer'}  →  +${fmtPct(xp(lv + 1))} Erfahrung`;
+        }
       }
       return '';
     }

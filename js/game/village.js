@@ -1,14 +1,28 @@
 // Dorf Moosbrunn: Gebäude, Produktion, Upgrades, Boni. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
+import { AREAS, ENEMIES } from '../config/content.js';
+import { recruit } from './hero.js';
 
 const V = B.village;
-export const BUILDING_IDS = ['dorfplatz', 'holzfaeller', 'farm', 'schmiede'];
+export const BUILDING_IDS = ['dorfplatz', 'holzfaeller', 'farm', 'schmiede', 'taverne'];
 
 export function level(state, id) { return state.village.buildings[id] || 0; }
 
-// Fortschritt als Zahl: höchste Stufe, 11 wenn der Boss besiegt ist
-function progressValue(state) {
-  return state.progress.bossDefeated[0] ? 11 : state.progress.highestStage;
+// Fortschritt als Zahl: je Gebiet 11 Schritte (Stufe 1–10, Boss besiegt = 11)
+export function progressValue(state) {
+  const p = state.progress;
+  let v = 0;
+  p.highest.forEach((h, a) => { v = Math.max(v, a * 11 + (p.bossDefeated[a] ? 11 : h)); });
+  return v;
+}
+
+// Fortschrittswert als lesbarer Text („Stufe 4 in den Goblin-Höhlen“)
+export function describeProgress(need) {
+  const a = Math.floor((need - 1) / 11), st = need - a * 11;
+  const area = AREAS[a];
+  if (!area) return 'Später im Spiel';
+  if (st === 11) return `Besiege erst ${ENEMIES[area.boss].name}`;
+  return a === 0 ? `Erreiche erst Stufe ${st}` : `Erreiche erst Stufe ${st} in: ${area.name}`;
 }
 
 export function isUnlocked(state, id) {
@@ -36,11 +50,9 @@ export function upgradeStatus(state, id) {
     return { ok: false, max: true, reason: id === 'dorfplatz' ? 'Höchste Stufe erreicht' : 'Dorfplatz ausbauen für höhere Stufen' };
   }
   const cost = upgradeCost(id, lvl);
-  if (id === 'dorfplatz') {
-    const need = V.dorfplatz.needsStage[lvl + 1];
-    if (progressValue(state) < need) {
-      return { ok: false, gated: true, cost, reason: need > 10 ? 'Besiege erst Grunzbart' : `Erreiche erst Stufe ${need}` };
-    }
+  const need = V[id].needsStage?.[lvl + 1];
+  if (need && progressValue(state) < need) {
+    return { ok: false, gated: true, cost, reason: describeProgress(need) };
   }
   const ok = state.gold >= cost.gold && state.resources.holz >= cost.holz;
   return { ok, cost, reason: '' };
@@ -52,6 +64,8 @@ export function upgrade(state, id) {
   state.gold -= st.cost.gold;
   state.resources.holz -= st.cost.holz;
   state.village.buildings[id] = level(state, id) + 1;
+  const joins = id === 'taverne' && V.taverne.recruit[level(state, id)];
+  if (joins) recruit(state, joins);
   return true;
 }
 
@@ -82,6 +96,7 @@ export function bonuses(state) {
     hpMult: 1 + level(state, 'farm') * V.farm.hpBonus,
     atkMult: 1 + level(state, 'schmiede') * V.schmiede.atkBonus,
     goldMult: 1 + (level(state, 'dorfplatz') - 1) * V.dorfplatz.goldBonus,
+    xpBonus: Math.max(0, level(state, 'taverne') - 2) * V.taverne.xpBonus,
   };
 }
 

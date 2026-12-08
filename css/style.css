@@ -139,6 +139,19 @@ b, .num { font-variant-numeric: tabular-nums; }
 }
 .xp-track { width: 120px; height: 8px; border-radius: 99px; background: var(--night-2); border: 2px solid var(--ink); overflow: hidden; }
 .xp-fill { height: 100%; width: 0; background: var(--lavender); transition: width .3s ease; }
+.hero-chip .xp-track + .xp-track { margin-top: -1px; }
+#hero-level { font-weight: 800; }
+
+/* Umschalter (Gebiete, Helden) */
+.seg { display: flex; gap: 6px; margin-bottom: 10px; }
+.seg button { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 14px; background: #FFFBF0; font: inherit; font-weight: 800; color: var(--ink); position: relative; }
+.seg button.active { background: var(--honey); box-shadow: 0 3px 0 var(--ink); }
+.seg button.badge::after { content: ''; position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--rose); border: 2px solid var(--ink); }
+.party-row + .party-row { margin-top: 12px; padding-top: 10px; border-top: 2px dashed rgba(59,42,47,.15); }
+.party-name { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; margin-bottom: 6px; }
+.party-name small { font-weight: 700; opacity: .65; }
+.bar .bar-fill.hp.down { background: #B9AFA6; }
+.eq-owner { font-size: 12px; font-weight: 800; opacity: .7; }
 
 /* Kampfszene reicht bis unter die Statusleiste. Höhe richtet sich nach dem
    tatsächlich sichtbaren Bereich (svh), damit Safaris Adressleiste nicht frisst. */
