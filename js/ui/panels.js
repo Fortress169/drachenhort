@@ -3,13 +3,14 @@ import { BALANCE as B } from '../config/balance.js';
 import { AREAS, SKILLS, HEROES, HERO_IDS, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS } from '../config/content.js';
 import { VERSION } from '../config/version.js';
 import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill, canSpendPoint, pendingSpecs,
-  specOptions, specUnlocked, talentValues, canLearnTalent } from '../game/hero.js';
+  specOptions, specUnlocked, canLearnTalent } from '../game/hero.js';
 import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap } from '../game/village.js';
 import { h, setText, coin, wood } from './dom.js';
 import { createLootTab } from './loot-panel.js';
 import { bestUpgrades, itemUpgradeStatus, allEquipped } from '../game/items.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 import { avatar, segmented, onSwipe } from './widgets.js';
+import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
 const AREA_DOTS = ['#7FB069', '#5FB8B4'];
@@ -220,9 +221,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       return el;
     }));
 
-    // Spezialisierungen: je Stufe (10/20/30) zwei Richtungen zur Wahl, danach Ränge mit Skillpunkten
+    // Spezialisierungen ("Weg"): je Stufe 10/20/30 eine kompakte Zeile. Tippen öffnet das große Auswahlfenster.
     const specBox = h('div', { class: 'spec-list' });
     let specKey = '';
+    const openChooser = (tier) => openSpecChooser({ getState, actions, heroId: sel, tier });
     function renderSpecs(s) {
       const hero = s.heroes[sel];
       const key = [sel, hero.level >= 30 ? 3 : hero.level >= 20 ? 2 : hero.level >= 10 ? 1 : 0, hero.spec.join(), hero.talent.join(), hero.skillPoints, s.party.join()].join('|');
@@ -232,27 +234,28 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         const open = specUnlocked(s, sel, tier);
         const cur = hero.spec[tier];
         const rank = cur ? hero.talent[tier] || 0 : 0;
-        const opts = specOptions(sel, tier);
-        const choose = (tid) => { if (tid !== cur) { actions.chooseSpec(sel, tier, tid); } };
-        const seg = h('div', { class: 'spec-opts' }, opts.map((tid) => h('button', {
-          class: 'spec-opt' + (tid === cur ? ' active' : ''), disabled: !open || null, onClick: () => choose(tid),
-        }, h('b', {}, TALENTS[tid].name), h('small', {}, TALENTS[tid].short))));
-        const head = h('div', { class: 'spec-head' }, h('span', { class: 'spec-lv' }, open ? `Ab Stufe ${lv}` : `🔒 Ab Stufe ${lv}`));
-        let desc;
-        if (!open) desc = h('p', { class: 'desc muted' }, `Wird ab Heldenstufe ${lv} freigeschaltet.`);
-        else if (!cur) desc = h('p', { class: 'desc spec-pick' }, 'Wähle eine Richtung.');
-        else {
-          head.append(h('div', { class: 'pips' }, Array.from({ length: B.talents.maxRank }, (_, i) => h('i', { class: i < rank ? 'on' : '' }))),
-            h('small', { class: 'rank' }, `${rank}/${B.talents.maxRank}`));
-          desc = h('p', { class: 'desc' }, TALENTS[cur].desc(talentValues(cur, Math.max(1, rank))) + (rank === 0 ? ' Noch kein Punkt investiert.' : ''));
+        if (!open) {
+          return h('div', { class: 'spec-row locked' }, lockIcon(44),
+            h('div', { class: 'spec-row-main' }, h('b', {}, `Ab Stufe ${lv}`),
+              h('small', {}, specOptions(sel, tier).map((t) => TALENTS[t].name).join(' oder '))));
         }
-        const row = h('div', { class: 'spec-tier' + (!open ? ' locked' : !cur ? ' pending' : '') + (rank >= B.talents.maxRank ? ' maxed' : '') }, head, seg);
-        const body = h('div', { class: 'spec-body' }, desc);
-        if (cur && rank < B.talents.maxRank) {
-          body.append(h('button', { class: 'btn btn-primary btn-learn', disabled: !canLearnTalent(s, sel, tier) || null, 'aria-label': `${TALENTS[cur].name} verbessern`,
-            onClick: () => { actions.learnTalent(sel, tier); requestAnimationFrame(() => specBox.children[tier]?.classList.add('learned')); } }, '+1'));
+        if (!cur) {
+          return h('div', { class: 'spec-row pending', onClick: () => openChooser(tier) },
+            h('span', { class: 'talent-icon ask' }, '?'),
+            h('div', { class: 'spec-row-main' }, h('b', {}, `Stufe ${lv}: Weg wählen`),
+              h('small', {}, specOptions(sel, tier).map((t) => TALENTS[t].name).join(' oder '))),
+            h('button', { class: 'btn btn-primary btn-choose', onClick: (e) => { e.stopPropagation(); openChooser(tier); } }, 'Wählen'));
         }
-        row.append(body);
+        const row = h('div', { class: 'spec-row' + (rank >= B.talents.maxRank ? ' maxed' : ''), onClick: () => openChooser(tier) },
+          talentIcon(cur, 44),
+          h('div', { class: 'spec-row-main' },
+            h('div', { class: 'item-title' }, TALENTS[cur].name,
+              h('div', { class: 'pips' }, Array.from({ length: B.talents.maxRank }, (_, i) => h('i', { class: i < rank ? 'on' : '' })))),
+            h('small', {}, TALENTS[cur].short + ' · tippen zum Wechseln')));
+        if (rank < B.talents.maxRank) {
+          row.append(h('button', { class: 'btn btn-primary btn-learn', disabled: !canLearnTalent(s, sel, tier) || null, 'aria-label': `${TALENTS[cur].name} verbessern`,
+            onClick: (e) => { e.stopPropagation(); actions.learnTalent(sel, tier); requestAnimationFrame(() => specBox.children[tier]?.classList.add('learned')); } }, '+1'));
+        }
         return row;
       }));
     }
@@ -266,8 +269,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         grid),
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList),
       h('section', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', {}, 'Spezialisierung')),
-        h('p', { class: 'muted small' }, 'Wechseln geht jederzeit kostenlos, gelernte Ränge bleiben erhalten.'),
+        h('div', { class: 'card-head' }, h('h3', {}, 'Weg'), h('span', { class: 'muted small' }, 'Wechseln kostenlos')),
         specBox));
     onSwipe(el, (dir) => {
       const pt = getState().party, i = pt.indexOf(sel);
@@ -282,7 +284,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         subs: Object.fromEntries(s.party.map((id) => [id, `Stufe ${s.heroes[id].level}`])) });
       const hero = s.heroes[sel], hdef = HEROES[sel];
       const st = heroStats(s, sel);
-      setText(title, `${hdef.name} · ${hdef.className}`);
+      setText(title, `${hdef.name} · ${hero.spec[0] ? TALENTS[hero.spec[0]].name : hdef.className}`);
       setText(role, hdef.role + (s.party.length > 1 ? ' Wische zum Wechseln.' : ''));
       setText(lvl, `Stufe ${hero.level}`);
       const need = xpToNext(hero.level);

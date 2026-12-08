@@ -1,0 +1,89 @@
+// Spezialisierungen: Symbole und das große Auswahlfenster ("Bruno erreicht Stufe 10!").
+import { BALANCE as B } from '../config/balance.js';
+import { HEROES, TALENTS, SPEC_LEVELS } from '../config/content.js';
+import { specOptions, talentValues } from '../game/hero.js';
+import { h } from './dom.js';
+import { openModal } from './modal.js';
+import { avatar } from './widgets.js';
+
+const INK = '#3B2A2F';
+// Einfache Symbole (viewBox 0 0 24 24), Farbe je Talent
+const ICONS = {
+  bollwerk:          ['#8ECAE6', '<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><path d="M12 6v12M7.5 10.5h9" fill="none"/>'],
+  berserker:         ['#E07A5F', '<path d="M12 2.5c3 3.5 6 6 6 10.5a6 6 0 0 1-12 0c0-2.5 1.3-4 2.5-5 .2 2 1.2 3 2.3 3.3C10.5 8 11 5 12 2.5z"/>'],
+  schildwall:        ['#B9B2A6', '<path d="M3 7h18v13H3z"/><path d="M3 11.5h18M3 16h18M9 7v4.5M15 7v4.5M6 11.5V16M12 11.5V16M18 11.5V16M9 16v4M15 16v4" fill="none"/>'],
+  blutrausch:        ['#E07A5F', '<path d="M12 20.5S3.5 15 3.5 9A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20.5 9c0 6-8.5 11.5-8.5 11.5z"/><path d="M12 10v6M9 13h6" fill="none" stroke="#FBF3E0"/>'],
+  unerschuetterlich: ['#7FB069', '<path d="M2 20 9 7l4 6 3-4 6 11z"/><path d="M7.4 10 9 11.5l1.5-1.5" fill="none" stroke="#FBF3E0"/>'],
+  raserei:           ['#F2C14E', '<path d="M4 5l7 7-7 7zM12 5l7 7-7 7z"/>'],
+  sturmpfeile:       ['#8ECAE6', '<path d="M13.5 2 5 13.5h6L9.5 22 19 10h-6.5z"/>'],
+  scharfschuetzin:   ['#F2C14E', '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5" fill="#FBF3E0"/><circle cx="12" cy="12" r="1.6"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" fill="none"/>'],
+  gewitter:          ['#B8A1D9', '<path d="M6.5 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 16.8 5a4.5 4.5 0 0 1 .7 9z"/><path d="M12.5 12 9.5 17h3l-1.5 5 4.5-6.5h-3l1.5-3.5z" fill="#F2C14E"/>'],
+  schwachstelle:     ['#F2C14E', '<path d="M3 17 4.5 7l4.5 4.5L12 4l3 7.5L19.5 7 21 17z"/><path d="M3.5 20h17" fill="none"/>'],
+  sturmauge:         ['#8ECAE6', '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.6" fill="#FBF3E0"/><circle cx="12" cy="12" r="1.6"/>'],
+  todesschuss:       ['#B8A1D9', '<circle cx="15" cy="9" r="6.5"/><circle cx="15" cy="9" r="2.6" fill="#FBF3E0"/><path d="M2.5 21.5 14 10M2.5 21.5v-4M2.5 21.5h4" fill="none"/>'],
+};
+
+export function talentIcon(tid, size = 40) {
+  const [bg, paths] = ICONS[tid] || ['#E6D9BC', ''];
+  const el = h('span', { class: 'talent-icon', style: `width:${size}px;height:${size}px;background:${bg}` });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${paths}</svg>`;
+  return el;
+}
+
+export function lockIcon(size = 40) {
+  const el = h('span', { class: 'talent-icon locked', style: `width:${size}px;height:${size}px` });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="${Math.round(size * 0.5)}" height="${Math.round(size * 0.5)}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#D9CDB4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>`;
+  return el;
+}
+
+// Großes Auswahlfenster. auto: wurde durch den Stufenaufstieg geöffnet (feierlicher Text).
+export function openSpecChooser({ getState, actions, heroId, tier, auto = false, onClose = null }) {
+  const s = getState();
+  const hero = s.heroes[heroId];
+  const name = HEROES[heroId].name;
+  const lv = SPEC_LEVELS[tier];
+  const cur = hero.spec[tier];
+  const rank = hero.talent[tier] || 0;
+  let pick = cur;
+
+  const confirm = h('button', { class: 'btn btn-primary' });
+  const later = h('button', { class: 'btn btn-secondary', onClick: () => close() }, auto || !cur ? 'Später' : 'Schließen');
+  const cards = specOptions(heroId, tier).map((tid) => {
+    const card = h('button', { class: 'spec-card', onClick: () => { pick = tid; refresh(); } },
+      talentIcon(tid, 48),
+      h('div', { class: 'spec-card-main' },
+        h('div', { class: 'spec-card-name' }, h('b', {}, TALENTS[tid].name), tid === cur ? h('span', { class: 'spec-tag' }, 'aktuell') : null),
+        h('p', {}, TALENTS[tid].desc(talentValues(tid, Math.max(1, rank))))));
+    card.dataset.tid = tid;
+    return card;
+  });
+  const portrait = h('div', { class: 'spec-portrait' }, h('div', { class: 'spec-rays' }), avatar(heroId, 92));
+  const body = h('div', { class: 'spec-chooser' },
+    portrait,
+    h('div', { class: 'spec-big' }, auto ? `${name} erreicht Stufe ${lv}!` : `${name} · Stufe ${lv}`),
+    h('p', { class: 'spec-sub' }, auto ? 'Wähle einen Weg. Du kannst später jederzeit kostenlos wechseln.' : cur ? 'Wechseln ist kostenlos, gelernte Ränge bleiben.' : 'Wähle einen Weg.'),
+    h('div', { class: 'spec-cards' }, cards[0], h('div', { class: 'spec-or' }, h('span', {}, 'oder')), cards[1]),
+    rank > 0 ? h('p', { class: 'muted small center' }, `Werte bei Rang ${rank}/${B.talents.maxRank}.`) : h('p', { class: 'muted small center' }, 'Jeder Skillpunkt danach verstärkt den Weg (bis Rang 5).'),
+    h('div', { class: 'modal-buttons' }, confirm, later));
+  const modal = openModal({ title: '', body, buttons: [], className: 'spec-modal', dismissable: !auto });
+  const close = () => { modal.close(); if (onClose) setTimeout(onClose, 250); };
+
+  confirm.addEventListener('click', () => {
+    if (!pick || pick === cur) { close(); return; }
+    actions.chooseSpec(heroId, tier, pick);
+    // Kleine Feier: Karte hebt sich, Porträt hüpft, dann zu
+    body.classList.add('chosen');
+    cards.forEach((c) => c.classList.toggle('fade', c.dataset.tid !== pick));
+    confirm.textContent = `${name} ist jetzt ${TALENTS[pick].name}!`;
+    confirm.classList.add('done'); later.style.visibility = 'hidden';
+    setTimeout(close, 1100);
+  });
+
+  function refresh() {
+    cards.forEach((c) => c.classList.toggle('sel', c.dataset.tid === pick));
+    confirm.disabled = !pick || null;
+    confirm.textContent = !pick ? 'Weg antippen' : pick === cur ? 'Beibehalten' : `${name} wird ${TALENTS[pick].name}`;
+  }
+  refresh();
+  return modal;
+}

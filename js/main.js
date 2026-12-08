@@ -5,7 +5,9 @@ import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea } from './game/combat.js';
-import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent } from './game/hero.js';
+import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked } from './game/hero.js';
+import { openSpecChooser } from './ui/spec-ui.js';
+import { SPEC_LEVELS } from './config/content.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
 import { equip, equipBest, salvage, salvageJunk, upgradeItem, makeItem, receive } from './game/items.js';
 import { RARITIES } from './config/content.js';
@@ -258,6 +260,22 @@ document.getElementById('scene').addEventListener('click', (e) => {
 });
 
 bus.on('levelUp', persist);
+bus.on('levelUp', ({ level }) => { if (SPEC_LEVELS.includes(level)) setTimeout(maybeSpecPrompt, 1400); });
+
+// Spezialisierung freigeschaltet → großes Auswahlfenster, je Held und Stufe nur einmal von selbst
+function maybeSpecPrompt() {
+  if (document.querySelector('#modal-root .overlay')) return; // anderes Fenster offen: Plakette am Tab reicht
+  const asked = (state.settings.specAsked ||= []);
+  for (const heroId of state.party) {
+    for (let tier = 0; tier < SPEC_LEVELS.length; tier++) {
+      const key = `${heroId}-${tier}`;
+      if (!specUnlocked(state, heroId, tier) || state.heroes[heroId].spec[tier] || asked.includes(key)) continue;
+      asked.push(key); persist();
+      openSpecChooser({ getState: () => state, actions, heroId, tier, auto: true, onClose: maybeSpecPrompt });
+      return;
+    }
+  }
+}
 bus.on('newStage', persist);
 bus.on('bossDefeated', ({ area }) => {
   persist();
@@ -306,7 +324,7 @@ if (isNew) {
 // Einmalige Hinweise nach Updates
 function showNotices() {
   const n = state.notices?.shift();
-  if (!n) return;
+  if (!n) { setTimeout(maybeSpecPrompt, 300); return; }
   persist();
   if (n.id === 'v2-dorf') {
     openModal({

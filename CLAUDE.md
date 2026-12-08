@@ -84,7 +84,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.5.6 eigene Optik je Gebäude (Blockhütte, Scheune, Steinschmiede, Gasthaus).
 - v0.5.7 aufgeräumtes Detailfenster für angelegte Teile.
 - 4C aufgeteilt: 4C-1 Spezialisierungen → 4C-2 Magier Fizzwick + Elemente + Nebelfriedhof (Boss Rasselbein).
-- Aktuell: v0.6.0 Spezialisierungen (4C-1), wartet auf Feedback. Danach 4C-2.
+- v0.6.0 Spezialisierungen (4C-1).
+- Aktuell: v0.6.1 große Auswahl-Ansicht für Spezialisierungen + kompakte „Weg“-Karte, wartet auf Feedback. Danach 4C-2.
 - Abweichung: Spezialisierungen haben je 5 Ränge (Skillpunkte), damit Punkte nach vollen Skills nicht verpuffen. Wechsel kostenlos, bis es den Magierturm gibt.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.
 - Abweichung vom GAME_DESIGN für den Prototyp: Schmiede ab Stufe 5 statt nach dem Boss (es gibt noch kein Gebiet 2).

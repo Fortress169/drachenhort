@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 – Schönere Spezialisierungs-Wahl
+- Bei Stufe 10, 20 und 30 öffnet sich ein großes Fenster: Porträt mit Strahlenkranz, zwei Wege als Karten mit Symbol, Knopf „Bruno wird …“
+- Erscheint pro Held und Stufe nur einmal von selbst; „Später“ geht, die Plakette am Tab „Held“ erinnert
+- Tab „Held“: Karte „Weg“ mit drei kompakten Zeilen (Symbol, Name, Rang, +1). Tippen öffnet das Fenster zum Wechseln
+- Eigene Symbole für alle 12 Wege; Titel im Tab zeigt den ersten Weg (z. B. „Bruno · Berserker“)
+
 ## 0.6.0 – Spezialisierungen (Phase 4C-1)
 - Neue Karte „Spezialisierung“ im Tab „Held“: bei Heldenstufe 10, 20 und 30 je eine von zwei Richtungen
 - Bruno: Bollwerk ↔ Berserker · Schildwall ↔ Blutrausch · Unerschütterlich ↔ Raserei
