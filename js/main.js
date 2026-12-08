@@ -10,6 +10,7 @@ import { collect, upgrade, upgradeStatus } from './game/village.js';
 import { BUILDINGS } from './config/content.js';
 import { simulate } from './game/offline.js';
 import { createScene } from './ui/scene.js';
+import { createVillageScene } from './ui/village-scene.js';
 import { createPanels } from './ui/panels.js';
 import { openModal, toast } from './ui/modal.js';
 import { h, setText, coin, wood } from './ui/dom.js';
@@ -60,14 +61,18 @@ const actions = {
   learn(id) { if (learnSkill(state, id)) { persist(); } },
   collect() {
     const got = collect(state);
-    if (got.holz > 0) { toast(`+${fmt(got.holz)} Holz eingesammelt`, { duration: 1500 }); pulse('holz'); persist(); }
+    if (got.holz > 0) {
+      bus.emit('collect', got);
+      if (mode !== 'village') toast(`+${fmt(got.holz)} Holz eingesammelt`, { duration: 1500 });
+      pulse('holz'); persist();
+    }
   },
   build(id) {
     const lvl = state.village.buildings[id] || 0;
     if (upgrade(state, id)) {
       refreshHero(combat, state);
       persist();
-      toast(lvl === 0 ? `${BUILDINGS[id].name} gebaut!` : `${BUILDINGS[id].name} auf Stufe ${lvl + 1}!`, { duration: 1500 });
+      bus.emit('building', { id, level: lvl + 1 });
     }
   },
   toast: (t) => toast(t, { duration: 1200 }),
@@ -176,10 +181,23 @@ newCombat();
 const topbarEl = document.querySelector('.topbar');
 const scene = createScene(document.getElementById('scene'), bus, () => combat, () => state,
   () => topbarEl.offsetTop + topbarEl.offsetHeight);
+let mode = 'battle'; // was oben gezeigt wird: Kampf oder Dorf
+const village = createVillageScene({
+  ctx: scene.ctx, size: scene.size, bus, getState: () => state,
+  getTopInset: () => topbarEl.offsetTop + topbarEl.offsetHeight,
+  onBuildingTap: (id) => panels.focusBuilding(id),
+  onCollect: () => actions.collect(),
+});
 const panels = createPanels({
   root: document.getElementById('panel'),
   tabbar: document.getElementById('tabbar'),
   bus, getState: () => state, getCombat: () => combat, actions,
+  onTab: (name) => { mode = name === 'dorf' ? 'village' : 'battle'; },
+});
+document.getElementById('scene').addEventListener('click', (e) => {
+  if (mode !== 'village') return;
+  const r = e.currentTarget.getBoundingClientRect();
+  village.tap(e.clientX - r.left, e.clientY - r.top);
 });
 
 bus.on('levelUp', persist);
@@ -246,7 +264,8 @@ function frame(now) {
   acc += Math.min(dt, 0.25) * speed;
   const step = B.combat.step;
   while (acc >= step) { updateCombat(combat, state, step); acc -= step; }
-  scene.render(dt);
+  if (mode === 'village') { scene.render(dt, false); village.render(dt); }
+  else scene.render(dt);
   updateTopbar(dt);
   uiTimer -= dt;
   if (uiTimer <= 0) { uiTimer = 0.1; panels.update(); }

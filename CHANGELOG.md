@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 – Die Dorfszene
+- Im Tab „Dorf“ zeigt der obere Bereich jetzt das gemalte Moosbrunn (der Kampf läuft im Hintergrund weiter)
+- Gebäude verändern ihr Aussehen mit der Stufe: Ruine → Holzhütte (1–3) → Fachwerk (4–6) → Stein mit Fahne (7–10) → prächtig mit Goldkante (11+)
+- Zubehör wächst mit: Holzstapel, Felder und Heuballen, Schmiedefeuer mit Rauch und Funken
+- Dorfplatz: Brunnen → Blumenbeete → Pflaster → Springbrunnen → Wimpelkette; je Stufe kehrt ein Bewohner heim (Haus im Hintergrund)
+- Bau-Animation mit Staubwolke, Sternen, federndem Gebäude und „Neues Aussehen!“
+- In der Szene tippen: Holzblase sammelt ein, Gebäude springt zur passenden Karte; goldener Pfeil zeigt bezahlbare Upgrades
+
 ## 0.2.0 – Prototyp 2: Das Dorf Moosbrunn
 - Neuer Tab „Dorf“ mit 4 Gebäuden: Dorfplatz, Holzfäller, Farm, Schmiede
 - Neue Ressource Holz: Der Holzfäller produziert auch offline, ein Tipp auf „Einsammeln“ holt es ins Lager (Lager fasst 8 Std Produktion)

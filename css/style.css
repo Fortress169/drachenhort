@@ -90,6 +90,8 @@ b, .num { font-variant-numeric: tabular-nums; }
 .cost-line .wood::after { width: 8px; height: 8px; }
 .cost-line.short { color: #B5523A; }
 .desc.flavor { font-style: italic; }
+.item.flash { animation: flash 1.1s ease; }
+@keyframes flash { 0%, 60% { background: #FFE7A0; border-color: var(--honey-dark); } }
 .desc.reason { color: #B5523A; font-weight: 700; }
 .hero-chip {
   display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 14px;

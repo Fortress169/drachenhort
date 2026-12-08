@@ -7,7 +7,7 @@ import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap
 import { h, setText, coin, wood } from './dom.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 
-export function createPanels({ root, tabbar, bus, getState, getCombat, actions }) {
+export function createPanels({ root, tabbar, bus, getState, getCombat, actions, onTab = () => {} }) {
   const log = [];
   const pushLog = (text, cls = '') => { log.unshift({ text, cls }); log.length = Math.min(log.length, 6); logDirty = true; };
   let logDirty = true;
@@ -25,6 +25,15 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
     root.scrollTop = 0;
     for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === name);
     tabs[name].update();
+    onTab(name);
+  }
+
+  // Aus der Dorfszene: zur Karte des Gebäudes springen und sie kurz hervorheben
+  function focusBuilding(id) {
+    if (current !== 'dorf') show('dorf');
+    const card = tabs.dorf.cards[id];
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   }
   for (const b of tabbar.querySelectorAll('button')) b.addEventListener('click', () => show(b.dataset.tab));
 
@@ -218,6 +227,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
         h('div', { class: 'bar' }, storeFill, storeText),
         collectBtn),
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Gebäude')), list));
+    const cards = Object.fromEntries(Object.entries(els).map(([id, e]) => [id, e.el]));
 
     function effectText(s, id, lv) {
       const V = B.village;
@@ -258,7 +268,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
         e.btn.disabled = !st.ok;
       }
     }
-    return { el, update };
+    return { el, update, cards };
   }
 
   function update() {
@@ -269,5 +279,5 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions }
   }
 
   show('kampf');
-  return { update, show };
+  return { update, show, focusBuilding, current: () => current };
 }

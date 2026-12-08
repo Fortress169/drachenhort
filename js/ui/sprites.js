@@ -23,6 +23,7 @@ function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2
 function ellipse(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); }
 function tri(ctx, ax, ay, bx, by, cx, cy) { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath(); }
 function dot(ctx, x, y, r, c = INK) { circle(ctx, x, y, r); ctx.fillStyle = c; ctx.fill(); }
+export { ink, fillStroke, rr, circle, ellipse, tri, dot };
 
 export function groundShadow(ctx, x, y, w) {
   ctx.fillStyle = 'rgba(59,42,47,.18)';

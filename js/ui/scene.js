@@ -173,11 +173,20 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   }
 
   // ---- Zeichnen ----
-  function render(dt) {
+  // visible = false: Kampf läuft weiter, Effekte altern, aber es wird nichts gezeichnet (z. B. im Dorf-Tab)
+  function render(dt, visible = true) {
     const c = getCombat();
     const state = getState();
     if (!c || !W) return;
     t += dt;
+    if (!visible) {
+      dying = dying.filter((d) => (d.life -= dt) > 0);
+      parts = parts.filter((p) => (p.life -= dt) > 0);
+      texts = texts.filter((x) => (x.life -= dt) > 0);
+      rings = rings.filter((r) => (r.life -= dt) > 0);
+      if (banner && (banner.life -= dt) <= 0) banner = null;
+      return;
+    }
     if (c.phase === 'walk') scroll += dt * 70;
 
     hero.lunge = Math.max(0, hero.lunge - dt * 6);
@@ -267,5 +276,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; banner = null; } };
 }
