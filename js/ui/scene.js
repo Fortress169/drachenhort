@@ -530,7 +530,6 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     for (const id of party) {
       const hm = m.heroes[id] || { share: 0, dps: 0 };
       shown[id] = (shown[id] ?? hm.share) + (hm.share - (shown[id] ?? hm.share)) * Math.min(1, dt * 3);
-      // Schaden/s: exakt, neu je abgeschlossenem Messabschnitt
       const label = perSec ? fmt(Math.round(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
       // Breite nach Text, aber nie breiter als der Abstand zwischen den Helden
       const maxW = (party.length >= 3 ? W * 0.125 : W * 0.17) - 5;

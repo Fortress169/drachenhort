@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.7 – Schadensanzeige wieder wie in 0.7.2
+- Zurück zur ursprünglichen Messung: laufend aktualisiert, exakt, letzte Minute Kampfzeit (Versuche 0.7.3–0.7.6 rückgängig)
+
 ## 0.7.6 – Schadensanzeige ohne Rundung
 - Schaden/s wird exakt angezeigt (ab 10.000 wie überall im Spiel abgekürzt, z. B. 12,3 K)
 
