@@ -113,7 +113,8 @@ export const BALANCE = {
       xpPct:   [0.05, 0.12],
     },
     affixRarityMult: [1, 1, 1.2, 1.45, 1.7],
-    plusBonus: 0.08,               // +10 % der Grundwerte je Verbesserungsstufe
+    plusBonus: 0.08,               // +8 % des Grundwerts je Verbesserungsstufe
+    affixPlusBonus: 0.05,          // +5 % jeder Zusatzeigenschaft je Verbesserungsstufe
     maxPlus: 10,                  // zusätzlich begrenzt durch Schmiede-Stufe
     upgradeCost: { gold: [80, 1.6], staub: [6, 1.55] }, // × (1 + Gegenstandsstufe / 10)
     salvage: [1, 2, 5, 12, 30],   // Sternenstaub je Seltenheit, × (1 + Gegenstandsstufe / 10)

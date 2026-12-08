@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+- Verbessern erhöht jetzt auch alle Zusatzeigenschaften (+5 % je Stufe), nicht nur den Grundwert (+8 %). Jedes Verbessern bringt spürbar etwas, auch bei Amuletten
+- Sehr kleine Änderungen werden mit einer Nachkommastelle mehr angezeigt
+
 ## 0.5.3
 - Verbessern-Vorschau schlanker: nur noch „jetzt“ und „Zuwachs“; Heldenwerte untereinander statt zweispaltig
 

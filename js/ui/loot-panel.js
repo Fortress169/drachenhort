@@ -1,7 +1,7 @@
 // Tab „Beute“: angelegte Ausrüstung, Rucksack, Detailfenster. Logik steckt in game/items.js.
 import { BALANCE as B } from '../config/balance.js';
 import { RARITIES, SLOTS, SLOT_IDS, LEGENDARIES, HEROES, HERO_IDS } from '../config/content.js';
-import { baseValue, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
+import { baseValue, affixValue, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
 import { level } from '../game/village.js';
 import { heroStats, heroPower } from '../game/hero.js';
 import { h, setText, coin } from './dom.js';
@@ -53,7 +53,7 @@ function itemStatMap(item) {
   const m = {};
   if (!item) return m;
   m[B.loot.base[item.slot].stat] = baseValue(item);
-  for (const a of item.affixes) m[a.stat] = (m[a.stat] || 0) + a.value;
+  for (const a of item.affixes) m[a.stat] = (m[a.stat] || 0) + affixValue(item, a);
   return m;
 }
 
@@ -105,7 +105,7 @@ function effectBox(s, hid, newEq, title) {
     ['Gold-Bonus', a.goldMult, b.goldMult, true], ['Erfahrung', a.xpMult, b.xpMult, true],
   ].filter(([, x, y, p]) => Math.abs(y - x) > (p ? 0.0005 : 0.05));
   // Kleine Änderungen bei großen Zahlen mit Nachkommastelle, sonst stünde da „37 → 37“
-  const f = (v, p, fine) => p ? fmtPct(v, 1) : fine ? v.toFixed(1).replace('.', ',') : num(v);
+  const f = (v, p, fine) => p ? fmtPct(v, fine ? 2 : 1) : fine ? v.toFixed(1).replace('.', ',') : num(v);
   return h('div', { class: 'effect-box ' + cls },
     h('div', { class: 'small muted' }, title),
     h('div', { class: 'power-line' },
@@ -114,7 +114,7 @@ function effectBox(s, hid, newEq, title) {
       h('b', {}, `${fmt(pa)} → ${fmt(pb)}`),
       h('span', { class: 'power-delta' }, cls === 'up' ? '▲ ' + signPct(d) : cls === 'down' ? '▼ ' + signPct(d) : '±0 %')),
     rows.length ? h('div', { class: 'effect-rows' }, rows.map(([label, x, y, p]) =>
-      h('div', { class: 'effect-row ' + (y > x ? 'up' : 'down') }, h('span', {}, label), h('span', {}, `${f(x, p, Math.abs(y - x) < 1)} → `, h('b', {}, f(y, p, Math.abs(y - x) < 1)))))) : null);
+      h('div', { class: 'effect-row ' + (y > x ? 'up' : 'down') }, h('span', {}, label), h('span', {}, `${f(x, p, Math.abs(y - x) < (p ? 0.001 : 1))} → `, h('b', {}, f(y, p, Math.abs(y - x) < (p ? 0.001 : 1))))))) : null);
 }
 
 function costChip(icon, need, have) {

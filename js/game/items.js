@@ -79,6 +79,11 @@ export function baseValue(item) {
   return v * (1 + item.plus * L.plusBonus);
 }
 
+// Zusatzeigenschaft inkl. Verbesserungsstufe
+export function affixValue(item, a) {
+  return a.value * (1 + item.plus * L.affixPlusBonus);
+}
+
 // Summe aller Ausrüstungswerte (für heroStats)
 export function gearTotals(equipped) {
   const t = { atk: 0, armor: 0, hp: 0, crit: 0, atkPct: 0, hpPct: 0, critDmg: 0, speed: 0, goldPct: 0, xpPct: 0, kochtopf: false, steinherz: false };
@@ -86,7 +91,7 @@ export function gearTotals(equipped) {
     const it = equipped[slot];
     if (!it) continue;
     t[L.base[slot].stat] += baseValue(it);
-    for (const a of it.affixes) t[a.stat] += a.value;
+    for (const a of it.affixes) t[a.stat] += affixValue(it, a);
     if (it.legendary) t[it.legendary] = true;
   }
   return t;
