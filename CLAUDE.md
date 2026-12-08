@@ -97,7 +97,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Weg zum ersten Drachen aufgeteilt (Wahl „Held + Gebiet“): 4D-1 Sela + Ork-Steppe (Boss Grimmzahn) → 4D-2 Nyx + Frostgipfel (Frostwyrm Glitzerkralle) + Auswahl 4 von 5 Helden.
 - v0.8.0 Sela + Ork-Steppe (4D-1).
 - UI-Analyse: Wahl „Aufräumen + Zu tun“.
-- Aktuell: v0.9.0 aufgeräumte Bedienung mit „Zu tun“-Karte, wartet auf Feedback (auch zu v0.8.0). Danach 4D-2 (Nyx, Frostgipfel, Frostwyrm, 4 von 5 Helden).
+- v0.9.1 Detailfenster verrutscht nicht mehr seitlich (Heldenwahl gestapelt).
+- Aktuell: v0.9.0/0.9.1 aufgeräumte Bedienung mit „Zu tun“-Karte, wartet auf Feedback (auch zu v0.8.0). Danach 4D-2 (Nyx, Frostgipfel, Frostwyrm, 4 von 5 Helden).
 - Abweichung: Feuer ist auch stark gegen Untote (Sela mit Licht kommt erst nach dem Friedhof). Fizzwick kommt nach Brockenbauch, Sela nach Rasselbein (statt nach Grunzbart; Grunzbart befreit niemanden). Nyx kommt nach Grimmzahn.
 - Abweichung: Spezialisierungen haben je 5 Ränge (Skillpunkte), damit Punkte nach vollen Skills nicht verpuffen. Wechsel kostenlos, bis es den Magierturm gibt.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.1
+- Detailfenster von Ausrüstung verrutscht nicht mehr seitlich: Heldenwahl bei 3+ Helden als vier gleich breite Knöpfe (Porträt über Name), Fenster lässt sich nur noch senkrecht scrollen.
+
 ## 0.9.0 – Aufgeräumte Bedienung + „Zu tun“
 - Kampf-Tab: neue Karte **„Zu tun“** ganz oben mit allen offenen Entscheidungen und je einem Knopf
   (Weg wählen, Skillpunkte verteilen, bessere Teile anlegen, Gebäude ausbauen, Holz einsammeln, Ausrüstung verbessern, Rucksack fast voll).

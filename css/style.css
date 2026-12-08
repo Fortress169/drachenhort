@@ -663,3 +663,9 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .chip-hero b { position: absolute; right: -5px; top: 13px; min-width: 18px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--honey); color: var(--ink); border: 1.5px solid var(--ink); font-size: 10.5px; line-height: 13px; text-align: center; }
 .chip-hero .xp-track { width: 30px; height: 6px; border-width: 1.5px; }
 .todo-more { min-height: 44px; font-size: 14px; }
+
+/* v0.9.1 – Detailfenster darf nicht seitlich verrutschen; Heldenwahl bei 3+ Helden gestapelt */
+.modal { overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; }
+.mini-seg button { min-width: 0; }
+.mini-seg.stack button { flex-direction: column; gap: 2px; min-height: 56px; padding: 4px 2px; font-size: 12.5px; }
+.mini-seg.stack button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -264,9 +264,10 @@ export function createLootTab({ getState, actions }) {
 
       // Für wen vergleichen? (nur wenn mehrere in Frage kommen und das Teil im Rucksack liegt)
       if (!owner && heroes.length > 1) {
-        kids.push(h('div', { class: 'mini-seg' }, heroes.map((x) =>
+        const many = heroes.length > 2;
+        kids.push(h('div', { class: 'mini-seg' + (many ? ' stack' : '') }, heroes.map((x) =>
           h('button', { class: x === hid ? 'active' : '', onClick: () => { pickHero = x; render(); } },
-            avatar(x, 22), `für ${HEROES[x].name}`))));
+            avatar(x, many ? 26 : 22), h('span', {}, many ? HEROES[x].name : `für ${HEROES[x].name}`)))));
       }
 
       const buttons = [];
