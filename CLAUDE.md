@@ -76,7 +76,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Prototyp 2 (v0.2.0): Dorf mit 4 Gebäuden und Holz.
 - v0.3.0: gemalte Dorfszene (Gebäude-Aussehen nach Stufe, Bau-Animation).
 - Phase 4 aufgeteilt in: A Ausrüstung & Beute → B Gebiet 2 + Bogenschützin Wren + Taverne → C Elemente & Spezialisierungen → weitere Gebiete bis Frostwyrm.
-- Aktuelle Phase: 4A (Ausrüstung & Beute) veröffentlicht als v0.4.0, wartet auf Feedback.
+- Aktuelle Phase: 4A (Ausrüstung & Beute) veröffentlicht als v0.4.1, wartet auf Feedback.
 - Abweichung vom GAME_DESIGN für den Prototyp: Schmiede ab Stufe 5 statt nach dem Boss (es gibt noch kein Gebiet 2).
 - Live: https://fortress169.github.io/drachenhort/
 - Bei jeder Veröffentlichung: Version in js/config/version.js UND sw.js erhöhen, `node tools/check.mjs` ausführen, CHANGELOG ergänzen.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 – Prototyp 3: Ausrüstung & Beute
+## 0.4.1 – Prototyp 3: Ausrüstung & Beute
 - Gegner lassen Waffen, Rüstungen, Helme und Amulette fallen (Elite öfter, Bosse immer 2 Teile)
 - 5 Seltenheiten: Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär – mit 0–3 Zusatzeigenschaften (Angriff, Leben, Rüstung, Krit, Tempo, Gold, Erfahrung)
 - Erstes legendäres Teil: „Grunzbarts Kochtopf“ (Glücksschutz: spätestens beim 8. Boss-Sieg)
