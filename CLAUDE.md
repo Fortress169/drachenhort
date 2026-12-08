@@ -63,7 +63,14 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 6. Politur: Animationen, Effekte, Sounds, kurzes Tutorial, Einstellungen, Export/Import.
 7. Langzeit: Prestige-System mit dauerhaften Boni, Erfolge, Statistiken.
 
+## Vereinbarung: Gameplay zuerst
+- Zuerst wird das Gameplay optimiert, die Grafik kommt erst, wenn mir das Spiel gefällt.
+- Bis dahin: Platzhalter-Grafik, schlicht und gut lesbar, aber schon mit Farbpalette und Schrift aus dem Styleguide (kein „Programmierer-Grau“). Logik und Darstellung bleiben getrennt, damit die Grafik später ohne Umbau ersetzt werden kann.
+- Jeder Prototyp wird auf GitHub Pages veröffentlicht. Ich teste ihn auf dem iPhone und gebe Feedback, danach kommt die nächste Runde.
+- Jeder Prototyp bekommt eine Testliste mit konkreten Fragen zum Spielgefühl (Tempo, Entscheidungen, Frust, Motivation).
+- Debug-Modus früh einbauen, damit ich Zeit vorspulen und spätere Spielphasen testen kann.
+
 ## Projektstatus
 - Gewählte Variante: A „Das Bilderbuch-Dorf“ (Spieltitel: Drachenhort). Details in GAME_DESIGN.md.
-- Aktuelle Phase: 0 abgeschlossen (GAME_DESIGN.md), wartet auf Feedback. Nächste Phase: 1 (Fundament).
-- Repo: Fortress169/drachenhort. Für GitHub Pages muss es öffentlich sein (aus der Cloud-Sitzung nur privat anlegbar).
+- Aktuelle Phase: 0 abgeschlossen (GAME_DESIGN.md). Nächste Phase: 1 (Fundament), dann Gameplay-Prototypen.
+- Repo: Fortress169/drachenhort (öffentlich, für GitHub Pages).
