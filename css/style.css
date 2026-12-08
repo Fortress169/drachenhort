@@ -31,7 +31,9 @@ html, body {
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-body { position: fixed; inset: 0; }
+/* --app-h wird in index.html gesetzt: Als installierte App meldet iOS eine um die
+   Statusleiste zu kleine Höhe, deshalb dort die echte Bildschirmhöhe verwenden. */
+body { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); }
 button { font-family: inherit; touch-action: manipulation; }
 b, .num { font-variant-numeric: tabular-nums; }
 [hidden], .hidden { display: none !important; }
@@ -47,7 +49,7 @@ b, .num { font-variant-numeric: tabular-nums; }
 #splash.hide { opacity: 0; pointer-events: none; }
 
 /* ---------- Grundlayout ---------- */
-#app { display: flex; flex-direction: column; height: 100%; }
+#app { display: flex; flex-direction: column; height: var(--app-h, 100%); }
 
 .topbar {
   position: absolute; left: 0; right: 0; top: var(--safe-top); z-index: 2;
@@ -100,10 +102,10 @@ b, .num { font-variant-numeric: tabular-nums; }
 .tabbar {
   flex: 0 0 auto; display: flex; background: var(--night);
   border-top: 2px solid var(--ink);
-  padding: 2px 8px calc(2px + var(--safe-bottom));
+  padding: 0 8px max(4px, calc(var(--safe-bottom) - 12px));
 }
 .tabbar button {
-  flex: 1; min-height: 50px; border: 0; background: none; color: #AEB8D6;
+  flex: 1; min-height: 48px; border: 0; background: none; color: #AEB8D6;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 12px; font-weight: 700; position: relative; border-radius: 12px;
 }

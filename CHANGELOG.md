@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 – Vollbild-Korrektur
+- Behoben: Als Home-Bildschirm-App blieb unten ein leerer Streifen (iOS meldet die Höhe ohne Statusleiste)
+- Tab-Leiste flacher, rückt näher an den Home-Balken
+
 ## 0.1.1 – Mehr Platz auf dem Bildschirm
 - Kopfzeile (Gold, Heldenstufe) liegt jetzt direkt über der Kampfszene statt in einer eigenen Leiste
 - Kampfszene richtet ihre Höhe nach dem wirklich sichtbaren Bereich (Safari-Adressleiste wird berücksichtigt)
