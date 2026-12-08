@@ -28,7 +28,7 @@ export function createCombat(state, emit = () => {}, opts = {}) {
     heroes: [],          // Kampfzustand je Gruppenmitglied, vorne (Tank) nach hinten
     buff: { crit: 0, time: 0 },
     time: 0,
-    meter: createMeter(B.combat.meterWindow),
+    meter: createMeter(B.combat.meterWindow, B.combat.meterStep),
   };
   startStage(c, state);
   return c;

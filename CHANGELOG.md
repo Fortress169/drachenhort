@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.5 – Flottere Schadensanzeige
+- Messfenster 15 statt 30 Sekunden Kampfzeit, Aktualisierung alle halbe Sekunde
+- Weniger Rundung (unter 1.000 exakt, darüber 3 Stellen)
+- Werte erscheinen schon nach 3 Sekunden Kampf
+
 ## 0.7.4 – Schadensanzeige: Mitte zwischen ruhig und flott
 - Schaden/s wird wieder jede abgeschlossene Sekunde aktualisiert (gerundet), ohne 3-%-/4-Sekunden-Sperre
 - Messfenster 30 statt 60 Sekunden Kampfzeit: reagiert schneller auf neue Ausrüstung

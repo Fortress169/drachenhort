@@ -521,13 +521,13 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
 
   // Schaden/s ruhig darstellen: auf 2–3 gültige Stellen runden, damit die letzte Ziffer nicht zappelt
   function calmDps(v) {
-    const step = v < 100 ? 1 : v < 1000 ? 10 : Math.pow(10, Math.floor(Math.log10(v)) - 2);
+    const step = v < 1000 ? 1 : Math.pow(10, Math.floor(Math.log10(v)) - 2);
     return Math.round(v / step) * step;
   }
   // Schadensanzeige: kleines Schild unter jedem Helden (Anteil der letzten Minute oder Schaden/s)
   function dmgPlates(c, dt) {
     const m = meterSnapshot(c.meter);
-    if (m.time < 5 || m.total <= 0) return;
+    if (m.time < 3 || m.total <= 0) return;
     const party = getState().party;
     const perSec = !!getState().settings.dmgPerSec || party.length === 1;
     const gy = groundY(), y = gy + (H - gy) / 2;

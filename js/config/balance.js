@@ -12,7 +12,8 @@ export const BALANCE = {
     step: 0.05,           // fester Logik-Schritt online (Sekunden)
     wavesPerStage: 5,
     stagesPerArea: 10,
-    meterWindow: 30,     // Schadensanzeige: Sekunden Kampfzeit im gleitenden Fenster
+    meterWindow: 15,     // Schadensanzeige: Sekunden Kampfzeit im gleitenden Fenster
+    meterStep: 0.5,      // Schadensanzeige: Aktualisierungstakt in Sekunden
     walkTime: 1.2,        // Laufzeit zwischen Wellen
     walkRegen: 0.08,      // Anteil Max-LP pro Sekunde beim Laufen
     clearTime: 1.0,       // Pause nach Stufen-Sieg

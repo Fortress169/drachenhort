@@ -1,7 +1,7 @@
 // Schadenszähler je Held: gleitendes Fenster über die letzten N Sekunden Kampfzeit.
 // Laufwege zwischen den Wellen zählen nicht mit, damit die Werte ruhig bleiben.
-export function createMeter(windowSec = 60) {
-  return { windowSec, buckets: [], cur: {}, curT: 0 };
+export function createMeter(windowSec = 60, bucketSec = 1) {
+  return { windowSec, bucketSec, buckets: [], cur: {}, curT: 0 };
 }
 
 export function meterAdd(m, heroId, amount) {
@@ -10,16 +10,16 @@ export function meterAdd(m, heroId, amount) {
 
 export function meterTick(m, dt) {
   m.curT += dt;
-  if (m.curT >= 1) {
+  if (m.curT >= (m.bucketSec || 1)) {
     m.buckets.push({ t: m.curT, dmg: m.cur });
     m.cur = {};
     m.curT = 0;
-    if (m.buckets.length > m.windowSec) m.buckets.shift();
+    if (m.buckets.length > m.windowSec / (m.bucketSec || 1)) m.buckets.shift();
   }
 }
 
 // { time, total, heroes: { id: { sum, dps, share } } }
-// Zählt nur abgeschlossene Sekunden: so ändert sich der Wert höchstens einmal pro Sekunde
+// Zählt nur abgeschlossene Abschnitte (bucketSec): so ändert sich der Wert in festem Takt
 // und nicht bei jedem einzelnen Treffer.
 export function meterSnapshot(m) {
   let time = 0;
