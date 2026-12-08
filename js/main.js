@@ -194,10 +194,20 @@ function openDebug() {
 
 // ---------- Kopfzeile ----------
 const goldEl = document.getElementById('gold');
-const levelEl = document.getElementById('hero-level');
-const xpEl = document.getElementById('hero-xp');
-const xp2El = document.getElementById('hero-xp2');
-const xp2Track = document.getElementById('hero-xp2-track');
+const chipEl = document.getElementById('hero-chip');
+const chipRows = {};
+function chipRow(id) {
+  if (!chipRows[id]) {
+    const lvl = h('b'), fill = h('div', { class: 'xp-fill' });
+    const el = h('div', { class: 'chip-row' }, h('span', {}, HEROES[id].name), lvl, h('div', { class: 'xp-track' }, fill));
+    chipRows[id] = { el, lvl, fill };
+  }
+  return chipRows[id];
+}
+let chipParty = '';
+// Tipp auf die Helden-Anzeige öffnet den Held-Tab
+chipEl.addEventListener('click', () => panels.show('held'));
+document.querySelector('.topbar .res').addEventListener('click', () => panels.show('dorf'));
 const holzEl = document.getElementById('holz');
 function pulse(which) {
   const el = which === 'holz' ? holzEl : goldEl;
@@ -210,11 +220,13 @@ function updateTopbar(dt) {
   if (Math.abs(state.gold - shownGold) < 1) shownGold = state.gold;
   setText(goldEl, fmt(shownGold));
   setText(holzEl, fmt(state.resources.holz));
-  const [a, b] = state.party.map((id) => state.heroes[id]);
-  setText(levelEl, b ? `Bruno ${a.level} · Wren ${b.level}` : `Bruno · Stufe ${a.level}`);
-  xpEl.style.width = (100 * a.xp / xpToNext(a.level)).toFixed(1) + '%';
-  xp2Track.hidden = !b;
-  if (b) xp2El.style.width = (100 * b.xp / xpToNext(b.level)).toFixed(1) + '%';
+  const key = state.party.join();
+  if (key !== chipParty) { chipParty = key; chipEl.replaceChildren(...state.party.map((id) => chipRow(id).el)); }
+  for (const id of state.party) {
+    const r = chipRow(id), hh = state.heroes[id];
+    setText(r.lvl, String(hh.level));
+    r.fill.style.width = (100 * hh.xp / xpToNext(hh.level)).toFixed(1) + '%';
+  }
 }
 bus.on('kill', () => pulse('gold'));
 

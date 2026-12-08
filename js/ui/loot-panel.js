@@ -3,8 +3,10 @@ import { BALANCE as B } from '../config/balance.js';
 import { RARITIES, SLOTS, SLOT_IDS, AFFIXES, BASE_LABELS, LEGENDARIES, HEROES, HERO_IDS } from '../config/content.js';
 import { baseValue, powerDelta, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
 import { level } from '../game/village.js';
+import { heroStats, heroPower } from '../game/hero.js';
 import { h, setText, coin } from './dom.js';
 import { openModal } from './modal.js';
+import { segmented, onSwipe } from './widgets.js';
 import { fmt, fmtPct } from './format.js';
 
 const ICONS = {
@@ -28,9 +30,10 @@ function itemLines(item) {
   return lines;
 }
 
-function tile(item, { badge = '', onClick } = {}) {
+// badgeFor: für wen das Teil eine Verbesserung ist (färbt den Pfeil)
+function tile(item, { badge = '', onClick, badgeFor = '' } = {}) {
   const r = RARITIES[item.rarity];
-  return h('button', { class: `tile r${item.rarity}`, style: `--rc:${r.color}`, onClick, 'aria-label': item.name },
+  return h('button', { class: `tile r${item.rarity}` + (badgeFor ? ' for-' + badgeFor : ''), style: `--rc:${r.color}`, onClick, 'aria-label': item.name },
     slotIcon(item.slot, item.for),
     item.plus ? h('span', { class: 'tile-plus' }, '+' + item.plus) : null,
     h('span', { class: 'tile-lvl' }, 'St. ' + item.ilvl),
@@ -43,8 +46,8 @@ function slotName(item) {
 
 export function createLootTab({ getState, actions }) {
   let sel = 'bruno';
-  const segBtns = {};
-  const seg = h('div', { class: 'seg' }, HERO_IDS.map((hid) => (segBtns[hid] = h('button', { onClick: () => { sel = hid; lastKey = ''; update(); } }, HEROES[hid].name))));
+  const pick = (hid) => { sel = hid; lastKey = ''; update(); };
+  const seg = segmented(HERO_IDS.map((id) => ({ id, label: HEROES[id].name, avatar: true, sub: '' })), pick);
   const slotEls = {};
   const eqRow = h('div', { class: 'eq-row' }, SLOT_IDS.map((slot) => (slotEls[slot] = h('div', { class: 'eq-slot' }))));
   const bagGrid = h('div', { class: 'bag' });
@@ -58,7 +61,7 @@ export function createLootTab({ getState, actions }) {
   const el = h('div', { class: 'tab' },
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h3', {}, 'Angelegt'), h('span', { class: 'pill' }, staubIcon(), ' ', staubText)),
-      seg,
+      seg.el,
       eqRow),
     h('section', { class: 'card' },
       h('div', { class: 'card-head' }, h('h3', {}, 'Rucksack'), bagCount),
@@ -66,24 +69,25 @@ export function createLootTab({ getState, actions }) {
       bagGrid,
       autoBox));
 
+  onSwipe(el, (dir) => { const pt = getState().party, i = pt.indexOf(sel); if (pt[i + dir]) pick(pt[i + dir]); });
   let lastKey = '';
   function update() {
     const s = getState(), inv = s.inventory;
     setText(staubText, `${fmt(s.resources.staub)} Staub`);
     setText(bagCount, `${inv.bag.length} / ${B.loot.bagSize}`);
+    bagCount.classList.toggle('warn', inv.bag.length >= B.loot.bagSize - 3);
     const ups = bestUpgrades(s);
     bestBtn.disabled = ups.length === 0;
+    setText(bestBtn, ups.length ? `Bestes anlegen (${ups.length})` : inv.bag.length ? 'Alles angelegt ✓' : 'Nichts anzulegen');
     const j = junk(s);
     setText(junkBtn, j.length ? `${j.length} Schlechtere zerlegen` : 'Nichts zu zerlegen');
     junkBtn.disabled = j.length === 0;
     autoBox.hidden = level(s, 'schmiede') <= 0;
     if (!s.party.includes(sel)) sel = s.party[0];
-    seg.hidden = s.party.length < 2;
-    for (const [hid, b] of Object.entries(segBtns)) {
-      b.hidden = !s.party.includes(hid);
-      b.classList.toggle('active', hid === sel);
-      b.classList.toggle('badge', ups.some((u) => u.hero === hid));
-    }
+    const byHero = {};
+    for (const u of ups) byHero[u.hero] = (byHero[u.hero] || 0) + 1;
+    seg.update({ selected: sel, visible: s.party, counts: byHero,
+      subs: Object.fromEntries(s.party.map((id) => [id, `Kampfkraft ${fmt(Math.sqrt(heroPower(heroStats(s, id))))}`])) });
 
     // Nur neu bauen, wenn sich etwas geändert hat (sonst flackern Tipps)
     const eqAll = s.party.map((hid) => SLOT_IDS.map((x) => { const it = inv.equipped[hid][x]; return it && [it.id, it.plus, itemUpgradeStatus(s, it).ok]; }));
@@ -101,7 +105,11 @@ export function createLootTab({ getState, actions }) {
     }
     const sorted = [...inv.bag].sort((a, b) => (isUpgrade(s, b) - isUpgrade(s, a)) || (b.rarity - a.rarity) || (b.ilvl - a.ilvl));
     bagGrid.replaceChildren(...(sorted.length
-      ? sorted.map((it) => tile(it, { badge: isUpgrade(s, it) ? 'up' : '', onClick: () => showItem(it.id) }))
+      ? sorted.map((it) => {
+        const up = isUpgrade(s, it);
+        const forHero = up && s.party.length > 1 ? bestHeroFor(s, it) : '';
+        return tile(it, { badge: up ? 'up' : '', badgeFor: forHero, onClick: () => showItem(it.id) });
+      })
       : [h('p', { class: 'muted small' }, 'Noch leer. Gegner lassen ab und zu Ausrüstung fallen, Elite-Gegner und Bosse öfter.')]));
     autoRow.replaceChildren(...[0, 1, 2].map((r) => h('label', { class: 'chip', style: `--rc:${RARITIES[r].color}` },
       h('input', { type: 'checkbox', checked: inv.autoSalvage[r] || null, onChange: (e) => actions.setAutoSalvage(r, e.target.checked) }),

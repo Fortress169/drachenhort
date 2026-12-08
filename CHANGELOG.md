@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 – Bedienung & Übersicht
+- Neuer Umschalter für Helden (Held, Beute) mit Porträt, Stufe und gleitender Markierung; Wischen nach links/rechts wechselt die Heldin / den Helden
+- Kampf-Tab neu sortiert: Gebiet und Stufe oben. Jede Stufe ist direkt antippbar, Wellen als Punkte, die Kampfkraft bis zum nächsten Versuch als Balken
+- Gruppe kompakter: Porträt, Stufe und Lebensleiste in einer Zeile, Abklingzeiten füllen sich von links nach rechts; Lebensleiste wird bei wenig LP rot
+- Tab-Leiste zeigt Zahlen statt Punkte (Skillpunkte, Verbesserungen, bezahlbare Gebäude) und einen Strich über dem aktiven Tab
+- Jeder Tab merkt sich die Scroll-Position, erneutes Tippen scrollt nach oben
+- Kopfzeile: je Held Name, Stufe und Erfahrungsbalken. Tipp darauf öffnet „Held“, Tipp auf Gold/Holz öffnet „Dorf“
+- Dorf: kompakte Karten (Infotext auf Tipp), bezahlbare Gebäude leuchten, Lager zeigt Produktion pro Stunde und „voll in …“
+- Beute: Pfeil in Heldenfarbe zeigt, wem ein Teil hilft; „Bestes anlegen (Anzahl)“; Rucksack-Zähler warnt kurz vor voll
+- Fähigkeiten: deutlichere Stufen-Punkte, „3/5“, Knopf „+1“ mit kleiner Animation
+- Fenster lassen sich durch Tippen daneben schließen (wenn es einen Schließen-Knopf gibt)
+
 ## 0.5.0 – Prototyp 4: Gruppe, Taverne & Goblin-Höhlen
 - Neue Heldin: Bogenschützin Wren. Sie zieht ein, wenn die Taverne Stufe 2 erreicht (ab Stufe 6 im Flüsterwald)
 - Gruppenkampf: Bruno hält die Gegner auf sich, Wren schießt aus der zweiten Reihe auf den schwächsten Gegner. Wer fällt, steht nach 10 s wieder auf; verloren ist erst, wenn alle liegen

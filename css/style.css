@@ -246,7 +246,7 @@ p { margin: 6px 0; line-height: 1.4; }
 .switch input:checked + .slider { background: var(--moss); }
 .switch input:checked + .slider::after { transform: translateX(22px); }
 
-.notice { margin-top: 10px; padding: 10px 12px; background: #FDE6DF; border: 2px solid var(--ink); border-radius: 12px; }
+.notice { margin-top: 8px; padding: 8px 12px; font-size: 14px; background: #FDE6DF; border: 2px solid var(--ink); border-radius: 12px; }
 .notice .btn { width: 100%; margin-top: 6px; }
 
 .log { list-style: none; margin: 0; padding: 0; font-size: 14px; }
@@ -335,3 +335,147 @@ textarea.code {
   opacity: 0; visibility: hidden;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+
+/* =================== v0.5.1: Bedienung & Übersicht =================== */
+
+/* Umschalter mit gleitender Markierung (Helden, Gebiete) */
+.seg2 {
+  --n: 2; --i: 0;
+  position: relative; display: flex; padding: 4px; gap: 0;
+  background: var(--parchment-2); border: 2px solid var(--ink); border-radius: 18px;
+  box-shadow: inset 0 2px 0 rgba(59,42,47,.12);
+}
+.seg2 .seg-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  transform: translateX(calc(100% * var(--i)));
+  background: var(--honey); border: 2px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform .28s cubic-bezier(.3,1.35,.5,1);
+}
+.seg2 button {
+  flex: 1; position: relative; z-index: 1; min-height: 50px; padding: 4px 8px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: none; border: 0; font: inherit; color: var(--ink);
+  transition: transform .08s;
+}
+.seg2 button > :not(.seg-count) { opacity: .55; transition: opacity .2s; }
+.seg2 button.active > * { opacity: 1; }
+.seg2 button:active { transform: scale(.95); }
+.seg-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; }
+.seg-label { font-weight: 800; font-size: 16px; white-space: nowrap; }
+.seg-sub { font-size: 11px; font-weight: 700; opacity: .75; white-space: nowrap; }
+.seg-sub:empty { display: none; }
+.seg-count {
+  position: absolute; top: 2px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 99px; background: var(--rose); color: #fff; border: 2px solid var(--ink);
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.seg-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); flex: 0 0 auto; }
+.seg-areas { margin-bottom: 10px; }
+.seg-areas button { min-height: 44px; }
+.seg-areas .seg-label { font-size: 14px; }
+
+/* Porträts */
+.avatar { border-radius: 50%; background: #E9F1DC; border: 2px solid var(--ink); flex: 0 0 auto; }
+.avatar-wren { background: #E3F0E7; }
+.avatar-bruno { background: #E2EAF4; }
+
+/* Kampf: Stufen-Leiste */
+.stage-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.stage-head h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill.boss { background: var(--rose); color: #fff; }
+.wave-dots { display: flex; gap: 4px; flex: 0 0 auto; }
+.wave-dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: #E6D9BC; }
+.wave-dots i.on { background: var(--moss); }
+.wave-dots i.now { background: var(--honey); animation: pulse 1s ease infinite; }
+.stepper { gap: 6px; }
+.stepper .btn-round { width: 36px; min-height: 44px; font-size: 24px; flex: 0 0 auto; border-radius: 12px; }
+.stage-track { flex: 1; display: flex; gap: 3px; }
+.stage-cell {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; font: inherit;
+  display: flex; align-items: center; justify-content: center;
+}
+.stage-cell span {
+  width: 100%; max-width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--ink);
+  background: #FFFBF0; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; transition: transform .15s;
+}
+.stage-cell.done span { background: #CFE5BF; }
+.stage-cell.boss span { background: #F6D5CB; }
+.stage-cell.boss.done span { background: #CFE5BF; }
+.stage-cell.now span { background: var(--honey); transform: scale(1.18); box-shadow: 0 2px 0 var(--ink); }
+.stage-cell.blocked span { border-color: #B5523A; color: #B5523A; }
+.stage-cell:disabled span { opacity: .3; }
+.stage-cell:active:not(:disabled) span { transform: scale(.9); }
+.switch-hint { font-weight: 600; font-size: 13px; color: #85727A; }
+.bar.slim { height: 12px; margin: 4px 0 8px; }
+.bar-fill.power { background: var(--sky); }
+
+/* Kampf: Gruppe */
+.party-top { display: flex; align-items: center; gap: 10px; }
+.party-info { flex: 1; min-width: 0; }
+.party-info .bar { margin: 3px 0 0; height: 22px; }
+.party-name { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 15px; }
+.party-name small { font-weight: 700; color: #85727A; font-size: 12px; }
+.party-row .cd-row { margin-top: 8px; gap: 6px; }
+.party-row + .party-row { margin-top: 10px; padding-top: 10px; }
+.bar .bar-fill.hp.low { background: var(--rose); }
+.cd { min-height: 32px; border-radius: 10px; font-size: 11.5px; padding: 2px 4px; }
+.cd-fill { top: 0; bottom: 0; height: auto !important; width: 0; transition: width .1s linear; }
+.cd.ready { box-shadow: 0 0 0 2px var(--honey); }
+.log li { font-size: 13.5px; }
+
+/* Held */
+.role { margin: -2px 0 8px; }
+.pips { gap: 4px; }
+.pips i { width: 13px; height: 13px; background: #FFFBF0; border-color: rgba(59,42,47,.3); }
+.pips i.on { background: var(--honey); border-color: var(--ink); box-shadow: inset 0 -2px 0 var(--honey-dark); }
+.rank { font-size: 12px; font-weight: 800; color: #85727A; }
+.item.skill.maxed { border-color: var(--honey); }
+.btn-learn { width: 54px; padding: 0; font-size: 17px; flex: 0 0 auto; }
+.item.skill.learned { animation: learned .5s ease; }
+@keyframes learned { 30% { transform: scale(1.03); background: #FFF1C4; } }
+
+/* Dorf: kompakte Karten, Infotext auf Tipp */
+.item.building .item-main { cursor: pointer; }
+.item.building .flavor { display: none; }
+.item.building.open .flavor { display: block; }
+.item.building .more { font-size: 14px; opacity: .45; font-weight: 600; }
+.item.building.open .more { opacity: 1; }
+.item.building.ready { border-color: var(--honey); background: #FFF6DC; }
+.desc.effect { color: var(--ink); font-weight: 600; }
+.store-hint { margin: 6px 0 0; text-align: center; }
+.store-hint.warn { color: #B5523A; font-weight: 800; }
+.pill.warn { background: #F6D5CB; }
+
+/* Beute: Pfeil in Heldenfarbe */
+.tile.for-bruno .tile-badge.up { background: #8FB4DA; }
+.tile.for-wren .tile-badge.up { background: var(--moss); }
+
+/* Tab-Leiste: Zahlen statt Punkte, Druck-Feedback */
+.tabbar button[data-count]::after {
+  content: attr(data-count); position: absolute; top: 3px; left: calc(50% + 4px);
+  min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+  background: var(--rose); color: #fff; border: 2px solid var(--ink);
+  font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.tabbar button { transition: transform .08s; }
+.tabbar button:active { transform: scale(.9); }
+.tabbar button.active::before {
+  content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--honey);
+}
+
+/* Kopfzeile: je Held Name, Stufe, Balken */
+.hero-chip { gap: 3px; padding: 5px 10px 6px; }
+.chip-row { display: grid; grid-template-columns: auto 22px 70px; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--parchment); line-height: 1; }
+.chip-row b { text-align: right; color: var(--honey); }
+.chip-row .xp-track { width: 70px; height: 7px; }
+
+/* Fenster: Tipp daneben schließt (wenn es einen Schließen-Knopf gibt) */
+.overlay.dismissable { cursor: pointer; }
+.overlay.dismissable .modal { cursor: default; }
+/* Helden-Anzeige oben ist antippbar (öffnet „Held“), Ressourcen öffnen „Dorf“ */
+.topbar .hero-chip, .topbar .res { pointer-events: auto; cursor: pointer; }
+.topbar .hero-chip:active, .topbar .res:active { transform: scale(.96); }
+.bag > p { grid-column: 1 / -1; margin: 4px 2px; }

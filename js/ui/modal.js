@@ -16,7 +16,10 @@ export function openModal({ title, body, buttons = [{ label: 'OK', primary: true
     title ? h('h2', { class: 'modal-title' }, title) : null,
     h('div', { class: 'modal-body' }, body),
     footer);
-  const overlay = h('div', { class: 'overlay' }, card);
+  // Daneben tippen schließt, wenn es einen harmlosen Knopf (Schließen/Abbrechen/Weiter) gibt
+  const dismiss = buttons.find((b) => !b.onClick) && !buttons.some((b) => b.danger && b.onClick && buttons.length === 1);
+  const overlay = h('div', { class: 'overlay' + (dismiss ? ' dismissable' : '') }, card);
+  if (dismiss) overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   root.append(overlay);
   return { close, el: card };
 }
