@@ -19,7 +19,6 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   const fx = {}; // Darstellungszustand je Held
   const hfx = (id = 'bruno') => (fx[id] ||= { lunge: 0, shake: 0, cheer: 0 });
   const shown = {}; // weich nachlaufende Schadensanteile je Held
-  const shownDps = {}; // ruhig gehaltener Schaden/s je Held
 
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect();
@@ -536,11 +535,8 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     for (const id of party) {
       const hm = m.heroes[id] || { share: 0, dps: 0 };
       shown[id] = (shown[id] ?? hm.share) + (hm.share - (shown[id] ?? hm.share)) * Math.min(1, dt * 3);
-      // Schaden/s nur übernehmen, wenn er sich spürbar ändert (≥ 3 %) oder alle 4 Sekunden
-      const sd = (shownDps[id] ||= { v: hm.dps, age: 0 });
-      sd.age += dt;
-      if (Math.abs(hm.dps - sd.v) > sd.v * 0.03 || sd.age > 4) { sd.v = hm.dps; sd.age = 0; }
-      const label = perSec ? fmt(calmDps(sd.v)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
+      // Schaden/s: höchstens einmal pro abgeschlossener Sekunde neu, gerundet
+      const label = perSec ? fmt(calmDps(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
       // Breite nach Text, aber nie breiter als der Abstand zwischen den Helden
       const maxW = (party.length >= 3 ? W * 0.125 : W * 0.17) - 5;
       let fs = 12.5;
