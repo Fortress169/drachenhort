@@ -1,6 +1,7 @@
 // Tab „Beute“: angelegte Ausrüstung, Rucksack, Detailfenster. Logik steckt in game/items.js.
+import { roster } from '../core/roster.js';
 import { BALANCE as B } from '../config/balance.js';
-import { RARITIES, SLOTS, SLOT_IDS, LEGENDARIES, HEROES, HERO_IDS, WEAPON_NAMES } from '../config/content.js';
+import { RARITIES, SLOTS, SLOT_IDS, LEGENDARIES, HEROES, HERO_IDS, WEAPON_NAMES, FORMATION } from '../config/content.js';
 import { baseValue, affixValue, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
 import { level } from '../game/village.js';
 import { heroStats, heroPower } from '../game/hero.js';
@@ -16,11 +17,12 @@ const ICONS = {
   amulet: '<path d="M7 3l5 7 5-7"/><circle cx="12" cy="15" r="5"/>',
   bow: '<path d="M6 3c8 3 8 15 0 18M6 3v18M4 12h15m-3-3 3 3-3 3"/>',
   staff: '<path d="M6 21 15.5 8.5"/><circle cx="17.5" cy="6.5" r="3"/><path d="M20.5 2.5v2M22 4h-2M13 3.5l1 1"/>',
+  daggers: '<path d="M4 20 12 12M12 12l6-8 1 1-8 6M20 20l-8-8M12 12 6 4 5 5l8 6"/>',
   mace: '<path d="M5 21 13 11"/><circle cx="16" cy="8" r="4"/><path d="M16 2v2M16 12v2M10 8h2M20 8h2M12 4l1.4 1.4M18.6 10.6 20 12M12 12l1.4-1.4M18.6 5.4 20 4"/>',
 };
 export function slotIcon(slot, forHero) {
   const el = h('span', { class: 'slot-icon' });
-  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot === 'weapon' && forHero === 'fizzwick' ? 'staff' : slot === 'weapon' && forHero === 'sela' ? 'mace' : slot;
+  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot === 'weapon' && forHero === 'fizzwick' ? 'staff' : slot === 'weapon' && forHero === 'sela' ? 'mace' : slot === 'weapon' && forHero === 'nyx' ? 'daggers' : slot;
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
   return el;
 }
@@ -135,7 +137,7 @@ function costChip(icon, need, have) {
 export function createLootTab({ getState, actions }) {
   let sel = 'bruno';
   const pick = (hid) => { sel = hid; lastKey = ''; update(); };
-  const seg = segmented(HERO_IDS.map((id) => ({ id, label: HEROES[id].name, avatar: true, sub: '' })), pick);
+  const seg = segmented(FORMATION.map((id) => ({ id, label: HEROES[id].name, avatar: true, sub: '' })), pick);
   const slotEls = {};
   const eqRow = h('div', { class: 'eq-row' }, SLOT_IDS.map((slot) => (slotEls[slot] = h('div', { class: 'eq-slot' }))));
   const bagGrid = h('div', { class: 'bag' });
@@ -160,7 +162,7 @@ export function createLootTab({ getState, actions }) {
       bagGrid,
       autoBox));
 
-  onSwipe(el, (dir) => { const pt = getState().party, i = pt.indexOf(sel); if (pt[i + dir]) pick(pt[i + dir]); });
+  onSwipe(el, (dir) => { const pt = roster(getState()), i = pt.indexOf(sel); if (pt[i + dir]) pick(pt[i + dir]); });
   let lastKey = '';
   function update() {
     const s = getState(), inv = s.inventory;
@@ -176,15 +178,15 @@ export function createLootTab({ getState, actions }) {
     setText(junkBtn, j.length ? `${j.length} Schlechtere zerlegen` : 'Nichts zu zerlegen');
     junkBtn.disabled = j.length === 0;
     autoBox.hidden = level(s, 'schmiede') <= 0;
-    if (!s.party.includes(sel)) sel = s.party[0];
+    if (!roster(s).includes(sel)) sel = roster(s)[0];
     const byHero = {};
     for (const u of ups) byHero[u.hero] = (byHero[u.hero] || 0) + 1;
-    seg.update({ selected: sel, visible: s.party, counts: byHero,
-      subs: Object.fromEntries(s.party.map((id) => [id, `${s.party.length >= 3 ? 'Kraft' : 'Kampfkraft'} ${fmt(Math.sqrt(heroPower(heroStats(s, id))))}`])) });
+    seg.update({ selected: sel, visible: roster(s), counts: byHero,
+      subs: Object.fromEntries(roster(s).map((id) => [id, `${roster(s).length >= 3 ? 'Kraft' : 'Kampfkraft'} ${fmt(Math.sqrt(heroPower(heroStats(s, id))))}`])) });
 
     // Nur neu bauen, wenn sich etwas geändert hat (sonst flackern Tipps)
-    const eqAll = s.party.map((hid) => SLOT_IDS.map((x) => { const it = inv.equipped[hid][x]; return it && [it.id, it.plus, itemUpgradeStatus(s, it).ok]; }));
-    const key = JSON.stringify([sel, s.party, eqAll, inv.bag.map((x) => x.id), inv.autoSalvage]);
+    const eqAll = roster(s).map((hid) => SLOT_IDS.map((x) => { const it = inv.equipped[hid][x]; return it && [it.id, it.plus, itemUpgradeStatus(s, it).ok]; }));
+    const key = JSON.stringify([sel, roster(s), eqAll, inv.bag.map((x) => x.id), inv.autoSalvage]);
     if (key === lastKey) return;
     lastKey = key;
     const eq = inv.equipped[sel];
@@ -201,7 +203,7 @@ export function createLootTab({ getState, actions }) {
       ? sorted.map((it) => {
         const up = isUpgrade(s, it);
         const best = up ? bestHeroFor(s, it) : '';
-        const forHero = up && s.party.length > 1 ? best : '';
+        const forHero = up && roster(s).length > 1 ? best : '';
         return tile(it, { badge: up ? 'up' : '', badgeFor: forHero, delta: up ? displayDelta(s, it, best) : null, onClick: () => showItem(it.id) });
       })
       : [h('p', { class: 'muted small' }, 'Noch leer. Gegner lassen ab und zu Ausrüstung fallen, Elite-Gegner und Bosse öfter.')]));
@@ -225,7 +227,7 @@ export function createLootTab({ getState, actions }) {
     function refresh() {
       const list = withLeg ? [...normal, ...legs] : normal;
       const staub = list.reduce((a, it) => a + salvageValue(it), 0);
-      text.replaceChildren(`${list.length} Teil${list.length === 1 ? '' : 'e'}, die ${s.party.length > 1 ? 'niemanden in der Gruppe' : 'Bruno nicht'} stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub.` + (legs.length && !withLeg ? ' Legendäres bleibt erhalten.' : ''));
+      text.replaceChildren(`${list.length} Teil${list.length === 1 ? '' : 'e'}, die ${roster(s).length > 1 ? 'niemanden in der Gruppe' : 'Bruno nicht'} stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub.` + (legs.length && !withLeg ? ' Legendäres bleibt erhalten.' : ''));
     }
     refresh();
     openModal({
@@ -248,10 +250,10 @@ export function createLootTab({ getState, actions }) {
       const item = findItem(s, id);
       if (!item) { modal.close(); return; }
       const owner = ownerOf(s, item.id);
-      const two = s.party.length > 1;
+      const two = roster(s).length > 1;
       const r = RARITIES[item.rarity];
       const onlyFor = item.slot === 'weapon' && two ? ` · nur für ${HEROES[item.for || 'bruno'].name}` : '';
-      const heroes = s.party.filter((hid) => canUse(item, hid));
+      const heroes = roster(s).filter((hid) => canUse(item, hid));
       if (!pickHero || !heroes.includes(pickHero)) pickHero = owner || bestHeroFor(s, item);
       const hid = pickHero;
       const kids = [];

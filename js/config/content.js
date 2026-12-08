@@ -72,6 +72,24 @@ export const AREAS = [
     ],
     boss: 'grimmzahn',
   },
+  {
+    id: 'frostgipfel',
+    name: 'Frostgipfel',
+    short: 'Gipfel',
+    frost: true,
+    palette: {
+      skyTop: '#9CC8E8', skyBottom: '#EAF4FB',
+      far: '#C3DAEC', mid: '#A5C3DC', near: '#86A9C6',
+      ground: '#B9CBDB', groundTop: '#F4F8FC', trunk: '#4E6A82',
+      snow: '#FFFFFF', ice: '#BFE6F5', pine: '#3E6E6A',
+    },
+    pools: [
+      { from: 1, enemies: ['eiskobold', 'frostwolf'] },
+      { from: 3, enemies: ['eiskobold', 'frostwolf', 'yeti'] },
+      { from: 5, enemies: ['eiskobold', 'frostwolf', 'yeti', 'frostgeist'] },
+    ],
+    boss: 'glitzerkralle',
+  },
 ];
 
 // hp/atk sind Multiplikatoren auf die Stufenwerte, interval = Sekunden pro Angriff
@@ -115,6 +133,16 @@ export const ENEMIES = {
                   summon: { enemy: 'orkRaufbold', every: 15, max: 1 },
                   // Kriegsschrei: greift eine Weile viel schneller an
                   enrage: { every: 13, duration: 4, speed: 0.7, label: 'Kriegsschrei!' } },
+  // Frostgipfel (frost: Feuer stark, Eis schwach)
+  eiskobold:  { name: 'Eiskobold', kind: 'frost', hp: 0.72, atk: 0.8, interval: 1.05 },
+  frostwolf:  { name: 'Frostwolf', kind: 'frost', hp: 0.65, atk: 0.8, interval: 0.9 },
+  yeti:       { name: 'Yeti', kind: 'riese', tags: ['frost'], hp: 1.6, atk: 0.95, interval: 2.0 },
+  frostgeist: { name: 'Frostgeist', kind: 'frost', tags: ['geist'], hp: 0.65, atk: 0.75, interval: 1.4, backline: true, flying: true },
+  glitzerkralle: { name: 'Glitzerkralle', title: 'Der Frostwyrm', kind: 'drache', tags: ['frost'], scale: 1.45,
+                   hp: 0.9, atk: 0.9, interval: 2.1, boss: true,
+                   summon: { enemy: 'eiskobold', every: 16, max: 2 },
+                   // Frostatem: trifft die ganze Gruppe und lässt sie langsamer angreifen
+                   breath: { every: 12, dmg: 0.5, slow: 0.25, slowTime: 3, label: 'Frostatem!' } },
 };
 
 // Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf:
@@ -143,7 +171,7 @@ export function elementMult(element, enemyKey) {
   return m;
 }
 
-export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot', riese: 'Riese', geist: 'Geist', gepanzert: 'Gepanzert' };
+export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot', riese: 'Riese', geist: 'Geist', gepanzert: 'Gepanzert', frost: 'Frost', drache: 'Drache' };
 
 export const BUILDINGS = {
   dorfplatz:   { name: 'Dorfplatz',  text: 'Das Herz von Moosbrunn. Erlaubt höhere Stufen für alle anderen Gebäude.' },
@@ -193,6 +221,7 @@ export const LEGENDARIES = {
   steinherz: { slot: 'amulet', boss: 'brockenbauch', name: 'Brockenbauchs Steinherz', text: 'Wer es trägt, steht nach einem Sturz doppelt so schnell wieder auf.' },
   knochenmantel: { slot: 'armor', boss: 'rasselbein', name: 'Rasselbeins Knochenmantel', text: 'Jeder sechste Angriff rasselt einfach durch die Trägerin oder den Träger hindurch.' },
   kriegshorn: { slot: 'amulet', boss: 'grimmzahn', name: 'Grimmzahns Kriegshorn', text: 'Jeder fünfte Angriff ist ein Hornstoß: Das Ziel ist 1 s betäubt.' },
+  glitzerschuppe: { slot: 'armor', boss: 'glitzerkralle', name: 'Glitzerkralles Schuppenpanzer', text: 'Wer die Trägerin oder den Träger angreift, friert oft fest: 3 s lang 40 % langsamer.' },
 };
 
 // Helden. weapon: Geschlecht und Namen der Waffen, die nur dieser Held tragen kann.
@@ -205,9 +234,13 @@ export const HEROES = {
            weapon: { gender: 'm', nouns: ['Zauberstab', 'Eichenstab', 'Kristallstab', 'Sternenstab'] } },
   sela: { name: 'Sela', className: 'Klerikerin', role: 'Heilt die Gruppe und straft mit Licht.',
            weapon: { gender: 'm', nouns: ['Holzkolben', 'Streitkolben', 'Sonnenkolben', 'Lichtkolben'] } },
+  nyx: { name: 'Nyx', className: 'Schurkin', role: 'Schleicht zur hinteren Reihe: Gift und Schatten.',
+           weapon: { gender: 'p', nouns: ['Holzdolche', 'Wurfdolche', 'Schattendolche', 'Nachtdolche'] } },
 };
-export const HERO_IDS = ['bruno', 'wren', 'fizzwick', 'sela'];
-export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab', sela: 'Kolben' };
+export const HERO_IDS = ['bruno', 'wren', 'fizzwick', 'sela', 'nyx'];
+// Aufstellung im Kampf (vorne → hinten)
+export const FORMATION = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela'];
+export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab', sela: 'Kolben', nyx: 'Dolche' };
 
 export const SKILLS = {
   schildstoss: {
@@ -257,6 +290,18 @@ export const SKILLS = {
   laeuterung: {
     hero: 'sela', name: 'Läuterung', unlock: 5, maxRank: 5, element: 'licht',
     desc: (v) => `Lichtsäulen treffen alle Gegner für ${pct(v.dmg)} Lichtschaden.`,
+  },
+  giftklinge: {
+    hero: 'nyx', name: 'Giftklinge', unlock: 1, maxRank: 5, element: 'schatten',
+    desc: (v) => `Vergiftet ihr Ziel: ${v.duration} s lang ${pct(v.dps)} Schattenschaden pro Sekunde.`,
+  },
+  schattenschritt: {
+    hero: 'nyx', name: 'Schattenschritt', unlock: 3, maxRank: 5, element: 'schatten',
+    desc: (v) => `Springt hinter den hintersten Gegner und trifft garantiert kritisch für ${pct(v.dmg)} Schaden.`,
+  },
+  rauchbombe: {
+    hero: 'nyx', name: 'Rauchbombe', unlock: 5, maxRank: 5,
+    desc: (v) => `Alle Gegner treffen ${v.duration} s lang ${pct(v.blind)} schwächer.`,
   },
 };
 
@@ -314,4 +359,16 @@ export const TALENTS = {
                        desc: (v) => `Heillicht ist ${pct(v.healCdr)} schneller wieder bereit.` },
   sonnenzorn:        { hero: 'sela', tier: 2, name: 'Sonnenzorn', short: 'Läuterung betäubt',
                        desc: (v) => `Läuterung macht +${pct(v.purgePlus)} Schaden und betäubt alle ${String(v.purgeStun).replace('.', ',')} s.` },
+  giftmischerin:     { hero: 'nyx', tier: 0, name: 'Giftmischerin', short: 'Gift für alle',
+                       desc: (v) => `Gift wirkt +${pct(v.poisonPct)} stärker. Giftklinge vergiftet alle Gegner.` },
+  meuchlerin:        { hero: 'nyx', tier: 0, name: 'Meuchlerin', short: 'Starke Eröffnung',
+                       desc: (v) => `+${pct(v.opener)} Schaden gegen Gegner mit fast vollem Leben (über 80 %).` },
+  schattentanz:      { hero: 'nyx', tier: 1, name: 'Schattentanz', short: 'Weicht aus',
+                       desc: (v) => `${pct(v.dodge)} Chance, Angriffen auszuweichen.` },
+  hinterhalt:        { hero: 'nyx', tier: 1, name: 'Hinterhalt', short: 'Stärkerer Schattenschritt',
+                       desc: (v) => `Schattenschritt macht +${pct(v.stepPlus)} Schaden. Besiegt er das Ziel, ist er sofort wieder bereit.` },
+  nebelmeisterin:    { hero: 'nyx', tier: 2, name: 'Nebelmeisterin', short: 'Dichterer Rauch',
+                       desc: (v) => `Rauchbombe schwächt +${pct(v.smokePlus)} mehr und hält ${v.smokeTime} s länger.` },
+  klingensturm:      { hero: 'nyx', tier: 2, name: 'Klingensturm', short: 'Schneller zustechen',
+                       desc: (v) => `+${pct(v.speed)} Angriffstempo.` },
 };

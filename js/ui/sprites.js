@@ -35,6 +35,7 @@ export function drawHero(ctx, id, x, y, o) {
   if (id === 'wren') return drawWren(ctx, x, y, o);
   if (id === 'fizzwick') return drawFizzwick(ctx, x, y, o);
   if (id === 'sela') return drawSela(ctx, x, y, o);
+  if (id === 'nyx') return drawNyx(ctx, x, y, o);
   return drawBruno(ctx, x, y, o);
 }
 
@@ -244,10 +245,57 @@ function drawSela(ctx, x, y, o) {
   ctx.restore();
 }
 
+// Nyx, die Schurkin: dunkle Kapuze, türkiser Schal, zwei Dolche, leicht geduckt
+function drawNyx(ctx, x, y, o) {
+  const { t = 0, walking = false, lunge = 0, shake = 0, down = false, cheer = 0 } = o;
+  ctx.save();
+  ctx.translate(x + lunge * 20 + (Math.random() - 0.5) * 6 * shake, y);
+  groundShadow(ctx, 0, 0, 16);
+  if (down) { ctx.translate(-4, -6); ctx.rotate(-Math.PI / 2 * 0.92); ctx.translate(0, 8); }
+  ink(ctx);
+  const step = walking ? Math.sin(t * 11 + 1) * 4 : 0;
+  const bob = walking ? -Math.abs(Math.sin(t * 11 + 1)) * 3 : Math.sin(t * 2.8 + 1) * 1 - cheer * 10;
+  rr(ctx, -9 + step, -11, 7, 11, 3); fillStroke(ctx, '#3A3450');
+  rr(ctx, 2 - step, -11, 7, 11, 3); fillStroke(ctx, '#3A3450');
+  ctx.translate(0, bob);
+  // hinterer Dolch (verkehrt gehalten)
+  ctx.save(); ctx.translate(-11, -22); ctx.rotate(-0.5 - lunge * 0.4 + cheer * 0.6);
+  rr(ctx, -1.8, -2, 3.6, 7, 1.5); fillStroke(ctx, '#5A4636');
+  ctx.beginPath(); ctx.moveTo(-2.4, 5); ctx.lineTo(0, 17); ctx.lineTo(2.4, 5); ctx.closePath(); fillStroke(ctx, '#D9E2EA');
+  ctx.restore();
+  // Körper: enger Mantel
+  ctx.beginPath(); ctx.moveTo(-9, -36); ctx.quadraticCurveTo(-12, -20, -12, -10); ctx.lineTo(11, -10); ctx.quadraticCurveTo(11, -22, 9, -36); ctx.closePath(); fillStroke(ctx, '#4A4560');
+  ctx.fillStyle = '#5E5878'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(10, -12); ctx.lineTo(0, -12); ctx.closePath(); ctx.fill();
+  rr(ctx, -10, -22, 21, 4, 2); fillStroke(ctx, '#6B4F3A');
+  circle(ctx, 3, -20, 1.6); ctx.fillStyle = '#F2C14E'; ctx.fill();
+  // Kopf
+  circle(ctx, 2, -44, 10); fillStroke(ctx, '#E8B98F');
+  // Maske über Mund und Nase (Schal)
+  ctx.beginPath(); ctx.moveTo(-7, -41); ctx.quadraticCurveTo(3, -36, 12, -41); ctx.lineTo(11, -36); ctx.quadraticCurveTo(2, -31, -8, -35); ctx.closePath(); fillStroke(ctx, '#4FB3A9');
+  // flatternder Schalzipfel
+  const fl = Math.sin(t * 5) * 3;
+  ctx.beginPath(); ctx.moveTo(-8, -37); ctx.quadraticCurveTo(-16, -38 + fl, -22, -33 + fl); ctx.quadraticCurveTo(-15, -33, -8, -33); ctx.closePath(); fillStroke(ctx, '#4FB3A9');
+  dot(ctx, 6, -45, 1.8); dot(ctx, 11, -45, 1.6);
+  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(3.5, -49); ctx.lineTo(8, -48); ctx.stroke(); ink(ctx);
+  // Kapuze
+  ctx.beginPath(); ctx.moveTo(-11, -38); ctx.quadraticCurveTo(-14, -56, 0, -57); ctx.quadraticCurveTo(10, -58, 15, -50);
+  ctx.quadraticCurveTo(8, -53, 3, -52); ctx.quadraticCurveTo(-5, -50, -6, -40); ctx.closePath(); fillStroke(ctx, '#4A4560');
+  ctx.beginPath(); ctx.moveTo(-1, -57); ctx.quadraticCurveTo(-8, -62, -14, -56); ctx.quadraticCurveTo(-8, -55, -4, -54); ctx.closePath(); fillStroke(ctx, '#4A4560');
+  // vorderer Dolch
+  ctx.save(); ctx.translate(12, -22); ctx.rotate(0.9 + lunge * 1.2 - cheer * 1.6);
+  circle(ctx, 0, 0, 3.4); fillStroke(ctx, '#E8B98F');
+  rr(ctx, -1.6, -9, 3.2, 7, 1.5); fillStroke(ctx, '#5A4636');
+  ctx.beginPath(); ctx.moveTo(-2.4, -9); ctx.lineTo(0, -22); ctx.lineTo(2.4, -9); ctx.closePath(); fillStroke(ctx, '#D9E2EA');
+  ctx.strokeStyle = '#4FB3A9'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -18); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
 // ---------- Gegner ----------
 const DRAW = { goblin, wolf, pilzling, skelett, grunzbart, goblinKrieger, fledermaus, schleim, schamane, brockenbauch,
   klapperskelett, skelettBogner, irrlicht, grabwichtel, rasselbein,
-  orkRaufbold, wargReiter, orkSchamane, steingolem, grimmzahn };
+  orkRaufbold, wargReiter, orkSchamane, steingolem, grimmzahn,
+  eiskobold, frostwolf, yeti, frostgeist, glitzerkralle };
 
 export function drawEnemy(ctx, key, x, y, o) {
   const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false, skin = false, slowed = false } = o;
@@ -422,20 +470,20 @@ function brockenbauch(ctx, t) {
   ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(3, -66); ctx.lineTo(10, -64); ctx.moveTo(12, -64); ctx.lineTo(17, -66); ctx.stroke();
 }
 
-function wolf(ctx, t) {
+function wolf(ctx, t, c = { tail: '#8A939E', leg: '#7D8691', body: '#9AA3AE', light: '#C9CFD6' }) {
   const run = Math.sin(t * 8) * 2;
   ctx.save();
   ctx.translate(-20, -22); ctx.rotate(-0.6 + Math.sin(t * 6) * 0.2);
-  ellipse(ctx, -6, 0, 10, 5); fillStroke(ctx, '#8A939E'); ctx.restore();
+  ellipse(ctx, -6, 0, 10, 5); fillStroke(ctx, c.tail); ctx.restore();
   for (const [lx, ph] of [[-14, 0], [-6, 1], [6, 0], [13, 1]]) {
-    rr(ctx, lx - 2.5, -12 + (ph ? run : -run) * 0.5, 6, 12, 3); fillStroke(ctx, '#7D8691');
+    rr(ctx, lx - 2.5, -12 + (ph ? run : -run) * 0.5, 6, 12, 3); fillStroke(ctx, c.leg);
   }
-  ellipse(ctx, 0, -19, 21, 11); fillStroke(ctx, '#9AA3AE');
-  ctx.fillStyle = '#C9CFD6'; ellipse(ctx, 2, -14, 12, 4); ctx.fill();
-  tri(ctx, 10, -38, 14, -48, 19, -36); fillStroke(ctx, '#9AA3AE');
-  circle(ctx, 17, -29, 10); fillStroke(ctx, '#9AA3AE');
-  tri(ctx, 18, -37, 24, -46, 26, -34); fillStroke(ctx, '#9AA3AE');
-  ellipse(ctx, 27, -25, 7, 4.5); fillStroke(ctx, '#C9CFD6');
+  ellipse(ctx, 0, -19, 21, 11); fillStroke(ctx, c.body);
+  ctx.fillStyle = c.light; ellipse(ctx, 2, -14, 12, 4); ctx.fill();
+  tri(ctx, 10, -38, 14, -48, 19, -36); fillStroke(ctx, c.body);
+  circle(ctx, 17, -29, 10); fillStroke(ctx, c.body);
+  tri(ctx, 18, -37, 24, -46, 26, -34); fillStroke(ctx, c.body);
+  ellipse(ctx, 27, -25, 7, 4.5); fillStroke(ctx, c.light);
   dot(ctx, 33, -26, 2); dot(ctx, 20, -31, 2);
 }
 
@@ -700,4 +748,127 @@ function grimmzahn(ctx, t) {
   // Narbe
   ctx.strokeStyle = '#5E7A44'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(10, -58); ctx.lineTo(14, -48); ctx.stroke(); ink(ctx);
   circle(ctx, 16, -25, 5); fillStroke(ctx, ORK_LIGHT);
+}
+
+// ---------- Frostgipfel ----------
+const ICE = '#BFE6F5', ICE_D = '#8ECAE6';
+
+function eiskobold(ctx, t) {
+  const b = Math.abs(Math.sin(t * 7)) * -2;
+  ctx.translate(0, b);
+  rr(ctx, -8, -10, 6, 10, 3); fillStroke(ctx, '#6FA3C4');
+  rr(ctx, 2, -10, 6, 10, 3); fillStroke(ctx, '#6FA3C4');
+  // Eisspeer hinten
+  ctx.save(); ctx.translate(12, -20); ctx.rotate(0.15 + Math.sin(t * 3) * 0.08);
+  rr(ctx, -1.5, -26, 3, 34, 1.5); fillStroke(ctx, '#6B4F3A');
+  tri(ctx, -4, -26, 4, -26, 0, -40); fillStroke(ctx, ICE);
+  ctx.restore();
+  ellipse(ctx, 0, -20, 11, 12); fillStroke(ctx, '#9FD3EA');
+  ctx.fillStyle = '#D6EEF8'; ellipse(ctx, 2, -17, 6, 7); ctx.fill();
+  // Kopf mit spitzen Ohren und Frosthaar
+  tri(ctx, -10, -40, -20, -48, -7, -34); fillStroke(ctx, '#9FD3EA');
+  tri(ctx, 13, -40, 22, -48, 9, -34); fillStroke(ctx, '#9FD3EA');
+  circle(ctx, 2, -38, 11); fillStroke(ctx, '#9FD3EA');
+  ctx.fillStyle = '#FFFFFF';
+  for (const [x0, h] of [[-6, 8], [-1, 11], [4, 9], [9, 7]]) { tri(ctx, x0 - 3, -46, x0 + 3, -46, x0, -46 - h); ctx.fill(); ctx.stroke(); }
+  dot(ctx, 5, -39, 2.2); dot(ctx, 11, -39, 2);
+  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(4, -32); ctx.lineTo(7, -33.5); ctx.lineTo(10, -32); ctx.stroke(); ink(ctx);
+  circle(ctx, 11, -20, 3.4); fillStroke(ctx, '#9FD3EA');
+}
+
+function frostwolf(ctx, t) {
+  wolf(ctx, t, { tail: '#D6EEF8', leg: '#B7D3E3', body: '#E6F3FA', light: '#FFFFFF' });
+  // Eiszapfen am Rücken
+  ctx.fillStyle = ICE;
+  for (const [x0, h] of [[-12, 7], [-5, 9], [2, 7]]) { tri(ctx, x0 - 3, -28, x0 + 3, -28, x0, -28 - h); ctx.fill(); ctx.stroke(); }
+  dot(ctx, 20, -31, 2, '#3B7FA8');
+}
+
+function yeti(ctx, t) {
+  const sw = Math.sin(t * 2.2) * 0.08;
+  rr(ctx, -15, -14, 12, 14, 5); fillStroke(ctx, '#E9F2F7');
+  rr(ctx, 4, -14, 12, 14, 5); fillStroke(ctx, '#E9F2F7');
+  // hinterer Arm
+  ctx.save(); ctx.translate(-16, -42); ctx.rotate(0.25 - sw);
+  rr(ctx, -6, 0, 12, 34, 6); fillStroke(ctx, '#DCE9F0'); ctx.restore();
+  // Körper mit Fellzacken
+  ctx.beginPath(); ctx.moveTo(-22, -12);
+  for (let i = 0; i <= 8; i++) { const a = Math.PI + i * Math.PI / 8; ctx.lineTo(Math.cos(a) * 23 + (i % 2 ? 0 : Math.cos(a) * 3), -34 + Math.sin(a) * 26 * (i % 2 ? 1 : 1.08)); }
+  ctx.lineTo(22, -12); ctx.closePath(); fillStroke(ctx, '#F4F9FC');
+  ctx.fillStyle = '#BFD7E6'; ellipse(ctx, 4, -26, 11, 10); ctx.fill();
+  // Gesicht
+  ellipse(ctx, 10, -52, 10, 9); fillStroke(ctx, '#8EB4CC');
+  dot(ctx, 9, -55, 2); dot(ctx, 16, -55, 2);
+  ctx.fillStyle = '#FFFFFF'; tri(ctx, 9, -48, 12, -48, 10.5, -45); ctx.fill(); tri(ctx, 14, -48, 17, -48, 15.5, -45); ctx.fill();
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -48); ctx.lineTo(18, -48); ctx.stroke(); ink(ctx);
+  // vorderer Arm mit Faust
+  ctx.save(); ctx.translate(16, -42); ctx.rotate(-0.25 + sw);
+  rr(ctx, -6, 0, 12, 30, 6); fillStroke(ctx, '#F4F9FC');
+  circle(ctx, 0, 32, 7); fillStroke(ctx, '#8EB4CC'); ctx.restore();
+}
+
+function frostgeist(ctx, t) {
+  const fy = -46 + Math.sin(t * 2.4) * 5;
+  ctx.save(); ctx.translate(0, fy);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+  g.addColorStop(0, 'rgba(191,230,245,.75)'); g.addColorStop(1, 'rgba(191,230,245,0)');
+  ctx.fillStyle = g; circle(ctx, 0, 0, 30); ctx.fill();
+  ctx.globalAlpha *= 0.9;
+  ctx.beginPath(); ctx.moveTo(-13, 2);
+  ctx.quadraticCurveTo(-14, -16, 0, -17); ctx.quadraticCurveTo(14, -16, 13, 2);
+  const w = Math.sin(t * 6) * 3;
+  ctx.quadraticCurveTo(8, 10, 2 + w, 9); ctx.quadraticCurveTo(-4, 20 + w, -12 - w, 24); ctx.quadraticCurveTo(-10, 12, -13, 2);
+  ctx.closePath(); fillStroke(ctx, '#E6F6FC');
+  ctx.globalAlpha /= 0.9;
+  // Eiskrone
+  ctx.fillStyle = ICE;
+  for (const [x0, h] of [[-7, 6], [0, 9], [7, 6]]) { tri(ctx, x0 - 3, -15, x0 + 3, -15, x0, -15 - h); ctx.fill(); ctx.stroke(); }
+  dot(ctx, 2, -6, 2.6, '#3B7FA8'); dot(ctx, 8.5, -6, 2.3, '#3B7FA8');
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(5.5, 0, 2.2, Math.PI + 0.3, -0.3); ctx.stroke();
+  ctx.restore();
+}
+
+// Glitzerkralle, die Frostwyrm: langer Hals, Kristallzacken, Flügel
+function glitzerkralle(ctx, t) {
+  const breath = Math.sin(t * 1.8);
+  const wing = Math.sin(t * 2.2) * 0.12;
+  // Schwanz
+  ctx.beginPath(); ctx.moveTo(-18, -20); ctx.quadraticCurveTo(-42, -16, -48, -32 + breath * 2); ctx.quadraticCurveTo(-40, -22, -16, -12); ctx.closePath(); fillStroke(ctx, '#A8D8EE');
+  tri(ctx, -48, -32 + breath * 2, -56, -40, -44, -38); fillStroke(ctx, ICE);
+  // hinterer Flügel
+  ctx.save(); ctx.translate(-6, -44); ctx.rotate(-0.25 + wing);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-26, -34); ctx.quadraticCurveTo(-20, -22, -30, -18); ctx.quadraticCurveTo(-18, -14, -24, -6); ctx.quadraticCurveTo(-12, -6, -10, 4); ctx.closePath(); fillStroke(ctx, '#7FB6D4');
+  ctx.restore();
+  // Beine
+  rr(ctx, -16, -16, 10, 16, 4); fillStroke(ctx, '#8FC6E0');
+  rr(ctx, 6, -16, 10, 16, 4); fillStroke(ctx, '#8FC6E0');
+  ctx.fillStyle = '#FFFFFF'; for (const fx of [-14, -10, 8, 12]) { tri(ctx, fx, 0, fx + 3, 0, fx + 4, 3); ctx.fill(); }
+  // Körper
+  ellipse(ctx, 0, -28, 24, 17); fillStroke(ctx, '#A8D8EE');
+  ctx.fillStyle = '#E6F6FC'; ellipse(ctx, 6, -22, 14, 9); ctx.fill();
+  ctx.strokeStyle = 'rgba(59,42,47,.35)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-2 + i * 5, -16); ctx.lineTo(0 + i * 5, -29); ctx.stroke(); }
+  ink(ctx);
+  // Hals
+  ctx.beginPath(); ctx.moveTo(8, -40); ctx.quadraticCurveTo(20, -54, 18, -68 + breath); ctx.lineTo(30, -66 + breath); ctx.quadraticCurveTo(30, -48, 20, -30); ctx.closePath(); fillStroke(ctx, '#A8D8EE');
+  // Rückenkristalle
+  ctx.fillStyle = ICE;
+  for (const [x0, y0, h] of [[-14, -42, 9], [-5, -45, 11], [4, -44, 9], [14, -56, 8], [17, -66, 7]]) { tri(ctx, x0 - 3.5, y0, x0 + 3.5, y0, x0 - 1, y0 - h); ctx.fill(); ctx.stroke(); }
+  // Kopf
+  ctx.save(); ctx.translate(26, -72 + breath);
+  ellipse(ctx, 0, 0, 13, 9); fillStroke(ctx, '#A8D8EE');
+  rr(ctx, 6, -2, 16, 9, 4); fillStroke(ctx, '#A8D8EE');
+  ctx.beginPath(); ctx.moveTo(-6, -6); ctx.quadraticCurveTo(-14, -16, -20, -14); ctx.quadraticCurveTo(-12, -10, -8, -2); ctx.closePath(); fillStroke(ctx, '#E6F6FC');
+  dot(ctx, 5, -2, 2.6, '#3B7FA8'); ctx.fillStyle = '#FFFFFF'; circle(ctx, 5.8, -2.8, 0.9); ctx.fill();
+  dot(ctx, 19, 0, 1.2);
+  ctx.fillStyle = '#FFFFFF'; tri(ctx, 12, 7, 15, 7, 13.5, 10); ctx.fill(); tri(ctx, 17, 7, 20, 7, 18.5, 10); ctx.fill();
+  ctx.restore();
+  // vorderer Flügel
+  ctx.save(); ctx.translate(-2, -42); ctx.rotate(-0.1 - wing);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, -40); ctx.quadraticCurveTo(-12, -26, -24, -22); ctx.quadraticCurveTo(-10, -18, -18, -8); ctx.quadraticCurveTo(-6, -8, -6, 4); ctx.closePath(); fillStroke(ctx, '#BFE6F5');
+  ctx.strokeStyle = 'rgba(59,42,47,.4)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-24, -22); ctx.moveTo(0, 0); ctx.lineTo(-18, -8); ctx.stroke(); ink(ctx);
+  ctx.restore();
+  // Glitzer
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; const r = 0.5 + 0.5 * Math.sin(t * 5 + i * 2); star(ctx, -10 + i * 12, -34 + Math.sin(a) * 4, 2.5 * r + 0.5); ctx.fill(); }
 }

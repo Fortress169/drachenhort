@@ -1,6 +1,7 @@
 // Ausrüstung: Erzeugen, Werte, Vergleich, Anlegen, Zerlegen, Verbessern. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
 import { SLOTS, SLOT_IDS, AFFIXES, LEGENDARIES, HEROES } from '../config/content.js';
+import { roster } from '../core/roster.js';
 import { level } from './village.js';
 
 const L = B.loot;
@@ -33,8 +34,8 @@ export function canUse(item, heroId) {
 // Für wen ist ein Teil gedacht? Bei Waffen fest, sonst die Heldin / der Held, dem es am meisten bringt
 export function bestHeroFor(state, item) {
   if (item.slot === 'weapon') return item.for || 'bruno';
-  let best = state.party[0], bd = -Infinity;
-  for (const id of state.party) {
+  let best = roster(state)[0], bd = -Infinity;
+  for (const id of roster(state)) {
     const d = powerDelta(state, item, id);
     if (d > bd) { bd = d; best = id; }
   }
@@ -42,7 +43,7 @@ export function bestHeroFor(state, item) {
 }
 
 function adjective(stem, gender) {
-  return stem + ({ m: 'er', f: 'e', n: 'es' })[gender];
+  return stem + ({ m: 'er', f: 'e', n: 'es', p: 'e' })[gender];
 }
 
 export function itemName(item) {
@@ -54,7 +55,7 @@ export function itemName(item) {
   return `${adjective(AFFIXES[top.stat].stem, g)} ${noun}`;
 }
 
-export function makeItem(state, ilvl, rarity, slot = pick(SLOT_IDS), legendary = null, forHero = pick(state.party)) {
+export function makeItem(state, ilvl, rarity, slot = pick(SLOT_IDS), legendary = null, forHero = pick(roster(state))) {
   const inv = state.inventory;
   const stats = Object.keys(L.affixes);
   const affixes = [];
@@ -86,7 +87,7 @@ export function affixValue(item, a) {
 
 // Summe aller Ausrüstungswerte (für heroStats)
 export function gearTotals(equipped) {
-  const t = { atk: 0, armor: 0, hp: 0, crit: 0, atkPct: 0, hpPct: 0, critDmg: 0, speed: 0, goldPct: 0, xpPct: 0, kochtopf: false, steinherz: false };
+  const t = { atk: 0, armor: 0, hp: 0, crit: 0, atkPct: 0, hpPct: 0, critDmg: 0, speed: 0, goldPct: 0, xpPct: 0, kochtopf: false, steinherz: false, glitzerschuppe: false };
   for (const slot of SLOT_IDS) {
     const it = equipped[slot];
     if (!it) continue;
@@ -154,7 +155,7 @@ function salvageNew(state, item, reason) {
 
 // Bewertung für „was ist am wenigsten wert“: Kampfkraft-Gewinn, bei Gleichstand Seltenheit
 function itemScore(state, item) {
-  const d = Math.max(...state.party.map((id) => powerDelta(state, item, id)));
+  const d = Math.max(...roster(state).map((id) => powerDelta(state, item, id)));
   return d + item.rarity * 0.001 + item.ilvl * 0.0001;
 }
 
@@ -222,13 +223,13 @@ export function powerDelta(state, item, heroId = bestHeroFor(state, item)) {
 
 // Verbesserung für irgendein Gruppenmitglied?
 export function isUpgrade(state, item) {
-  return state.party.some((id) => canUse(item, id) && powerDelta(state, item, id) > 0.004);
+  return roster(state).some((id) => canUse(item, id) && powerDelta(state, item, id) > 0.004);
 }
 
 // Bestes Teil je Held und Platz: [{ it, hero }]
 export function bestUpgrades(state) {
   const best = {};
-  for (const hero of state.party) {
+  for (const hero of roster(state)) {
     for (const it of state.inventory.bag) {
       if (!canUse(it, hero)) continue;
       const d = powerDelta(state, it, hero);
@@ -302,5 +303,5 @@ export function upgradeItem(state, id) {
 
 export function lootHasActions(state) {
   return bestUpgrades(state).length > 0 ||
-    state.party.some((h) => SLOT_IDS.some((s) => state.inventory.equipped[h][s] && itemUpgradeStatus(state, state.inventory.equipped[h][s]).ok));
+    roster(state).some((h) => SLOT_IDS.some((s) => state.inventory.equipped[h][s] && itemUpgradeStatus(state, state.inventory.equipped[h][s]).ok));
 }

@@ -1,6 +1,8 @@
 // Heldenwerte, Erfahrung, Skills, Gruppe. Reine Logik.
 import { BALANCE as B } from '../config/balance.js';
-import { SKILLS, HEROES, TALENTS, SPEC_LEVELS } from '../config/content.js';
+import { SKILLS, HEROES, TALENTS, SPEC_LEVELS, AREAS, elementMult } from '../config/content.js';
+import { roster, sortFormation } from '../core/roster.js';
+export { roster };
 import { bonuses } from './village.js';
 import { gearTotals, setPowerFns } from './items.js';
 
@@ -26,8 +28,9 @@ export function heroStats(state, id = 'bruno', equipped = state.inventory.equipp
     steinherz: g.steinherz,
     knochenmantel: g.knochenmantel,
     kriegshorn: g.kriegshorn,
+    glitzerschuppe: g.glitzerschuppe,
     // Element der normalen Angriffe
-    element: id === 'fizzwick' ? (t.iceBasic ? 'eis' : 'feuer') : id === 'sela' ? 'licht' : 'phys',
+    element: id === 'fizzwick' ? (t.iceBasic ? 'eis' : 'feuer') : id === 'sela' ? 'licht' : id === 'nyx' ? 'schatten' : 'phys',
   };
 }
 
@@ -39,9 +42,10 @@ export function heroPower(stats) {
   const dmgF = 1 + (t.rage || 0) * 0.5 + (t.counter || 0) * (t.counterDmg || 0) + (t.leech || 0) * 2
     + (t.chain || 0) / (t.every || 1) + (t.bigDmg || 0) * 0.3 + (t.exec || 0) * 0.3
     + (t.firePct || 0) * 0.7 + (t.icePct || 0) * 0.5 + (t.chill || 0) * 0.3 + (t.chainPlus || 0) * 0.3 + (t.weakDmg || 0) * 0.4 + (t.cdr || 0) * 0.6
-    + (t.lightPct || 0) * 0.6 + (t.purgePlus || 0) * 0.3 + (t.purgeCdr || 0) * 0.3 + (t.segenPlus || 0) * 2;
+    + (t.lightPct || 0) * 0.6 + (t.purgePlus || 0) * 0.3 + (t.purgeCdr || 0) * 0.3 + (t.segenPlus || 0) * 2
+    + (t.poisonPct || 0) * 0.4 + (t.poisonAll || 0) * 0.15 + (t.opener || 0) * 0.35 + (t.stepPlus || 0) * 0.3;
   // Heilerin: Heilung zählt als zusätzliches Leben
-  const hpF = (1 + (t.healPct || 0) + (t.healAll || 0) + (t.healCdr || 0) + (t.reviveFast || 0)) / (1 - (t.dr || 0) - (t.partyDr || 0));
+  const hpF = (1 + (t.healPct || 0) + (t.healAll || 0) + (t.healCdr || 0) + (t.reviveFast || 0) + (t.smokePlus || 0)) / (1 - (t.dr || 0) - (t.partyDr || 0) - (t.dodge || 0));
   return stats.maxHp * hpF * (stats.atk / stats.interval) * critFactor * dmgF;
 }
 
@@ -49,7 +53,8 @@ export function heroPower(stats) {
 const TALENT_KEYS = ['armorPct', 'counter', 'counterDmg', 'atkPct', 'rage', 'dr', 'guard', 'leech', 'hpPct', 'healPlus', 'speed',
   'chain', 'every', 'crit', 'critDmg', 'rainPlus', 'stun', 'bigDmg', 'buffPlus', 'exec', 'below',
   'firePct', 'splashFull', 'icePct', 'iceBasic', 'chill', 'chainPlus', 'jumpsPlus', 'partyDr', 'weakDmg', 'cdr',
-  'healPct', 'healAll', 'lightPct', 'purgeCdr', 'reviveFast', 'reviveHp', 'segenPlus', 'segenSpeed', 'healCdr', 'purgePlus', 'purgeStun'];
+  'healPct', 'healAll', 'lightPct', 'purgeCdr', 'reviveFast', 'reviveHp', 'segenPlus', 'segenSpeed', 'healCdr', 'purgePlus', 'purgeStun',
+  'poisonPct', 'poisonAll', 'opener', 'dodge', 'stepPlus', 'stepReset', 'smokePlus', 'smokeTime'];
 
 export function talentValues(tid, rank) {
   const def = B.talents[tid], out = {};
@@ -92,7 +97,7 @@ export function chooseSpec(state, heroId, tier, tid) {
 
 export function canLearnTalent(state, heroId, tier) {
   const hero = state.heroes[heroId];
-  return state.party.includes(heroId) && !!hero.spec[tier] && hero.skillPoints > 0 && (hero.talent[tier] || 0) < B.talents.maxRank;
+  return roster(state).includes(heroId) && !!hero.spec[tier] && hero.skillPoints > 0 && (hero.talent[tier] || 0) < B.talents.maxRank;
 }
 
 export function learnTalent(state, heroId, tier) {
@@ -128,7 +133,7 @@ export function partyPower(state) {
 export function xpToNext(level) { return B.xpToNext(level); }
 
 export function topLevel(state) {
-  return Math.max(...state.party.map((id) => state.heroes[id].level));
+  return Math.max(...roster(state).map((id) => state.heroes[id].level));
 }
 
 // Erfahrung für einen Helden. Wer hinter der Gruppe liegt, lernt schneller.
@@ -146,9 +151,10 @@ export function gainXp(state, id, amount) {
   return levels;
 }
 
-// Neues Gruppenmitglied (aus der Taverne)
+// Neues Gruppenmitglied (aus der Taverne oder nach einem Boss).
+// Ist die Gruppe voll, kommt die oder der Neue trotzdem rein und jemand anderes geht in die Reserve (Vorschlag).
 export function recruit(state, id) {
-  if (state.party.includes(id)) return false;
+  if (roster(state).includes(id)) return false;
   const h = state.heroes[id];
   const lvl = Math.max(1, topLevel(state) - B.hero.joinLevelsBelow);
   if (h.level < lvl) {
@@ -156,8 +162,38 @@ export function recruit(state, id) {
     h.level = lvl;
     h.xp = 0;
   }
-  state.party.push(id);
+  if (state.party.length < B.hero.partySize) state.party = sortFormation([...state.party, id]);
+  else {
+    const pick = suggestParty(state, [...roster(state), id], id);
+    setParty(state, pick, [...roster(state), id]);
+  }
   return true;
+}
+
+// Gruppe festlegen (1–4 aus der Truppe), Rest in die Reserve
+export function setParty(state, ids, all = roster(state)) {
+  const party = sortFormation(ids.filter((x) => all.includes(x))).slice(0, B.hero.partySize);
+  if (!party.length) return false;
+  state.party = party;
+  state.bench = sortFormation(all.filter((x) => !party.includes(x)));
+  return true;
+}
+
+// Wie gut passt ein Held ins aktuelle Gebiet? Mittel seines Elements gegen die Gegner dort (1 = neutral)
+export function areaFit(state, id, area = state.progress.area) {
+  const a = AREAS[area];
+  const keys = [...new Set([...a.pools.at(-1).enemies, a.boss])];
+  const el = heroStats(state, id).element;
+  return keys.reduce((x, k) => x + elementMult(el, k), 0) / keys.length;
+}
+
+// Vorschlag: Bruno hält vorne, Sela heilt, die übrigen Plätze nach Kampfkraft × Element-Eignung.
+// must: wer auf jeden Fall dabei ist (z. B. gerade neu)
+export function suggestParty(state, all = roster(state), must = null) {
+  const fixed = ['bruno', 'sela', must].filter((x, i, arr) => x && all.includes(x) && arr.indexOf(x) === i);
+  const score = (id) => Math.sqrt(heroPower(heroStats(state, id))) * areaFit(state, id);
+  const rest = all.filter((x) => !fixed.includes(x)).sort((a, b) => score(b) - score(a));
+  return sortFormation([...fixed, ...rest].slice(0, B.hero.partySize));
 }
 
 export function skillValues(id, rank) {
@@ -176,6 +212,9 @@ export function skillValues(id, rank) {
     case 'heillicht':    return { cooldown: s.cooldown, heal: s.heal + s.healPerRank * r, healBelow: s.healBelow };
     case 'segen':        return { cooldown: s.cooldown, atk: s.atk + s.atkPerRank * r, duration: s.duration };
     case 'laeuterung':   return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r };
+    case 'giftklinge':   return { cooldown: s.cooldown, dps: s.dps + s.dpsPerRank * r, duration: s.duration };
+    case 'schattenschritt': return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r };
+    case 'rauchbombe':   return { cooldown: s.cooldown, blind: s.blind + s.blindPerRank * r, duration: s.duration };
   }
   return {};
 }
@@ -188,7 +227,7 @@ export function canLearnSkill(state, id) {
   const def = SKILLS[id];
   const h = state.heroes[def.hero];
   const rank = h.skills[id] || 0;
-  return state.party.includes(def.hero) && h.skillPoints > 0 && h.level >= def.unlock && rank < def.maxRank;
+  return roster(state).includes(def.hero) && h.skillPoints > 0 && h.level >= def.unlock && rank < def.maxRank;
 }
 
 export function learnSkill(state, id) {
@@ -203,6 +242,6 @@ export function heroName(id) { return HEROES[id].name; }
 
 // Gibt es etwas zu entscheiden? (für Badges)
 export function heroHasActions(state, heroId = null) {
-  const ids = heroId ? [heroId] : state.party;
+  const ids = heroId ? [heroId] : roster(state);
   return ids.some((id) => canSpendPoint(state, id) || pendingSpecs(state, id) > 0);
 }

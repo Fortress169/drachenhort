@@ -13,7 +13,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
   const ents = new Map();   // id → Darstellungszustand
-  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [], orbs = [], pillars = [];
+  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [], orbs = [], pillars = [], breaths = [];
   let lastKill = { id: 0, x: 0 };
   let banner = null;
   const fx = {}; // Darstellungszustand je Held
@@ -83,6 +83,12 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     const y1 = groundY() - (ENEMIES[enemy.key].flying ? 48 : 30) * enemyScale(enemy);
     orbs.push({ x0: heroX(fromId) + 16, y0: groundY() - 56, x1: s.x - 6, y1, life: 0.26 + delay, max: 0.26, delay, color, size });
   }
+  // Nyx' Wurfdolch: dunkler Strich mit türkisem Schimmer zum hintersten Gegner
+  function knife(enemy, delay = 0) {
+    const s = ent(enemy);
+    const y1 = groundY() - (ENEMIES[enemy.key].flying ? 48 : 30) * enemyScale(enemy);
+    arrows.push({ x0: heroX('nyx') + 14, y0: groundY() - 26, x1: s.x - 8, y1, life: 0.14 + delay, max: 0.14, delay, color: '#4FB3A9' });
+  }
   bus.on('enemyHit', ({ enemy, amount, crit, source, heroId, blocked, element = 'phys', eff = 1 }) => {
     const s = ent(enemy);
     s.shake = 1;
@@ -91,6 +97,12 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       if (heroId === 'wren') shoot('wren', enemy);
       if (heroId === 'fizzwick') cast('fizzwick', enemy, ELEMENTS[element].color);
       if (heroId === 'sela') cast('sela', enemy, '#FFE98A', 5);
+      if (heroId === 'nyx') knife(enemy);
+    }
+    if (source === 'poison') {
+      addText(s.x + 10, groundY() - 44 * enemyScale(enemy), fmt(amount), '#A7E07A', 13, { vy: -40, g: 0, vx: 8, life: 0.7 });
+      burst(s.x, groundY() - 30 * enemyScale(enemy), 3, ['#A7E07A', '#6FBF4A'], 40, 0.5, 2.5);
+      return;
     }
     const y = groundY() - 50 * enemyScale(enemy) - (ENEMIES[enemy.key].flying ? 20 : 0);
     // Schwäche getroffen: Zahl in Elementfarbe und größer, Widerstand: grau und kleiner
@@ -187,6 +199,23 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
         burst(s.x, groundY() - 20, 10, ['#FFF3B0', '#FFFFFF', '#F2C14E'], 110, 0.6, 3);
       }
     }
+    if (id === 'giftklinge' && target) {
+      hfx(heroId).lunge = 1;
+      knife(target);
+      const list = getState().heroes.nyx && getCombat().enemies.filter((e) => e.poison);
+      for (const e of list.length ? list : [target]) { const s = ent(e); burst(s.x, groundY() - 34, 10, ['#A7E07A', '#6FBF4A', '#D8F5C8'], 70, 0.6, 3); }
+    }
+    if (id === 'schattenschritt' && target) {
+      hfx(heroId).lunge = 1.4;
+      const s = ent(target);
+      burst(heroX(heroId), groundY() - 30, 12, ['#4A4560', '#9B7FD1', '#3B2A2F'], 90, 0.5, 4);
+      burst(s.x + 16, groundY() - 34, 16, ['#4A4560', '#9B7FD1', '#4FB3A9'], 110, 0.55, 4);
+      bolts.push({ x0: heroX(heroId), y0: groundY() - 34, x1: s.x + 14, y1: groundY() - 40, life: 0.25, max: 0.25, seed: Math.random() * 100, color: '#9B7FD1' });
+    }
+    if (id === 'rauchbombe') {
+      hfx(heroId).lunge = 1;
+      for (const e of getCombat().enemies) { const s = ent(e); burst(s.x, groundY() - 30, 16, ['#CFC8DA', '#A9A3B8', '#EDE8F2'], 60, 1.1, 7); }
+    }
     if (id === 'adlerauge') {
       for (const h of getCombat().heroes) rings.push({ x: heroX(h.id), y: groundY() - 40, r: 8, max: 46, life: 0.6, maxLife: 0.6, color: '#F2C14E' });
     }
@@ -209,7 +238,8 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       burst(a.x, groundY() - 34, 8, ['#8ECAE6', '#FFF6D8'], 110, 0.35, 2.5);
     }
   });
-  bus.on('levelUp', ({ heroId, level }) => {
+  bus.on('levelUp', ({ heroId, level, bench }) => {
+    if (bench) return; // Reserve steht nicht auf dem Weg
     const x = heroX(heroId);
     hfx(heroId).cheer = 1;
     rings.push({ x, y: groundY() - 35, r: 10, max: 90, life: 0.7, maxLife: 0.7, color: '#F2C14E' });
@@ -259,8 +289,21 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     addText(s.x, ty + 20, 'Greift schneller an', '#FBF3E0', 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
     rings.push({ x: s.x, y: groundY() - 50, r: 10, max: 90, life: 0.6, maxLife: 0.6, color: '#E07A5F' });
   });
-  bus.on('dodge', ({ heroId }) => {
-    addText(heroX(heroId), groundY() - 80, 'Durchgerasselt!', '#D8CCF0', 13, { vy: -35, g: 0, vx: 0, life: 1 });
+  bus.on('dodge', ({ heroId, shadow }) => {
+    addText(heroX(heroId), groundY() - 80, shadow ? 'Ausgewichen!' : 'Durchgerasselt!', shadow ? '#9FD8D0' : '#D8CCF0', 13, { vy: -35, g: 0, vx: 0, life: 1 });
+  });
+  bus.on('frostbite', ({ enemy }) => {
+    const s = ents.get(enemy.id); if (!s) return;
+    addText(s.x, groundY() - 84, 'Eingefroren!', '#BFE6F5', 13, { vy: -30, g: 0, vx: 0, life: 1 });
+  });
+  // Frostatem: blauer Kegel vom Drachenmaul über die ganze Gruppe
+  bus.on('breath', ({ enemy }) => {
+    const s = ent(enemy), sc = enemyScale(enemy);
+    const ty = Math.max(getTopInset() + 48, groundY() - 150);
+    addText(s.x, ty, ENEMIES[enemy.key].breath.label, '#BFE6F5', 18, { vy: -8, g: 0, vx: 0, life: 1.5 });
+    addText(s.x, ty + 20, 'Trifft alle, macht langsamer', '#FBF3E0', 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
+    breaths.push({ x0: s.x - 30 * sc, y0: groundY() - 72 * sc, x1: W * 0.03, life: 0.9, max: 0.9 });
+    for (const h of getCombat().heroes) burst(heroX(h.id), groundY() - 36, 10, ['#FFFFFF', '#BFE6F5', '#8ECAE6'], 90, 0.8, 3);
   });
   bus.on('recruit', ({ id }) => {
     setTimeout(() => showBanner(`${HEROES[id].name} kämpft mit!`, '#B8A1D9', 2.2, 'Neu in der Gruppe'), 2600);
@@ -530,7 +573,72 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
+  function drawFrost(pal) {
+    const gy = groundY();
+    const g = ctx.createLinearGradient(0, 0, 0, gy);
+    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // blasse Wintersonne
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(W * 0.24, sunY() - 10, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(W * 0.24, sunY() - 10, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.45)';
+    // ferne Zacken-Gipfel mit Schneekappen
+    const tileF = 120, oF = scroll * 0.1, fF = Math.floor(oF / tileF) - 1;
+    for (let i = fF; i < fF + W / tileF + 3; i++) {
+      const x = i * tileF - oF + hash(i + 90) * 40, hh = H * (0.28 + hash(i + 91) * 0.16), w = 70 + hash(i + 92) * 40;
+      ctx.fillStyle = pal.far; ctx.beginPath(); ctx.moveTo(x - w, gy); ctx.lineTo(x, gy - hh); ctx.lineTo(x + w, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.moveTo(x - w * 0.3, gy - hh * 0.7); ctx.lineTo(x, gy - hh); ctx.lineTo(x + w * 0.3, gy - hh * 0.7);
+      ctx.lineTo(x + w * 0.12, gy - hh * 0.76); ctx.lineTo(x, gy - hh * 0.68); ctx.lineTo(x - w * 0.14, gy - hh * 0.76); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // Schneehügel
+    const o1 = scroll * 0.2;
+    ctx.fillStyle = pal.mid; ctx.beginPath(); ctx.moveTo(0, gy);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, gy - H * 0.12 + Math.sin((x + o1) / 60) * 9 + Math.sin((x + o1) / 23) * 3);
+    ctx.lineTo(W, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Tannen mit Schnee und Eiskristalle (mittlere Ebene)
+    const tile = 90, o2 = scroll * 0.4, first = Math.floor(o2 / tile) - 1;
+    for (let i = first; i < first + W / tile + 3; i++) {
+      const x = i * tile - o2 + hash(i + 70) * 40, base = gy - 6, kind = hash(i + 71);
+      if (kind < 0.65) {
+        const hh = 46 + hash(i + 72) * 26;
+        ctx.fillStyle = pal.trunk; ctx.fillRect(x - 3, base - 8, 6, 8); ctx.strokeRect(x - 3, base - 8, 6, 8);
+        for (let k = 0; k < 3; k++) {
+          const y0 = base - 6 - k * hh * 0.28, ww = 20 - k * 5;
+          ctx.fillStyle = pal.pine; ctx.beginPath(); ctx.moveTo(x - ww, y0); ctx.lineTo(x, y0 - hh * 0.42); ctx.lineTo(x + ww, y0); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.moveTo(x - ww * 0.45, y0 - hh * 0.23); ctx.lineTo(x, y0 - hh * 0.42); ctx.lineTo(x + ww * 0.45, y0 - hh * 0.23); ctx.closePath(); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = pal.ice;
+        for (const [dx, hh, rot] of [[-6, 26, -0.25], [4, 34, 0.1], [12, 20, 0.35]]) {
+          ctx.save(); ctx.translate(x + dx, base); ctx.rotate(rot);
+          ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(0, -hh); ctx.lineTo(5, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+      }
+    }
+    // Boden: Schnee mit Glitzer
+    ctx.fillStyle = pal.ground; ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = pal.groundTop; ctx.beginPath(); ctx.moveTo(0, gy - 3);
+    for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, gy + 6 + Math.sin((x + scroll) / 11) * 2.5);
+    ctx.lineTo(W, gy - 3); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, gy - 3); ctx.lineTo(W, gy - 3); ctx.stroke();
+    const tile4 = 30, f4 = Math.floor(scroll / tile4) - 1;
+    for (let i = f4; i < f4 + W / tile4 + 2; i++) {
+      const x = i * tile4 - scroll + hash(i) * 20, y = gy + 14 + hash(i + 2) * (H - gy - 18);
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
+      ctx.fillStyle = hash(i + 5) < 0.6 ? `rgba(255,255,255,${tw})` : 'rgba(78,106,130,.18)';
+      ctx.beginPath(); ctx.arc(x, y, hash(i + 5) < 0.6 ? 1.8 : 3, 0, Math.PI * 2); ctx.fill();
+    }
+    // Schneefall
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 26; i++) {
+      const sx = ((hash(i + 200) * W + Math.sin(t * 0.8 + i) * 14 - scroll * 0.3) % W + W) % W;
+      const sy = getTopInset() + ((hash(i + 300) * gy + t * (18 + hash(i) * 16)) % (gy - getTopInset()));
+      ctx.beginPath(); ctx.arc(sx, sy, 1.4 + hash(i + 7) * 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   function drawBackground(pal, area) {
+    if (area.frost) return drawFrost(pal);
     if (area.cave) return drawCave(pal);
     if (area.steppe) return drawSteppe(pal);
     if (area.graveyard) return drawGraveyard(pal);
@@ -692,6 +800,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       bolts = bolts.filter((b) => (b.life -= dt) > 0);
       orbs = orbs.filter((o) => (o.life -= dt) > 0);
       pillars = pillars.filter((p) => (p.life -= dt) > 0);
+      breaths = breaths.filter((b) => (b.life -= dt) > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       return;
     }
@@ -726,6 +835,21 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       const skinDef = ENEMIES[e.key].stoneskin;
       drawEnemy(ctx, e.key, s.x, gy, { t: t + e.id, shake: s.shake, scale: sc, elite: e.rank === 'elite', stunned: e.stun > 0,
         skin: e.skin > 0 ? (skinDef.physOnly ? '#D8CCF0' : true) : false, slowed: e.slow > 0 });
+      if (e.poison) {
+        // Gift: grüne Bläschen steigen auf
+        for (let k = 0; k < 3; k++) {
+          const ph = (t * 0.9 + k / 3 + e.id * 0.37) % 1;
+          ctx.fillStyle = `rgba(167,224,122,${0.9 * (1 - ph)})`; ctx.strokeStyle = 'rgba(59,42,47,.5)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(s.x - 10 + k * 10, gy - 20 * sc - ph * 40 * sc, 2.5 + k * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      if (e.blind > 0) {
+        // Rauch: graue Wölkchen um den Kopf
+        ctx.save(); ctx.globalAlpha = Math.min(0.7, e.blind * 0.5);
+        ctx.fillStyle = '#CFC8DA';
+        for (let k = 0; k < 4; k++) { const a = t * 0.8 + k * 1.6; ctx.beginPath(); ctx.arc(s.x + Math.cos(a) * 14 * sc, gy - 48 * sc + Math.sin(a) * 5, 9 * sc, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
       if (e.rage > 0) {
         // Kriegsschrei: roter Dampf über dem Kopf
         ctx.fillStyle = `rgba(224,122,95,${0.35 + Math.sin(t * 12) * 0.15})`;
@@ -774,6 +898,18 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       ctx.fillStyle = `rgba(255,255,255,${0.6 * k})`; ctx.beginPath(); ctx.ellipse(p.x, gy - 2, p.w * 0.7, 5, 0, 0, Math.PI * 2); ctx.fill();
     }
 
+    // Frostatem
+    breaths = breaths.filter((b) => (b.life -= dt) > 0);
+    for (const b of breaths) {
+      const k = b.life / b.max, grow = Math.min(1, (1 - k) * 4);
+      const x1 = b.x0 + (b.x1 - b.x0) * grow;
+      const bg = ctx.createLinearGradient(b.x0, 0, x1, 0);
+      bg.addColorStop(0, `rgba(255,255,255,${0.85 * k})`); bg.addColorStop(1, `rgba(142,202,230,${0.35 * k})`);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(b.x0, b.y0 - 6); ctx.quadraticCurveTo((b.x0 + x1) / 2, b.y0 - 30, x1, gy - 95); ctx.lineTo(x1, gy + 2); ctx.quadraticCurveTo((b.x0 + x1) / 2, gy - 10, b.x0, b.y0 + 8); ctx.closePath(); ctx.fill();
+      if (Math.random() < 0.7) parts.push({ x: b.x0 + (x1 - b.x0) * Math.random(), y: gy - 10 - Math.random() * 70, vx: -60, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5, color: '#FFFFFF', r: 2.5, g: 0 });
+    }
+
     // Pfeile
     arrows = arrows.filter((a) => (a.life -= dt) > 0);
     for (const a of arrows) {
@@ -781,7 +917,16 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       const k = 1 - a.life / a.max;
       const x = a.x0 + (a.x1 - a.x0) * k, y = a.y0 + (a.y1 - a.y0) * k - Math.sin(k * Math.PI) * 14;
       const ang = Math.atan2(a.y1 - a.y0 - Math.cos(k * Math.PI) * 14 * Math.PI, a.x1 - a.x0);
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.save(); ctx.translate(x, y);
+      if (a.color) {
+        // Wurfdolch: dreht sich, mit türkisem Schweif
+        ctx.strokeStyle = a.color; ctx.globalAlpha = 0.5; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18 * Math.cos(ang), -18 * Math.sin(ang)); ctx.lineTo(0, 0); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.rotate(t * 30); ctx.fillStyle = '#D9E2EA'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(0, -8); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#5A4636'; ctx.fillRect(-1.5, 0, 3, 4);
+        ctx.restore(); continue;
+      }
+      ctx.rotate(ang);
       ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(4, 0); ctx.stroke();
       ctx.fillStyle = '#D5DCE3'; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(2, -3.5); ctx.lineTo(2, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#E07A5F'; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-18, -3); ctx.lineTo(-11, 0); ctx.lineTo(-18, 3); ctx.closePath(); ctx.fill();
@@ -891,5 +1036,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; orbs = []; pillars = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; orbs = []; pillars = []; breaths = []; banner = null; } };
 }

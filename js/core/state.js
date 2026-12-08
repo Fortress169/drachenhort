@@ -12,8 +12,10 @@ export function createNewState(now = Date.now()) {
       wren:  { level: 1, xp: 0, skillPoints: 0, skills: { doppelschuss: 1, pfeilregen: 0, adlerauge: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
       fizzwick: { level: 1, xp: 0, skillPoints: 0, skills: { feuerball: 1, frostnova: 0, kettenblitz: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
       sela: { level: 1, xp: 0, skillPoints: 0, skills: { heillicht: 1, segen: 0, laeuterung: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
+      nyx: { level: 1, xp: 0, skillPoints: 0, skills: { giftklinge: 1, schattenschritt: 0, rauchbombe: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
     },
-    party: ['bruno'],     // wer mitkämpft (Reihenfolge = vorne nach hinten)
+    party: ['bruno'],     // wer mitkämpft (Reihenfolge = vorne nach hinten, höchstens 4)
+    bench: [],            // Reserve: gehört zur Truppe, kämpft gerade nicht
     resources: { holz: 0, staub: 0 },
     inventory: {
       equipped: {           // je Held
@@ -21,6 +23,7 @@ export function createNewState(now = Date.now()) {
         wren:  { weapon: null, armor: null, helm: null, amulet: null },
         fizzwick: { weapon: null, armor: null, helm: null, amulet: null },
         sela: { weapon: null, armor: null, helm: null, amulet: null },
+        nyx: { weapon: null, armor: null, helm: null, amulet: null },
       },
       bag: [],
       nextId: 1,

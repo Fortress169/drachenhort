@@ -32,6 +32,12 @@ const ICONS = {
   kreuzzug:          ['#F2C14E', '<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" fill="#FBF6EA"/><path d="M12 7v10M8 11h8" fill="none" stroke="#F2C14E" stroke-width="2.6"/>'],
   gnade:             ['#9BE08A', '<path d="M4 14c2-1 4-1 6 0l5 2c1 .5 1 2-.5 2H10M4 20l3-1h7l6-4c1-.7 0-2.2-1-1.7L14 16"/><circle cx="15" cy="6" r="3" fill="#FFE98A"/>'],
   sonnenzorn:        ['#F39237', '<circle cx="12" cy="12" r="5" fill="#F2C14E"/><path d="M12 1.5 13.5 6h-3zM12 22.5 10.5 18h3zM1.5 12 6 10.5v3zM22.5 12 18 13.5v-3zM4.6 4.6 8.8 7l-1.8 1.8zM19.4 19.4 15.2 17l1.8-1.8zM4.6 19.4 7 15.2l1.8 1.8zM19.4 4.6 17 8.8 15.2 7z"/>'],
+  giftmischerin:     ['#9BE08A', '<path d="M9 2.5h6M10 2.5v5L5 17a3 3 0 0 0 2.7 4.5h8.6A3 3 0 0 0 19 17l-5-9.5v-5"/><circle cx="10" cy="15" r="1.6" fill="#FBF3E0"/><circle cx="14" cy="17.5" r="1.1" fill="#FBF3E0"/>'],
+  meuchlerin:        ['#9B7FD1', '<path d="M19.5 2.5 9 13l2 2L21.5 4.5zM9 13l-3 1 4 4 1-3M6.5 16.5 3 20l1 1 3.5-3.5"/>'],
+  schattentanz:      ['#B8A1D9', '<path d="M14 3a9 9 0 1 0 7 13A7 7 0 0 1 14 3z"/><path d="M3 21c3-2 6-2 9 0" fill="none"/>'],
+  hinterhalt:        ['#9B7FD1', '<path d="M3 12h9M8 7l5 5-5 5" fill="none" stroke-width="2.4"/><path d="M15 4h6v16h-6" fill="none"/>'],
+  nebelmeisterin:    ['#CFC8DA', '<circle cx="8" cy="14" r="5"/><circle cx="15" cy="11" r="6"/><circle cx="17" cy="17" r="4"/>'],
+  klingensturm:      ['#F2C14E', '<path d="M4 20 15 9M15 9l5-5-1 4zM9 20 20 9M20 9l1.5-4.5" fill="none" stroke-width="2.2"/>'],
   todesschuss:       ['#B8A1D9', '<circle cx="15" cy="9" r="6.5"/><circle cx="15" cy="9" r="2.6" fill="#FBF3E0"/><path d="M2.5 21.5 14 10M2.5 21.5v-4M2.5 21.5h4" fill="none"/>'],
 };
 

@@ -2,7 +2,8 @@
 // Simuliert einen Spieler, der alle N Minuten reinschaut und sinnvoll entscheidet.
 import { createNewState } from '../js/core/state.js';
 import { createCombat, update, refreshHero } from '../js/game/combat.js';
-import { learnSkill, canLearnSkill, chooseSpec, learnTalent, specOptions, specUnlocked } from '../js/game/hero.js';
+import { learnSkill, canLearnSkill, chooseSpec, learnTalent, specOptions, specUnlocked, suggestParty, setParty } from '../js/game/hero.js';
+import { roster } from '../js/core/roster.js';
 import { collect, upgrade, upgradeStatus, BUILDING_IDS } from '../js/game/village.js';
 import { equipBest, salvageJunk, upgradeItem } from '../js/game/items.js';
 import { SLOT_IDS, SKILLS, AREAS } from '../js/config/content.js';
@@ -15,13 +16,14 @@ const where = () => `${AREAS[state.progress.area].name.slice(0, 6)} ${state.prog
 const emit = (type, d) => {
   if (type === 'newStage') log.push([c.time, `Stufe ${d.stage} (${AREAS[d.area].name}) erreicht`]);
   if (type === 'bossDefeated') log.push([c.time, `BOSS ${AREAS[d.area].boss} besiegt`]);
+  if (type === 'recruit') log.push([c.time, `Neu: ${d.id} → Gruppe ${state.party.join('/')}`]);
   if (type === 'defeat') { const k = `${d.area}-${d.stage}`; defeats[k] = (defeats[k] || 0) + 1; }
 };
 const defeats = {};
 const c = createCombat(state, emit);
 const step = 0.1;
 let nextSession = 0;
-const order = ['eiserner', 'schildstoss', 'wirbelhieb', 'adlerauge', 'doppelschuss', 'pfeilregen', 'feuerball', 'kettenblitz', 'frostnova', 'heillicht', 'segen', 'laeuterung'];
+const order = ['eiserner', 'schildstoss', 'wirbelhieb', 'adlerauge', 'doppelschuss', 'pfeilregen', 'feuerball', 'kettenblitz', 'frostnova', 'heillicht', 'segen', 'laeuterung', 'schattenschritt', 'giftklinge', 'rauchbombe'];
 const fmt = (t) => `${String(Math.floor(t / 3600)).padStart(2)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 while (c.time < hours * 3600) {
   if (c.time >= nextSession) {
@@ -29,7 +31,7 @@ while (c.time < hours * 3600) {
     for (let k = 0; k < 50; k++) for (const id of order) learnSkill(state, id);
     // Spezialisierung: SPEC=0 (linke Richtung) oder 1 (rechte Richtung), Standard 1
     const side = Number(process.env.SPEC ?? 1);
-    for (const hid of state.party) for (let tier = 0; tier < 3; tier++) {
+    for (const hid of roster(state)) for (let tier = 0; tier < 3; tier++) {
       if (specUnlocked(state, hid, tier) && !state.heroes[hid].spec[tier]) chooseSpec(state, hid, tier, specOptions(hid, tier)[side]);
       for (let k = 0; k < 5; k++) learnTalent(state, hid, tier);
     }
@@ -46,9 +48,11 @@ while (c.time < hours * 3600) {
     }
     equipBest(state);
     salvageJunk(state);
-    for (let k = 0; k < 20; k++) for (const h of state.party) for (const sl of SLOT_IDS) {
+    for (let k = 0; k < 20; k++) for (const h of roster(state)) for (const sl of SLOT_IDS) {
       const it = state.inventory.equipped[h][sl]; if (it) upgradeItem(state, it.id);
     }
+    if (process.env.PARTY && roster(state).length > 4) setParty(state, process.env.PARTY.split(','));
+    else if (process.env.SUGGEST !== '0' && roster(state).length > 4) setParty(state, suggestParty(state));
     refreshHero(c, state);
   }
   update(c, state, step);

@@ -3,7 +3,7 @@ import { drawHero } from './sprites.js';
 import { h, setText } from './dom.js';
 
 // Heldenfarben (wie die Kleidung) für Schadensanzeige und Markierungen
-export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9', sela: '#E2B33C' };
+export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9', sela: '#E2B33C', nyx: '#4FB3A9' };
 
 // Kleines Porträt (Kopf und Schultern) aus der Kampffigur
 const portraitCache = {};
@@ -63,6 +63,7 @@ export function segmented(options, onPick, { className = '' } = {}) {
       el.style.setProperty('--n', visible.length);
       el.classList.toggle('n3', visible.length >= 3);
       el.classList.toggle('n4', visible.length >= 4);
+      el.classList.toggle('n5', visible.length >= 5);
       el.style.setProperty('--i', Math.max(0, i));
     }
   }

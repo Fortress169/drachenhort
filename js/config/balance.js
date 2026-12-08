@@ -34,14 +34,18 @@ export const BALANCE = {
              interval: 1.3, crit: 0.06, critMult: 1.6 },
     sela:  { hp: 52, hpGrowth: 1.11, atk: 4.6, atkGrowth: 1.10, armor: 3, armorPerLevel: 0.9,
              interval: 1.25, crit: 0.05, critMult: 1.5 },
+    nyx:   { hp: 46, hpGrowth: 1.11, atk: 4.4, atkGrowth: 1.10, armor: 2.5, armorPerLevel: 0.8,
+             interval: 0.72, crit: 0.14, critMult: 1.8 },
   },
   // Wer nach welchem Boss (Gebiet) dazukommt
-  bossRecruit: { 1: 'fizzwick', 2: 'sela' },
+  bossRecruit: { 1: 'fizzwick', 2: 'sela', 3: 'nyx' },
   hero: {
     skillPointsPerLevel: 1,
     // Wer neu in die Gruppe kommt, startet so viele Stufen unter der stärksten Heldin / dem stärksten Helden
     joinLevelsBelow: 2,
     catchUpXp: 1.5,       // Erfahrungs-Bonus für Helden unter der höchsten Gruppenstufe
+    partySize: 4,         // so viele kämpfen gleichzeitig, der Rest wartet in der Reserve
+    benchXp: 0.6,         // Anteil der Erfahrung, den die Reserve mitbekommt
   },
 
   xpToNext: (level) => Math.round(40 * Math.pow(level, 2.5)),
@@ -63,9 +67,10 @@ export const BALANCE = {
     dorfplatz: {
       capPerLevel: 3,            // andere Gebäude bis Stufe Dorfplatz × 3
       goldBonus: 0.05,           // +5 % Gold je Stufe über 1
-      // 23–32 = Stufe 1–10 im Nebelfriedhof, 33 = Rasselbein besiegt, 34–43 Ork-Steppe, 44 = Grimmzahn besiegt
-      maxLevel: 11,
-      needsStage: [0, 0, 3, 5, 8, 11, 15, 19, 25, 29, 34, 39],
+      // 23–32 = Stufe 1–10 im Nebelfriedhof, 33 = Rasselbein besiegt, 34–43 Ork-Steppe, 44 = Grimmzahn besiegt,
+      // 45–54 Frostgipfel, 55 = Glitzerkralle besiegt
+      maxLevel: 13,
+      needsStage: [0, 0, 3, 5, 8, 11, 15, 19, 25, 29, 34, 39, 45, 50],
       cost: { gold: [150, 3.0], holz: [40, 2.4] },
     },
     holzfaeller: {
@@ -129,6 +134,7 @@ export const BALANCE = {
     kochtopfChance: 0.1,
     knochenmantelDodge: 1 / 6,    // Legendär „Rasselbeins Knochenmantel“: Angriff geht hindurch
     kriegshornEvery: 5, kriegshornStun: 1, // Legendär „Grimmzahns Kriegshorn“: jeder 5. Angriff betäubt
+    glitzerChance: 0.35, glitzerSlow: 0.4, glitzerTime: 3, // Legendär „Glitzerkralles Schuppenpanzer“: Angreifer frieren
   },
 
   skills: {
@@ -145,6 +151,10 @@ export const BALANCE = {
     heillicht:   { cooldown: 5,  heal: 0.45, healPerRank: 0.1, healBelow: 0.75 },
     segen:       { cooldown: 16, atk: 0.12, atkPerRank: 0.03, duration: 7 },
     laeuterung:  { cooldown: 11, dmg: 1.0, dmgPerRank: 0.25 },
+    // Gift: Anteil von Nyx' Angriff pro Sekunde
+    giftklinge:  { cooldown: 6,  dps: 0.45, dpsPerRank: 0.1, duration: 5 },
+    schattenschritt: { cooldown: 10, dmg: 1.5, dmgPerRank: 0.3 },
+    rauchbombe:  { cooldown: 18, blind: 0.25, blindPerRank: 0.04, duration: 5 },
   },
 
   // Spezialisierungen: Wert je Rang (Rang 1–5, 1 Skillpunkt je Rang). fix = unabhängig vom Rang.
@@ -174,5 +184,11 @@ export const BALANCE = {
     kreuzzug:          { segenPlus: 0.03, segenSpeed: 0.03 },
     gnade:             { healCdr: 0.05 },
     sonnenzorn:        { purgePlus: 0.12, fix: { purgeStun: 1 } },
+    giftmischerin:     { poisonPct: 0.10, fix: { poisonAll: 1 } },
+    meuchlerin:        { opener: 0.12 },
+    schattentanz:      { dodge: 0.04 },
+    hinterhalt:        { stepPlus: 0.15, fix: { stepReset: 1 } },
+    nebelmeisterin:    { smokePlus: 0.03, fix: { smokeTime: 2 } },
+    klingensturm:      { speed: 0.05 },
   },
 };

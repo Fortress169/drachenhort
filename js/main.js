@@ -4,8 +4,9 @@ import { HEROES, AREAS, ENEMIES, LEGENDARIES } from './config/content.js';
 import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
-import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea } from './game/combat.js';
-import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked, recruit } from './game/hero.js';
+import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea, startStage } from './game/combat.js';
+import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked, recruit, setParty, roster } from './game/hero.js';
+import { openPartyChooser } from './ui/party-ui.js';
 import { openSpecChooser } from './ui/spec-ui.js';
 import { SPEC_LEVELS } from './config/content.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
@@ -36,6 +37,13 @@ if (!isNew && !state.settings.selaNotice) {
   const sela = !!state.progress.bossDefeated[2] && recruit(state, 'sela');
   if (state.progress.bossDefeated[2] && state.progress.highest.length < 4) state.progress.highest.push(1);
   if (sela) state.notices = [...(state.notices || []), { id: 'v8-sela' }];
+}
+// v0.10.0: Nyx & Frostgipfel. Wer Grimmzahn schon besiegt hat, bekommt Nyx sofort.
+if (!isNew && !state.settings.nyxNotice) {
+  state.settings.nyxNotice = true;
+  const nyx = !!state.progress.bossDefeated[3] && recruit(state, 'nyx');
+  if (state.progress.bossDefeated[3] && state.progress.highest.length < 5) state.progress.highest.push(1);
+  if (nyx) state.notices = [...(state.notices || []), { id: 'v10-nyx' }];
 }
 let combat = null;
 let speed = 1; // Debug-Zeitraffer
@@ -115,6 +123,15 @@ const actions = {
   selectStage(stage) { selectStage(combat, state, stage); scene.reset(); persist(); },
   selectArea(area) { selectArea(combat, state, area); scene.reset(); persist(); },
   setAuto(on) { state.progress.autoAdvance = on; persist(); },
+  setParty(ids) {
+    const before = state.party.join();
+    if (!setParty(state, ids) || state.party.join() === before) return;
+    refreshHero(combat, state);
+    startStage(combat, state);
+    scene.reset();
+    persist();
+    toast('Neue Gruppe: ' + state.party.map((id) => HEROES[id].name).join(', '), { duration: 1600 });
+  },
   retry() { retryBlocked(combat, state); scene.reset(); persist(); },
   exportSave() {
     const code = Save.exportCode(state);
@@ -289,7 +306,7 @@ bus.on('levelUp', ({ level }) => { if (SPEC_LEVELS.includes(level)) setTimeout(m
 function maybeSpecPrompt() {
   if (document.querySelector('#modal-root .overlay')) return; // anderes Fenster offen: Plakette am Tab reicht
   const asked = (state.settings.specAsked ||= []);
-  for (const heroId of state.party) {
+  for (const heroId of roster(state)) {
     for (let tier = 0; tier < SPEC_LEVELS.length; tier++) {
       const key = `${heroId}-${tier}`;
       if (!specUnlocked(state, heroId, tier) || state.heroes[heroId].spec[tier] || asked.includes(key)) continue;
@@ -310,14 +327,16 @@ bus.on('bossDefeated', ({ area }) => {
     ['Rasselbein ist besiegt! 🎉', 'Der Knochenkönig fällt klappernd in sich zusammen, seine Krone rollt über die Grabsteine. Im Nebel kniet eine Klerikerin – ihr Licht hat die Untoten die ganze Zeit von der Kapelle ferngehalten.',
       'Neues Gebiet: Ork-Steppe. Orks tragen Rüstung – Fizzwicks Blitz knackt sie. Und eine Heilerin wird dort Gold wert sein.'],
     ['Grimmzahn ist besiegt! 🎉', 'Der Ork-Kriegsfürst stolpert über seine eigene Axt und sein Horn tutet ein letztes, beleidigtes Mal. Die Orks rennen in alle Richtungen davon.',
-      'Hier endet dieser Prototyp. Als Nächstes: der Schurke Nyx und der Frostgipfel mit der Frostwyrm Glitzerkralle. Deine Gruppe kann weiter trainieren und Grimmzahn erneut herausfordern.'],
+      'Neues Gebiet: Frostgipfel. Frostwesen fürchten Feuer, Eis lässt sie kalt. Und aus Grimmzahns Gefangenenzelt schleicht sich jemand …'],
+    ['Glitzerkralle ist besiegt! 🐉🎉', 'Die Frostwyrm kracht in den Schnee, ihre Schuppen zerspringen zu funkelndem Eisstaub. Euer erster Drache! Von hier oben seht ihr am Horizont den Rauch über dem Aschenberg.',
+      'Hier endet dieser Prototyp. Deine Gruppe kann weiter trainieren, Ausrüstung sammeln und Glitzerkralle erneut herausfordern.'],
   ][area];
   if (!texts) return;
   const joiner = B.bossRecruit[area];
   setTimeout(() => openModal({
     title: texts[0],
     body: h('div', {}, h('p', {}, texts[1]), h('p', { class: 'muted small' }, texts[2])),
-    buttons: [{ label: 'Weiter', primary: true, onClick: () => { if (joiner && state.party.includes(joiner)) setTimeout(() => welcomeHero(joiner), 250); } }],
+    buttons: [{ label: 'Weiter', primary: true, onClick: () => { if (joiner && roster(state).includes(joiner)) setTimeout(() => welcomeHero(joiner), 250); } }],
   }), 1200);
 });
 bus.on('newArea', persist);
@@ -327,7 +346,13 @@ function welcomeHero(id) {
   openModal({
     title: `${d.name} ist da!`,
     body: h('div', {},
-      ...(id === 'sela' ? [
+      ...(id === 'nyx' ? [
+        h('p', {}, '„Danke fürs Aufschließen. Ich hätte es auch allein geschafft … in ein, zwei Jahren.“ Die Schurkin Nyx wirbelt zwei Dolche durch die Finger. „Ich bin dabei.“'),
+        h('p', {}, 'Nyx schleicht zur hinteren Reihe der Gegner: Giftklinge vergiftet, Schattenschritt trifft garantiert kritisch, Rauchbombe schwächt alle Gegner. Schatten wirkt stark gegen Humanoide, schwach gegen Untote.'),
+        h('p', {}, `Es kämpfen höchstens ${B.hero.partySize} gleichzeitig. Gerade dabei: ${state.party.map((x) => HEROES[x].name).join(', ')}.` +
+          (state.bench.length ? ` In der Reserve: ${state.bench.map((x) => HEROES[x].name).join(', ')}. Die Reserve lernt im Dorf mit.` : '')),
+        h('p', { class: 'muted small' }, 'Tauschen kannst du jederzeit im Tab „Kampf“ unter „Gruppe → Ändern“. Dolche kann nur Nyx tragen.'),
+      ] : id === 'sela' ? [
         h('p', {}, '„Ihr habt Rasselbein besiegt? Dann brauche ich hier keine Wache mehr zu halten.“ Sela schultert ihren Sonnenkolben. „Ich komme mit. Irgendwer muss euch ja wieder zusammenflicken.“'),
         h('p', {}, 'Sela ist Heilerin: Heillicht heilt die am schwersten verletzte Figur, Segen stärkt die ganze Gruppe, Läuterung trifft alle Gegner mit Licht. Licht wirkt besonders gegen Untote.'),
         h('p', { class: 'muted small' }, 'Unter Sela zeigt das Schild ihre Heilung pro Sekunde (grün) statt Schaden. Kolben kann nur Sela tragen.'),
@@ -342,7 +367,9 @@ function welcomeHero(id) {
         h('p', {}, `${d.name} kämpft ab sofort mit. Bruno hält die Gegner auf sich, ${d.name} schießt aus der zweiten Reihe. Wer fällt, steht nach kurzer Zeit wieder auf.`),
         h('p', { class: 'muted small' }, 'Im Tab „Held“ und „Beute“ schaltest du oben zwischen den Helden um. Bögen kann nur Wren tragen, Schwerter nur Bruno.'),
       ])),
-    buttons: [{ label: 'Willkommen!', primary: true }],
+    buttons: id === 'nyx' && state.bench.length
+      ? [{ label: 'Gruppe ändern', onClick: () => setTimeout(() => openPartyChooser({ getState: () => state, actions }), 250) }, { label: 'Willkommen!', primary: true }]
+      : [{ label: 'Willkommen!', primary: true }],
   });
 }
 
@@ -400,6 +427,16 @@ function showNotices() {
         h('p', {}, 'Hinter dem Friedhof beginnt die Ork-Steppe mit Raufbolden, Warg-Reitern, Schamanen, Steingolems und dem Kriegsfürsten Grimmzahn.'),
         h('p', { class: 'muted small' }, 'Die Ork-Steppe ist offen: Wechsle im Tab „Kampf“ das Gebiet.')),
       buttons: [{ label: 'Weiter', primary: true, onClick: () => showNotices() }],
+    });
+  } else if (n.id === 'v10-nyx') {
+    openModal({
+      title: 'Neu: Nyx & der Frostgipfel',
+      body: h('div', {},
+        h('p', {}, 'In Grimmzahns Lager saß eine Gefangene: die Schurkin Nyx! Sie kämpft mit Gift und Schatten und greift die hintere Reihe der Gegner an.'),
+        h('p', {}, `Es kämpfen höchstens ${B.hero.partySize} Helden gleichzeitig. ${state.bench.length ? `${state.bench.map((x) => HEROES[x].name).join(', ')} wartet in der Reserve und lernt dort mit.` : ''}`),
+        h('p', {}, 'Hinter der Steppe beginnt der Frostgipfel mit Eiskobolden, Frostwölfen, Yetis, Frostgeistern und der Frostwyrm Glitzerkralle – dem ersten Drachen.'),
+        h('p', { class: 'muted small' }, 'Gruppe tauschen: Tab „Kampf“ → „Gruppe → Ändern“. Der Frostgipfel ist offen: Wechsle im Tab „Kampf“ das Gebiet.')),
+      buttons: [{ label: 'Gruppe ansehen', onClick: () => { openPartyChooser({ getState: () => state, actions }); } }, { label: 'Weiter', primary: true, onClick: () => showNotices() }],
     });
   } else if (n.id === 'v4-gruppe') {
     const wrenReady = (state.village.buildings.taverne || 0) < 2;

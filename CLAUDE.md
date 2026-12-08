@@ -98,7 +98,9 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.8.0 Sela + Ork-Steppe (4D-1).
 - UI-Analyse: Wahl „Aufräumen + Zu tun“.
 - v0.9.1 Detailfenster verrutscht nicht mehr seitlich (Heldenwahl gestapelt).
-- Aktuell: v0.9.0/0.9.1 aufgeräumte Bedienung mit „Zu tun“-Karte, wartet auf Feedback (auch zu v0.8.0). Danach 4D-2 (Nyx, Frostgipfel, Frostwyrm, 4 von 5 Helden).
+- v0.9.0/0.9.1 aufgeräumte Bedienung mit „Zu tun“-Karte: „sollte passen“.
+- Aktuell: v0.10.0 Nyx + Frostgipfel + Glitzerkralle + Gruppenwahl 4 von 5 (4D-2, Wahl „Vorschlag + tauschen“), wartet auf Feedback. Damit ist Phase 4 komplett; danach Phase 5 (Idle & Balancing, Kurzziele).
+- Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).
 - Abweichung: Feuer ist auch stark gegen Untote (Sela mit Licht kommt erst nach dem Friedhof). Fizzwick kommt nach Brockenbauch, Sela nach Rasselbein (statt nach Grunzbart; Grunzbart befreit niemanden). Nyx kommt nach Grimmzahn.
 - Abweichung: Spezialisierungen haben je 5 Ränge (Skillpunkte), damit Punkte nach vollen Skills nicht verpuffen. Wechsel kostenlos, bis es den Magierturm gibt.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.

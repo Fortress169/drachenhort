@@ -35,15 +35,15 @@ export function createCombat(state, emit = () => {}, opts = {}) {
   return c;
 }
 
-const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3, feuerball: 2.5, frostnova: 5, kettenblitz: 4, heillicht: 0.5, segen: 3, laeuterung: 4.5 };
+const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3, feuerball: 2.5, frostnova: 5, kettenblitz: 4, heillicht: 0.5, segen: 3, laeuterung: 4.5, giftklinge: 0.8, schattenschritt: 3.5, rauchbombe: 4 };
 
 function makeHero(state, id) {
   const stats = heroStats(state, id);
   const cds = {};
   for (const k of Object.keys(state.heroes[id].skills)) cds[k] = START_CDS[k] ?? 2;
-  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0, horn: 0 };
+  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0, horn: 0, slow: 0, slowPct: 0 };
 }
-function c0(id) { return { bruno: 0, wren: 0.25, fizzwick: 0.5, sela: 0.65 }[id] ?? 0.3; }
+function c0(id) { return { bruno: 0, nyx: 0.15, wren: 0.25, fizzwick: 0.5, sela: 0.65 }[id] ?? 0.3; }
 
 export function heroById(c, id) { return c.heroes.find((h) => h.id === id); }
 
@@ -63,6 +63,8 @@ export function startStage(c, state) {
 // Neue Gruppenmitglieder (Taverne) kommen sofort dazu.
 export function refreshHero(c, state, fullHeal = false) {
   for (const id of state.party) if (!heroById(c, id)) c.heroes.push(makeHero(state, id));
+  // Reihenfolge wie die Aufstellung, Reserve raus
+  c.heroes = state.party.map((id) => heroById(c, id));
   for (const h of c.heroes) {
     const old = h.stats.maxHp;
     h.stats = heroStats(state, h.id);
@@ -149,6 +151,9 @@ export function makeEnemy(state, key, rank = 'normal') {
     skin: 0,             // Steinhaut aktiv (Sekunden)
     rageTimer: def.enrage ? def.enrage.every * 0.6 : 0,
     rage: 0,             // Kriegsschrei aktiv (Sekunden)
+    breathTimer: def.breath ? def.breath.every * 0.7 : 0,
+    poison: null,        // { dps, time, tick, heroId } – Nyx' Gift
+    blind: 0, blindPct: 0, // Rauchbombe: trifft schwächer
     slow: 0, slowPct: 0, // verlangsamt (Eis)
   };
 }
@@ -196,9 +201,11 @@ function updateFight(c, state, dt) {
     for (const id of Object.keys(h.cds)) h.cds[id] -= dt;
     castSkills(c, state, h, alive);
     // Normaler Angriff: Bruno trifft den vordersten Gegner, Wren den schwächsten
-    h.atkTimer -= dt * (1 + c.bless.speed);
+    if (h.slow > 0) h.slow -= dt;
+    h.atkTimer -= dt * (1 + c.bless.speed) * (h.slow > 0 ? 1 - h.slowPct : 1);
     if (h.atkTimer <= 0) {
-      const target = h.id === 'wren' ? weakest(c) : c.enemies.find((e) => e.hp > 0);
+      // Bruno trifft den vordersten Gegner, Wren den schwächsten, Nyx schleicht zum hintersten
+      const target = h.id === 'wren' ? weakest(c) : h.id === 'nyx' ? backmost(c) : c.enemies.find((e) => e.hp > 0);
       if (target) {
         h.atkTimer += h.stats.interval;
         hitEnemy(c, state, h, target, h.stats.atk, 'attack', h.stats.element);
@@ -226,6 +233,18 @@ function updateFight(c, state, dt) {
   for (const e of c.enemies) {
     if (e.hp <= 0) continue;
     const def = ENEMIES[e.key];
+    if (e.poison) {
+      const p = e.poison;
+      p.time -= dt; p.tick -= dt;
+      if (p.tick <= 0) {
+        p.tick += 1;
+        const from = heroById(c, p.heroId);
+        if (from) hitEnemy(c, state, from, e, p.dps, 'poison', 'schatten', true);
+        if (e.hp <= 0) continue;
+      }
+      if (p.time <= 0) e.poison = null;
+    }
+    if (e.blind > 0) e.blind -= dt;
     if (e.skin > 0) e.skin -= dt;
     if (e.stun > 0) { e.stun -= dt; continue; }
     if (def.summon) {
@@ -269,6 +288,29 @@ function updateFight(c, state, dt) {
         c.emit('enrage', { enemy: e });
       }
     }
+    if (def.breath) {
+      e.breathTimer -= dt;
+      if (e.breathTimer <= 0) {
+        e.breathTimer = def.breath.every;
+        c.emit('breath', { enemy: e });
+        const blind = e.blind > 0 ? 1 - e.blindPct : 1;
+        for (const h of c.heroes) {
+          if (h.down) continue;
+          const reduce = h.stats.armor / (h.stats.armor + C.armorK(s));
+          const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
+          const dmg = Math.max(1, Math.round(roll(e.atk * def.breath.dmg) * (1 - reduce) * (1 - shield) * blind));
+          h.hp -= dmg;
+          h.slow = def.breath.slowTime; h.slowPct = def.breath.slow;
+          c.emit('heroHit', { heroId: h.id, amount: dmg, by: e, breath: true });
+          if (h.hp <= 0) {
+            h.hp = 0; h.down = true;
+            h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1) * (1 - reviveHelp(c).fast);
+            if (c.heroes.every((x) => x.down)) { defeat(c, state); return; }
+            c.emit('heroDown', { heroId: h.id });
+          }
+        }
+      }
+    }
     if (e.slow > 0) e.slow -= dt;
     e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1) * (e.rage > 0 ? 1 + def.enrage.speed : 1);
     if (e.atkTimer <= 0) {
@@ -276,12 +318,17 @@ function updateFight(c, state, dt) {
       const h = pickTarget(c, def);
       if (!h) break;
       if (h.stats.knochenmantel && Math.random() < B.loot.knochenmantelDodge) { c.emit('dodge', { heroId: h.id, by: e }); continue; }
+      if (h.stats.t.dodge > 0 && Math.random() < h.stats.t.dodge) { c.emit('dodge', { heroId: h.id, by: e, shadow: true }); continue; }
       const armor = h.stats.armor;
       const reduce = armor / (armor + C.armorK(s));
       const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
-      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - shield)));
+      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - shield) * (e.blind > 0 ? 1 - e.blindPct : 1)));
       h.hp -= dmg;
       c.emit('heroHit', { heroId: h.id, amount: dmg, by: e });
+      if (h.stats.glitzerschuppe && e.hp > 0 && Math.random() < B.loot.glitzerChance) {
+        chill(e, B.loot.glitzerSlow, B.loot.glitzerTime);
+        c.emit('frostbite', { heroId: h.id, enemy: e });
+      }
       if (h.hp > 0 && h.stats.t.counter > 0 && Math.random() < h.stats.t.counter) {
         c.emit('talent', { id: 'bollwerk', heroId: h.id, target: e });
         hitEnemy(c, state, h, e, h.stats.atk * h.stats.t.counterDmg, 'counter');
@@ -319,6 +366,11 @@ function partyShield(c) {
 function chill(e, pctSlow, time) {
   e.slowPct = e.slow > 0 ? Math.max(e.slowPct, pctSlow) : pctSlow;
   e.slow = Math.max(e.slow, time);
+}
+
+function backmost(c) {
+  for (let i = c.enemies.length - 1; i >= 0; i--) if (c.enemies[i].hp > 0) return c.enemies[i];
+  return null;
 }
 
 function weakest(c) {
@@ -434,6 +486,29 @@ function castSkills(c, state, h, alive) {
         hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (1 + t.purgePlus), 'skill', 'licht');
       }
     }
+  } else if (h.id === 'nyx') {
+    const t = h.stats.t;
+    if (ready('rauchbombe') && (alive.length >= 2 || alive.some((e) => e.rank !== 'normal'))) {
+      const v = use('rauchbombe');
+      for (const e of alive) { e.blind = v.duration + t.smokeTime; e.blindPct = Math.min(0.7, v.blind + t.smokePlus); }
+    }
+    if (ready('schattenschritt')) {
+      const target = backmost(c);
+      if (target) {
+        const v = use('schattenschritt', { target });
+        hitEnemy(c, state, h, target, h.stats.atk * v.dmg * (1 + t.stepPlus), 'skill', 'schatten', false, true);
+        if (target.hp <= 0 && t.stepReset) h.cds.schattenschritt = 0.6;
+      }
+    }
+    if (ready('giftklinge')) {
+      const main = backmost(c);
+      if (main) {
+        const v = use('giftklinge', { target: main });
+        const dps = h.stats.atk * v.dps * (1 + t.poisonPct);
+        for (const e of t.poisonAll ? alive : [main]) if (e.hp > 0) e.poison = { dps, time: v.duration, tick: 1, heroId: h.id };
+        hitEnemy(c, state, h, main, h.stats.atk * 0.6, 'skill', 'schatten');
+      }
+    }
   }
 }
 
@@ -446,9 +521,9 @@ function healHero(c, from, x, amount, small = false) {
   c.emit('heroHeal', { heroId: x.id, amount: real, leech: small, by: from.id });
 }
 
-function hitEnemy(c, state, h, e, base, source, element = 'phys') {
+function hitEnemy(c, state, h, e, base, source, element = 'phys', noCrit = false, sureCrit = false) {
   if (e.hp <= 0) return;
-  const crit = Math.random() < h.stats.crit + c.buff.crit;
+  const crit = sureCrit || (!noCrit && Math.random() < h.stats.crit + c.buff.crit);
   const t = h.stats.t;
   let mult = 1;
   if (t.rage > 0) mult += t.rage * (1 - Math.max(0, h.hp) / h.stats.maxHp);
@@ -457,6 +532,7 @@ function hitEnemy(c, state, h, e, base, source, element = 'phys') {
   if (element === 'feuer') mult += t.firePct;
   if (element === 'eis') mult += t.icePct;
   if (element === 'licht') mult += t.lightPct;
+  if (t.opener > 0 && e.hp / e.maxHp > 0.8) mult += t.opener;
   mult += c.bless.atk;
   const eff = elementMult(element, e.key);
   if (eff > 1) mult += t.weakDmg;
@@ -496,6 +572,11 @@ function hitEnemy(c, state, h, e, base, source, element = 'phys') {
         if (!fresh.down) fresh.hp = fresh.stats.maxHp;
         c.emit('levelUp', { heroId: x.id, level: state.heroes[x.id].level, levels });
       }
+    }
+    // Die Reserve lernt im Dorf mit
+    for (const id of state.bench || []) {
+      const levels = gainXp(state, id, Math.round(e.xp * B.hero.benchXp));
+      if (levels > 0) c.emit('levelUp', { heroId: id, level: state.heroes[id].level, levels, bench: true });
     }
   }
 }

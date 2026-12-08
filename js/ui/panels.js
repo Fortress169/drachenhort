@@ -1,6 +1,6 @@
 // Unterer Bedienbereich: Tabs "Kampf", "Held", "Beute", "Dorf", "Mehr". Logik bleibt in game/.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, SKILLS, HEROES, HERO_IDS, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS } from '../config/content.js';
+import { AREAS, SKILLS, HEROES, HERO_IDS, FORMATION, BUILDINGS, ENEMIES, TALENTS, SPEC_LEVELS } from '../config/content.js';
 import { VERSION } from '../config/version.js';
 import { heroStats, heroPower, partyPower, xpToNext, skillValues, skillsOf, canLearnSkill, canSpendPoint, pendingSpecs,
   specOptions, specUnlocked, canLearnTalent } from '../game/hero.js';
@@ -12,13 +12,15 @@ import { fmt, fmtDuration, fmtPct } from './format.js';
 import { meterSnapshot } from '../game/dmgmeter.js';
 import { avatar, segmented, onSwipe, HERO_COLORS } from './widgets.js';
 import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
+import { openPartyChooser } from './party-ui.js';
+import { roster } from '../core/roster.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
-const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9', '#E58F65'];
+const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9', '#E58F65', '#8ECAE6'];
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {
-  const skillPts = Object.fromEntries(s.party.map((id) => [id, (canSpendPoint(s, id) ? s.heroes[id].skillPoints : 0) + pendingSpecs(s, id)]));
+  const skillPts = Object.fromEntries(roster(s).map((id) => [id, (canSpendPoint(s, id) ? s.heroes[id].skillPoints : 0) + pendingSpecs(s, id)]));
   const ups = bestUpgrades(s);
   const upsBy = {};
   for (const u of ups) upsBy[u.hero] = (upsBy[u.hero] || 0) + 1;
@@ -78,7 +80,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   // Offene Entscheidungen für die „Zu tun“-Karte
   function todoItems(s) {
     const out = [];
-    for (const hid of s.party) {
+    for (const hid of roster(s)) {
       const hero = s.heroes[hid];
       const open = SPEC_LEVELS.map((_, tier) => tier).filter((tier) => specUnlocked(s, hid, tier) && !hero.spec[tier]);
       if (!open.length) continue;
@@ -89,7 +91,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         title: open.length > 1 ? `${HEROES[hid].name}: ${open.length} Wege wählen` : `${HEROES[hid].name}: Weg wählen`,
         sub: specOptions(hid, tier).map((t) => TALENTS[t].name).join(' oder '), btn: 'Wählen', go: chain(0) });
     }
-    const pts = s.party.filter((hid) => canSpendPoint(s, hid) && s.heroes[hid].skillPoints > 0);
+    const pts = roster(s).filter((hid) => canSpendPoint(s, hid) && s.heroes[hid].skillPoints > 0);
     if (pts.length) {
       out.push({ key: 'pts-' + pts.map((hid) => hid + s.heroes[hid].skillPoints).join(), icon: todoIcon('★', '#F2C14E'), title: 'Skillpunkte verteilen',
         sub: pts.map((hid) => `${HEROES[hid].name} ${s.heroes[hid].skillPoints}`).join(' · '), btn: 'Verteilen', go: () => { tabs.held.select(pts[0]); show('held'); } });
@@ -149,7 +151,13 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
 
     // Gruppe: je Held eine kompakte Zeile
     const rows = {};
-    const partyCard = h('section', { class: 'card' }, HERO_IDS.map((hid) => {
+    const benchText = h('small', { class: 'muted bench-text' });
+    const changeBtn = h('button', { class: 'btn btn-secondary btn-small', onClick: () => openPartyChooser({ getState, actions }) }, 'Ändern');
+    const partyHead = h('div', { class: 'card-head party-head' }, h('h3', {}, 'Gruppe'), changeBtn);
+    const partyList = h('div', { class: 'party-list' });
+    const partyCard = h('section', { class: 'card' }, partyHead, partyList, benchText);
+    let partyKey = '';
+    HERO_IDS.forEach((hid) => {
       const hpFill = h('div', { class: 'bar-fill hp' });
       const hpText = h('span', { class: 'bar-text' });
       const lvl = h('small');
@@ -170,8 +178,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
             h('div', { class: 'party-name' }, h('span', {}, h('b', {}, HEROES[hid].name), ' ', lvl), dmgEl),
             h('div', { class: 'bar' }, hpFill, hpText))));
       rows[hid] = { el, hpFill, hpText, lvl, cdEls, dmgPct, dmgDps };
-      return el;
-    }));
+    });
     const logList = h('ul', { class: 'log' });
     const logCard = h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Letzte Ereignisse')), logList);
 
@@ -239,9 +246,20 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         setText(blockedText, `Stufe ${p.blocked.stage}${where} war zu schwer. ${subj} stark genug ist:`);
         blockedFill.style.width = (ratio * 100).toFixed(0) + '%';
       }
+      // Gruppe in Kampf-Reihenfolge, Reserve darunter
+      const all = roster(s);
+      const pk = s.party.join() + '|' + (s.bench || []).join();
+      if (pk !== partyKey) {
+        partyKey = pk;
+        partyList.replaceChildren(...s.party.map((id) => rows[id].el));
+        partyHead.hidden = all.length <= 1;
+        changeBtn.hidden = all.length <= B.hero.partySize && !(s.bench || []).length;
+      }
+      benchText.hidden = !(s.bench || []).length;
+      if (!benchText.hidden) setText(benchText, 'Reserve: ' + s.bench.map((id) => `${HEROES[id].name} (Stufe ${s.heroes[id].level})`).join(', '));
       const m = meterSnapshot(c.meter);
       const ready = m.time >= 3 && m.total > 0;
-      for (const hid of HERO_IDS) {
+      for (const hid of s.party) {
         const r = rows[hid], ch = c.heroes.find((x) => x.id === hid);
         r.el.hidden = !ch;
         if (!ch) continue;
@@ -276,7 +294,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   function heldTab() {
     let sel = 'bruno';
     const pick = (id) => { sel = id; update(); };
-    const seg = segmented(HERO_IDS.map((id) => ({ id, label: HEROES[id].name, avatar: true, sub: '' })), pick);
+    const seg = segmented(FORMATION.map((id) => ({ id, label: HEROES[id].name, avatar: true, sub: '' })), pick);
     const title = h('h3');
     const role = h('p', { class: 'muted small role' });
     const lvl = h('span', { class: 'pill' });
@@ -306,7 +324,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     const openChooser = (tier) => openSpecChooser({ getState, actions, heroId: sel, tier });
     function renderSpecs(s) {
       const hero = s.heroes[sel];
-      const key = [sel, hero.level >= 30 ? 3 : hero.level >= 20 ? 2 : hero.level >= 10 ? 1 : 0, hero.spec.join(), hero.talent.join(), hero.skillPoints, s.party.join()].join('|');
+      const key = [sel, hero.level >= 30 ? 3 : hero.level >= 20 ? 2 : hero.level >= 10 ? 1 : 0, hero.spec.join(), hero.talent.join(), hero.skillPoints, s.party.join(), (s.bench || []).join()].join('|');
       if (key === specKey) return;
       specKey = key;
       specBox.replaceChildren(...SPEC_LEVELS.map((lv, tier) => {
@@ -351,16 +369,17 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         specBox),
       h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList, h('p', { class: 'muted small hint-tap' }, 'Tippe eine Fähigkeit für Details.')));
     onSwipe(el, (dir) => {
-      const pt = getState().party, i = pt.indexOf(sel);
+      const pt = roster(getState()), i = pt.indexOf(sel);
       if (pt[i + dir]) pick(pt[i + dir]);
     });
 
     function update() {
       const s = getState();
-      if (!s.party.includes(sel)) sel = s.party[0];
+      const all = roster(s);
+      if (!all.includes(sel)) sel = all[0];
       const cnt = counts(s);
-      seg.update({ selected: sel, visible: s.party, counts: cnt.skillPts,
-        subs: Object.fromEntries(s.party.map((id) => [id, `Stufe ${s.heroes[id].level}`])) });
+      seg.update({ selected: sel, visible: all, counts: cnt.skillPts,
+        subs: Object.fromEntries(all.map((id) => [id, s.party.includes(id) ? `Stufe ${s.heroes[id].level}` : 'Reserve'])) });
       const hero = s.heroes[sel], hdef = HEROES[sel];
       const st = heroStats(s, sel);
       setText(title, `${hdef.name} · ${hero.spec[0] ? TALENTS[hero.spec[0]].name : hdef.className}`);

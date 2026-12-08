@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 – Nyx, Frostgipfel & der erste Drache (4D-2)
+- Neue Heldin **Nyx** (Schurkin, Schatten): greift die hinterste Gegnerreihe an. Skills Giftklinge (Gift über Zeit), Schattenschritt (garantiert kritisch), Rauchbombe (Gegner treffen schwächer). Wege: Giftmischerin/Meuchlerin, Schattentanz/Hinterhalt, Nebelmeisterin/Klingensturm. Kommt nach Grimmzahn.
+- **4 von 5:** Höchstens 4 kämpfen, der Rest wartet in der Reserve (60 % Erfahrung). Gruppe im Tab „Kampf“ → „Gruppe → Ändern“, mit „Vorschlag“ (Bruno + Sela + die Stärksten fürs Gebiet, Element-Eignung „▲ stark hier / ▼ schwach hier“).
+- Neues Gebiet **Frostgipfel**: Eiskobold, Frostwolf, Yeti, Frostgeist (Typ Frost: Feuer stark, Eis schwach). Boss **Glitzerkralle, die Frostwyrm** mit Frostatem (trifft alle, verlangsamt). Legendär: Glitzerkralles Schuppenpanzer (Angreifer frieren fest).
+- Dorfplatz bis Stufe 13. Wer Grimmzahn schon besiegt hat, bekommt Nyx und den Frostgipfel sofort.
+
 ## 0.9.1
 - Detailfenster von Ausrüstung verrutscht nicht mehr seitlich: Heldenwahl bei 3+ Helden als vier gleich breite Knöpfe (Porträt über Name), Fenster lässt sich nur noch senkrecht scrollen.
 

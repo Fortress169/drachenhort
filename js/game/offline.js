@@ -1,8 +1,9 @@
 // Offline-Fortschritt: echte Kampf-Simulation im Zeitraffer, ohne Darstellung.
 import { BALANCE as B } from '../config/balance.js';
 import { createCombat, update } from './combat.js';
+import { roster } from '../core/roster.js';
 
-const levels = (state) => Object.fromEntries(state.party.map((id) => [id, state.heroes[id].level]));
+const levels = (state) => Object.fromEntries(roster(state).map((id) => [id, state.heroes[id].level]));
 const highest = (state) => state.progress.highest.reduce((a, h, i) => a + h + i * 100, 0);
 
 export function simulate(state, seconds) {
