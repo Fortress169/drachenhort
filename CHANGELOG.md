@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.6 – Eigene Gebäude-Optik
+- Holzfäller: Blockhütte aus Rundstämmen mit Moosdach, Steinkamin, gekreuzte Äxte am Giebel
+- Farm: Scheune mit Mansarddach, Heuluke und Kreuztor; später Silo und Wetterhahn
+- Schmiede: niedriges Steinhaus mit Pultdach, großem Kamin, glühender offener Esse und Hammerschild
+- Taverne: zweistöckiges Gasthaus mit Fachwerk-Obergeschoss, Wirtshausschild, Fässern und Blumenkästen
+- Alle wachsen weiterhin in 4 Aussehensstufen mit
+
 ## 0.5.5 – Legendäres zerlegen
 - Automatisch zerlegen jetzt auch für Episch und Legendär (Verbesserungen bleiben immer erhalten)
 - „Schlechtere zerlegen“ fragt mit Schalter „Auch legendäre Teile zerlegen“

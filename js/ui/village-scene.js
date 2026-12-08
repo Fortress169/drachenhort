@@ -195,61 +195,208 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
     return { top: -40, w: 60 };
   }
 
+  // ---------- Gebäude-Bausteine ----------
+  function poly(pts, fill) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath(); fillStroke(ctx, fill);
+  }
+  function smoke(x, y, n = 4, spread = 40) {
+    for (let i = 0; i < n; i++) {
+      const k = ((t * 0.5 + i / n) % 1);
+      ctx.fillStyle = `rgba(210,204,198,${0.7 * (1 - k)})`;
+      circle(ctx, x + Math.sin(k * 6 + i) * 4, y - k * spread, 4 + k * 7); ctx.fill();
+    }
+  }
+  function flag(x, y, color) {
+    ink(ctx, 2); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 18); ctx.stroke();
+    const wave = Math.sin(t * 4) * 2;
+    ctx.beginPath(); ctx.moveTo(x, y - 18); ctx.quadraticCurveTo(x + 8, y - 17 + wave, x + 15, y - 14 + wave);
+    ctx.lineTo(x, y - 10); ctx.closePath(); fillStroke(ctx, color);
+    return y - 18;
+  }
+  function stoneBase(x0, w, h) {
+    ink(ctx); rr(ctx, x0, -h, w, h, 2); fillStroke(ctx, '#B9B2A6');
+    ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let x = x0 + 10; x < x0 + w; x += 12) { ctx.moveTo(x, -h); ctx.lineTo(x, 0); }
+    ctx.moveTo(x0, -h / 2); ctx.lineTo(x0 + w, -h / 2); ctx.stroke(); ink(ctx);
+  }
+  function barrel(x, y, r = 6) {
+    ink(ctx, 1.8); rr(ctx, x - r, y - r * 2.2, r * 2, r * 2.2, r * 0.6); fillStroke(ctx, '#B5835A');
+    ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.6); ctx.lineTo(x + r, y - r * 0.6);
+    ctx.moveTo(x - r, y - r * 1.6); ctx.lineTo(x + r, y - r * 1.6); ctx.stroke(); ink(ctx);
+  }
+
   // ---------- Gebäude ----------
+  // Holzfäller: Blockhütte aus Rundstämmen mit Moosdach
   function holzfaeller(lvl) {
     const tier = tierOf(lvl);
     if (!tier) return ruin(true);
-    // Holzstapel
-    const logs = Math.min(8, 1 + tier * 2);
+    // Holzstapel (wächst mit der Stufe)
+    const logs = Math.min(9, 2 + tier * 2);
     ink(ctx, 2);
     for (let i = 0; i < logs; i++) {
-      const row = i < 4 ? 0 : 1, col = row ? i - 4 : i;
-      const x = -50 + col * 9 + row * 4.5, y = -6 - row * 8;
-      circle(ctx, x, y, 4.5); fillStroke(ctx, '#E9C99C');
+      const row = i < 4 ? 0 : i < 7 ? 1 : 2, col = row === 0 ? i : row === 1 ? i - 4 : i - 7;
+      circle(ctx, -50 + col * 9 + row * 4.5, -5 - row * 8, 4.5); fillStroke(ctx, '#E9C99C');
+      ctx.fillStyle = 'rgba(122,86,64,.5)'; circle(ctx, -50 + col * 9 + row * 4.5, -5 - row * 8, 1.4); ctx.fill();
     }
     // Hackklotz mit Axt
-    rr(ctx, 30, -10, 14, 10, 3); fillStroke(ctx, '#A47E5B');
-    ctx.save(); ctx.translate(37, -10); ctx.rotate(0.5);
+    rr(ctx, 31, -10, 14, 10, 3); fillStroke(ctx, '#A47E5B');
+    ctx.save(); ctx.translate(38, -10); ctx.rotate(0.5);
     rr(ctx, -1.5, -16, 3, 16, 1); fillStroke(ctx, '#7A5640');
     rr(ctx, -1, -18, 8, 6, 2); fillStroke(ctx, '#C9D1D9'); ctx.restore();
-    return house(tier, { w: 54 });
+
+    const w = 52 + (tier >= 3 ? 4 : 0), h = 28 + tier * 2, base = tier >= 3 ? 7 : 0;
+    if (base) stoneBase(-w / 2 - 2, w + 4, base);
+    // Wand aus liegenden Stämmen
+    ink(ctx);
+    rr(ctx, -w / 2, -h, w, h - base, 2); fillStroke(ctx, '#A8744C');
+    ctx.lineWidth = 1.3; ctx.beginPath();
+    for (let y = -h + 6; y < -base; y += 6) { ctx.moveTo(-w / 2 + 3, y); ctx.lineTo(w / 2 - 3, y); }
+    ctx.stroke();
+    ink(ctx, 1.5);
+    for (let y = -h + 3; y < -base - 1; y += 6) for (const x of [-w / 2, w / 2]) { circle(ctx, x, y, 3.1); fillStroke(ctx, '#E9C99C'); }
+    // Brettertür
+    ink(ctx);
+    rr(ctx, -16, -20 - base, 13, 20, 2); fillStroke(ctx, '#7A5640');
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-9.5, -19 - base); ctx.lineTo(-9.5, -base); ctx.moveTo(-15, -12 - base); ctx.lineTo(-4, -12 - base); ctx.stroke();
+    // Fenster mit Läden
+    ink(ctx);
+    const wy = -h + 9;
+    rr(ctx, 6, wy, 11, 10, 2); fillStroke(ctx, tier >= 2 ? '#FFE7A0' : '#3B2A2F');
+    if (tier >= 2) { rr(ctx, 1, wy, 5, 10, 1); fillStroke(ctx, '#5E7D4A'); rr(ctx, 17, wy, 5, 10, 1); fillStroke(ctx, '#5E7D4A'); }
+    // Schornstein aus Feldsteinen
+    const peak = -h - 18 - tier * 2;
+    if (tier >= 2) { rr(ctx, -w / 2 + 6, peak + 4, 10, 22, 2); fillStroke(ctx, '#9C948A'); smoke(-w / 2 + 11, peak + 2, 3, 26); ink(ctx); }
+    // Flaches, breites Dach mit Moos / Schindeln
+    const roof = tier === 1 ? '#8C6A4A' : '#5E7D4A';
+    poly([[-w / 2 - 11, -h + 4], [w / 2 + 11, -h + 4], [0, peak]], roof);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(59,42,47,.55)'; ctx.beginPath();
+    for (let i = 1; i < 3; i++) { const y = -h + 4 - i * 7; const hw = (w / 2 + 11) * (1 - (i * 7) / (h - 4 + Math.abs(peak) - h)); ctx.moveTo(-hw + 4, y); ctx.lineTo(hw - 4, y); }
+    ctx.stroke(); ink(ctx);
+    if (tier >= 2) { ctx.fillStyle = '#86B874'; for (const x of [-18, 6, 20]) { circle(ctx, x, -h + 1, 3); ctx.fill(); } }
+    // Giebelzeichen: gekreuzte Äxte (golden ab Stufe 11)
+    if (tier >= 3) {
+      const c = tier >= 4 ? '#F2C14E' : '#C9D1D9', gy = peak + 13;
+      for (const d of [-1, 1]) { ctx.save(); ctx.translate(0, gy); ctx.rotate(d * 0.7); ink(ctx, 1.5);
+        rr(ctx, -1, -6, 2, 12, 1); fillStroke(ctx, '#7A5640'); rr(ctx, -1, -7, 5 * d || 5, 4, 1); fillStroke(ctx, c); ctx.restore(); }
+    }
+    return { top: tier >= 3 ? peak - 2 : peak, w: w + 10 };
   }
 
+  // Farm: Scheune mit Mansarddach, später mit Silo und Wetterhahn
   function farm(lvl, unlocked) {
     const tier = tierOf(lvl);
     if (!tier) return ruin(unlocked);
-    // Feld
+    const w = 50 + (tier >= 3 ? 4 : 0), h = 24 + tier * 2;
+    // Feld rechts
     const rows = Math.min(5, tier + 1);
     ink(ctx, 1.8);
     for (let r = 0; r < rows; r++) {
       const y = -3 - r * 5;
-      rr(ctx, 29, y - 3, 19, 4, 2); fillStroke(ctx, '#9C7A58');
+      rr(ctx, 30, y - 3, 19, 4, 2); fillStroke(ctx, '#9C7A58');
       for (let k = 0; k < 3; k++) {
         ctx.fillStyle = tier >= 2 && r % 2 ? '#F2C14E' : '#6BBF59';
-        circle(ctx, 33 + k * 6, y - 4 + Math.sin(t * 2 + k + r) * 0.6, 2.4); ctx.fill();
+        circle(ctx, 34 + k * 6, y - 4 + Math.sin(t * 2 + k + r) * 0.6, 2.4); ctx.fill();
       }
     }
-    if (tier >= 2) { ellipse(ctx, -40, -7, 9, 7); fillStroke(ctx, '#E3C16F'); } // Heuballen
-    return house(tier, { w: 52, wall: '#FBE9D0' });
+    // links: Heuballen bzw. Silo
+    let top;
+    if (tier >= 3) {
+      const sx = -w / 2 - 11;
+      ink(ctx); rr(ctx, sx - 9, -50, 18, 50, 3); fillStroke(ctx, '#D9CDB4');
+      ctx.lineWidth = 1.2; ctx.beginPath(); for (let y = -40; y < 0; y += 10) { ctx.moveTo(sx - 9, y); ctx.lineTo(sx + 9, y); } ctx.stroke(); ink(ctx);
+      ctx.beginPath(); ctx.moveTo(sx - 10, -49); ctx.arc(sx, -49, 10, Math.PI, 0); ctx.closePath(); fillStroke(ctx, tier >= 4 ? '#F2C14E' : '#8E9AAF');
+      top = -59;
+    } else if (tier >= 2) { ink(ctx); ellipse(ctx, -w / 2 - 8, -7, 9, 7); fillStroke(ctx, '#E3C16F'); }
+    // Scheunenwand
+    const wall = tier === 1 ? '#C08F62' : '#C8553D';
+    ink(ctx);
+    rr(ctx, -w / 2, -h, w, h, 2); fillStroke(ctx, wall);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(59,42,47,.35)'; ctx.beginPath();
+    for (let x = -w / 2 + 7; x < w / 2; x += 7) { ctx.moveTo(x, -h + 2); ctx.lineTo(x, -2); }
+    ctx.stroke(); ink(ctx);
+    const trim = tier === 1 ? '#E9C99C' : '#FBF3E0';
+    // Großes Tor mit Kreuzstreben
+    rr(ctx, -12, -21, 24, 21, 1); fillStroke(ctx, tier === 1 ? '#7A5640' : '#A83F2C');
+    ctx.strokeStyle = trim; ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.rect(-10.5, -19.5, 21, 19); ctx.moveTo(0, -19.5); ctx.lineTo(0, -0.5);
+    ctx.moveTo(-10.5, -19.5); ctx.lineTo(0, -0.5); ctx.moveTo(0, -19.5); ctx.lineTo(10.5, -0.5); ctx.stroke(); ink(ctx);
+    // Mansarddach
+    const k1 = -h - 13, peak = -h - 25 - tier;
+    const roof = tier === 1 ? '#E3C16F' : tier >= 4 ? '#5B6B8C' : '#6B3F3A';
+    poly([[-w / 2 - 6, -h + 3], [-w / 2 + 2, k1], [0, peak], [w / 2 - 2, k1], [w / 2 + 6, -h + 3]], roof);
+    if (tier >= 2) { ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w / 2 - 3, -h + 1); ctx.lineTo(-w / 2 + 3, k1 + 1); ctx.lineTo(0, peak + 3); ctx.lineTo(w / 2 - 3, k1 + 1); ctx.lineTo(w / 2 + 3, -h + 1); ctx.stroke(); ink(ctx); }
+    // Heuluke
+    rr(ctx, -6, k1 - 2, 12, 10, 1.5); fillStroke(ctx, '#3B2A2F');
+    ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i < 4; i++) { ctx.moveTo(-4 + i * 2.6, k1 + 8); ctx.lineTo(-5 + i * 3, k1 + 3); }
+    ctx.stroke(); ink(ctx);
+    top = Math.min(top ?? 0, peak);
+    // Wetterhahn
+    if (tier >= 3) {
+      ink(ctx, 1.8); ctx.beginPath(); ctx.moveTo(0, peak); ctx.lineTo(0, peak - 12); ctx.stroke();
+      const sw = Math.sin(t * 1.2) * 0.15;
+      ctx.save(); ctx.translate(0, peak - 14); ctx.scale(Math.cos(sw) || 1, 1);
+      ctx.beginPath(); ctx.moveTo(-6, 2); ctx.quadraticCurveTo(-2, -6, 3, -4); ctx.lineTo(6, -7); ctx.lineTo(5, -2); ctx.lineTo(7, 2); ctx.closePath();
+      fillStroke(ctx, tier >= 4 ? '#F2C14E' : '#6E7682'); ctx.restore();
+      top = Math.min(top, peak - 20);
+    }
+    return { top, w: w + 18 };
   }
 
+  // Schmiede: niedriges Steinhaus mit Pultdach, offener Esse und großem Kamin
   function schmiede(lvl, unlocked) {
     const tier = tierOf(lvl);
     if (!tier) return ruin(unlocked);
+    const w = 58, h = 26 + tier * 2;
     // Amboss
     ink(ctx, 2);
-    rr(ctx, -46, -12, 16, 6, 2); fillStroke(ctx, '#6E7682');
-    rr(ctx, -42, -6, 8, 6, 1); fillStroke(ctx, '#6E7682');
-    const info = house(tier, { w: 56, chimney: true, doorGlow: true, flag: '#8ECAE6' });
-    // Rauch aus dem Schornstein
-    for (let i = 0; i < 4; i++) {
-      const k = ((t * 0.5 + i / 4) % 1);
-      ctx.fillStyle = `rgba(210,204,198,${0.7 * (1 - k)})`;
-      circle(ctx, 28 - 18 + 5 + Math.sin(k * 6 + i) * 4, info.top + 2 - k * 40 + (tier >= 3 ? 18 : 0), 4 + k * 7); ctx.fill();
-    }
-    // Funken an der Tür
-    if (Math.random() < 0.08) parts.push({ x: curX - 2 + Math.random() * 4, y: curY - 6, vx: (Math.random() - 0.5) * 30, vy: -40, life: 0.5, max: 0.5, color: '#F39237', r: 1.6, g: 80 });
-    return info;
+    rr(ctx, -48, -13, 17, 6, 2); fillStroke(ctx, '#6E7682');
+    ctx.beginPath(); ctx.moveTo(-48, -12); ctx.lineTo(-53, -11); ctx.lineTo(-48, -8); ctx.closePath(); fillStroke(ctx, '#6E7682');
+    rr(ctx, -43, -7, 8, 7, 1); fillStroke(ctx, '#6E7682');
+    // Kamin links (hinter dem Dach)
+    const cTop = -h - 30 - tier * 4;
+    ink(ctx); rr(ctx, -w / 2 + 2, cTop, 14, -cTop - 4, 2); fillStroke(ctx, '#9C948A');
+    ctx.lineWidth = 1; ctx.beginPath();
+    for (let y = cTop + 7; y < -h; y += 7) { ctx.moveTo(-w / 2 + 2, y); ctx.lineTo(-w / 2 + 16, y); }
+    ctx.stroke(); ink(ctx);
+    rr(ctx, -w / 2, cTop - 4, 18, 6, 2); fillStroke(ctx, '#6E7682');
+    smoke(-w / 2 + 9, cTop - 6, 5, 46);
+    // Wand: Holz (Stufe 1-3), sonst Bruchstein
+    ink(ctx);
+    poly([[-w / 2, 0], [-w / 2, -h - 10], [w / 2, -h + 2], [w / 2, 0]], tier === 1 ? '#A47E5B' : '#B9B2A6');
+    ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(59,42,47,.4)'; ctx.beginPath();
+    if (tier === 1) { for (let x = -w / 2 + 8; x < w / 2; x += 8) { ctx.moveTo(x, -2); ctx.lineTo(x, -h - 8 + (x + w / 2) * 10 / w * 1.2 + 2); } }
+    else { for (let r = 0, y = -7; y > -h - 4; y -= 7, r++) { ctx.moveTo(-w / 2 + 2, y); ctx.lineTo(w / 2 - 2, y); for (let x = -w / 2 + (r % 2 ? 6 : 12); x < w / 2; x += 12) { ctx.moveTo(x, y); ctx.lineTo(x, y + 7); } } }
+    ctx.stroke(); ink(ctx);
+    // Offene Esse mit Glut
+    const fx = 10;
+    ctx.beginPath(); ctx.moveTo(fx - 13, 0); ctx.lineTo(fx - 13, -14); ctx.arc(fx, -14, 13, Math.PI, 0); ctx.lineTo(fx + 13, 0); ctx.closePath();
+    fillStroke(ctx, '#3B2A2F');
+    const fl = 0.75 + Math.sin(t * 9) * 0.12 + Math.sin(t * 23) * 0.06;
+    const g = ctx.createRadialGradient(fx, -4, 1, fx, -4, 16);
+    g.addColorStop(0, `rgba(255,214,120,${fl})`); g.addColorStop(0.5, `rgba(243,146,55,${fl * 0.8})`); g.addColorStop(1, 'rgba(243,146,55,0)');
+    ctx.fillStyle = g; ctx.fillRect(fx - 12, -26, 24, 26);
+    ctx.fillStyle = '#F39237'; for (let i = 0; i < 3; i++) { circle(ctx, fx - 6 + i * 6, -3, 3 + Math.sin(t * 8 + i * 2) * 0.8); ctx.fill(); }
+    // Pultdach
+    const roof = tier === 1 ? '#8C6A4A' : tier >= 3 ? '#5B6B8C' : '#6E7682';
+    poly([[-w / 2 - 6, -h - 8], [w / 2 + 9, -h + 4], [w / 2 + 9, -h + 9], [-w / 2 - 6, -h - 2]], roof);
+    if (tier >= 4) { ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-w / 2 - 4, -h - 9); ctx.lineTo(w / 2 + 7, -h + 3); ctx.stroke(); ink(ctx); }
+    // Schild mit Hammer am Ausleger
+    ink(ctx, 2);
+    ctx.beginPath(); ctx.moveTo(w / 2, -h + 6); ctx.lineTo(w / 2 + 12, -h + 6); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(w / 2 + 6, -h + 6); ctx.lineTo(w / 2 + 6, -h + 10); ctx.moveTo(w / 2 + 16, -h + 6); ctx.lineTo(w / 2 + 16, -h + 10); ctx.stroke(); ink(ctx, 2);
+    const sw = Math.sin(t * 1.6) * 0.06;
+    ctx.save(); ctx.translate(w / 2 + 11, -h + 10); ctx.rotate(sw);
+    rr(ctx, -8, 0, 16, 13, 3); fillStroke(ctx, tier >= 4 ? '#F2C14E' : '#E9C99C');
+    ctx.save(); ctx.rotate(-0.6); rr(ctx, -0.8, 1, 1.6, 9, 0.8); fillStroke(ctx, '#7A5640'); rr(ctx, -4, 0, 8, 3.5, 1); fillStroke(ctx, '#6E7682'); ctx.restore();
+    ctx.restore();
+    let top = cTop - 4;
+    if (tier >= 3) top = flag(-w / 2 + 9 + 12, -h - 9, '#8ECAE6') - 2;
+    // Funken aus der Esse
+    if (Math.random() < 0.1) parts.push({ x: curX + fx * curS, y: curY - 10 * curS, vx: (Math.random() - 0.5) * 30, vy: -45, life: 0.5, max: 0.5, color: '#F39237', r: 1.6, g: 80 });
+    return { top: Math.min(top, cTop - 4), w: w + 14 };
   }
 
   function dorfplatz(lvl) {
@@ -298,32 +445,70 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
     return { top, w: 70 };
   }
 
-  // Stufe 1: die „schiefe“ Taverne. Ab Stufe 2 gerade gerückt, mit Wrens Bogen am Schild.
+  // Taverne: zweistöckiges Gasthaus mit vorkragendem Fachwerk-Obergeschoss
+  // Stufe 1 noch schief; ab Stufe 2 gerade, mit Wrens Bogen und Zielscheibe.
   function taverne(lvl) {
     ctx.save();
     if (lvl <= 1) ctx.rotate(-0.04);
-    const tier = lvl <= 1 ? 2 : Math.max(2, tierOf(lvl));
-    const info = house(tier, { w: 62 + (lvl >= 4 ? 8 : 0), wall: '#F7E2C2' });
-    // Schild mit Krug
+    const tier = Math.max(2, tierOf(lvl));
+    const w = 56 + (lvl >= 4 ? 6 : 0), h1 = 22, h2 = 20, jw = w + 8;
+    // Fässer links
+    barrel(-w / 2 - 8, 0, 5.5);
+    if (lvl >= 3) barrel(-w / 2 - 19, 0, 5.5);
+    // Erdgeschoss
+    ink(ctx);
+    rr(ctx, -w / 2, -h1, w, h1, 2); fillStroke(ctx, tier >= 3 ? '#D9CDB4' : '#E9D3B0');
+    if (tier >= 3) { ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(59,42,47,.35)'; ctx.beginPath(); for (let y = -7; y > -h1; y -= 7) { ctx.moveTo(-w / 2 + 2, y); ctx.lineTo(w / 2 - 2, y); } ctx.stroke(); ink(ctx); }
+    // Doppeltür, warm leuchtend
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -12); ctx.arc(0, -12, 9, Math.PI, 0); ctx.lineTo(9, 0); ctx.closePath(); fillStroke(ctx, '#7A5640');
+    ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(0, 0); ctx.stroke(); ink(ctx);
+    // Fenster unten (Licht)
+    for (const x of [-w / 2 + 6, w / 2 - 18]) { rr(ctx, x, -16, 12, 9, 2); fillStroke(ctx, '#FFE7A0'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 6, -16); ctx.lineTo(x + 6, -7); ctx.stroke(); ink(ctx); }
+    // Obergeschoss (vorkragend), Fachwerk
+    rr(ctx, -jw / 2, -h1 - 4, jw, 5, 1); fillStroke(ctx, '#7A5640');
+    rr(ctx, -jw / 2 + 2, -h1 - h2 - 3, jw - 4, h2, 2); fillStroke(ctx, '#F7E2C2');
+    ctx.strokeStyle = '#7A5640'; ctx.lineWidth = 2.5; ctx.beginPath();
+    const top2 = -h1 - h2 - 3, bot2 = -h1 - 4;
+    for (const x of [-jw / 2 + 12, -6, 6, jw / 2 - 12]) { ctx.moveTo(x, top2 + 1); ctx.lineTo(x, bot2); }
+    ctx.moveTo(-jw / 2 + 3, top2 + 2); ctx.lineTo(-jw / 2 + 12, bot2); ctx.moveTo(jw / 2 - 3, top2 + 2); ctx.lineTo(jw / 2 - 12, bot2);
+    ctx.stroke(); ink(ctx);
+    for (const x of [-20, 9]) {
+      rr(ctx, x, top2 + 5, 11, 9, 2); fillStroke(ctx, '#FFE7A0');
+      if (lvl >= 3) { rr(ctx, x - 1, top2 + 14, 13, 3.5, 1.5); fillStroke(ctx, '#7FB069'); ctx.fillStyle = '#E07A5F'; circle(ctx, x + 3, top2 + 14, 1.8); ctx.fill(); circle(ctx, x + 8, top2 + 14, 1.8); ctx.fill(); }
+    }
+    // Steiles Dach mit Gaube und Kamin
+    const peak = top2 - 26 - (lvl >= 4 ? 4 : 0);
+    rr(ctx, jw / 2 - 20, peak + 8, 9, 18, 2); fillStroke(ctx, '#B5835A');
+    smoke(jw / 2 - 15.5, peak + 6, 3, 24); ink(ctx);
+    const roof = tier >= 3 ? '#5B6B8C' : '#C8553D';
+    poly([[-jw / 2 - 6, top2 + 3], [jw / 2 + 6, top2 + 3], [0, peak]], roof);
+    if (tier >= 4) { ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-jw / 2 - 2, top2); ctx.lineTo(0, peak + 5); ctx.lineTo(jw / 2 + 2, top2); ctx.stroke(); ink(ctx); }
+    rr(ctx, -6, peak + 12, 12, 10, 2); fillStroke(ctx, '#FFE7A0');
+    // Wirtshausschild mit Krug am Ausleger
     ink(ctx, 2);
-    rr(ctx, -40, -30, 3, 14, 1); fillStroke(ctx, '#7A5640');
-    rr(ctx, -50, -18, 16, 12, 3); fillStroke(ctx, '#F2C14E');
-    rr(ctx, -46, -16, 7, 8, 1.5); fillStroke(ctx, '#FBF3E0');
+    ctx.beginPath(); ctx.moveTo(-jw / 2 + 2, bot2 - 6); ctx.lineTo(-jw / 2 - 12, bot2 - 6); ctx.stroke();
+    ctx.save(); ctx.translate(-jw / 2 - 8, bot2 - 6); ctx.rotate(Math.sin(t * 1.4) * 0.07);
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-5, 3); ctx.moveTo(5, 0); ctx.lineTo(5, 3); ctx.stroke(); ink(ctx, 2);
+    rr(ctx, -8, 3, 16, 13, 3); fillStroke(ctx, '#F2C14E');
+    rr(ctx, -4, 5.5, 7, 8, 1.5); fillStroke(ctx, '#FBF3E0'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(3, 9.5, 2.5, -1.4, 1.4); ctx.stroke();
+    ctx.restore(); ink(ctx);
+    let top = peak;
     if (lvl >= 2) {
       // Bogen und Zielscheibe neben der Tür
-      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(46, -20, 12, -1.2, 1.2); ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = '#B5835A'; ctx.beginPath(); ctx.arc(46, -20, 12, -1.2, 1.2); ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(w / 2 + 6, -12, 11, -1.2, 1.2); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#B5835A'; ctx.beginPath(); ctx.arc(w / 2 + 6, -12, 11, -1.2, 1.2); ctx.stroke();
       ink(ctx, 2);
-      circle(ctx, 58, -10, 8); fillStroke(ctx, '#FBF3E0'); circle(ctx, 58, -10, 4.5); fillStroke(ctx, '#E07A5F'); circle(ctx, 58, -10, 1.5); fillStroke(ctx, '#FBF3E0');
-      // Laternen leuchten
+      circle(ctx, w / 2 + 16, -8, 7.5); fillStroke(ctx, '#FBF3E0'); circle(ctx, w / 2 + 16, -8, 4.2); fillStroke(ctx, '#E07A5F'); circle(ctx, w / 2 + 16, -8, 1.4); fillStroke(ctx, '#FBF3E0');
+      // Laterne an der Tür
       const glow = 0.6 + Math.sin(t * 3) * 0.15;
-      ctx.fillStyle = `rgba(255,231,160,${glow})`; circle(ctx, -30, -40, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = `rgba(255,231,160,${glow})`; circle(ctx, 14, -h1 + 4, 4); ctx.fill(); ctx.stroke();
     }
+    if (tier >= 3) top = flag(0, peak, '#F2C14E');
     ctx.restore();
-    return info;
+    return { top, w: jw + 24 };
   }
 
-  let curX = 0, curY = 0, frameDt = 1 / 60;
+  let curX = 0, curY = 0, curS = 1, frameDt = 1 / 60;
 
   function drawBuilding(id, x, gy, s, lvl) {
     const a = anim[id];
@@ -334,7 +519,7 @@ export function createVillageScene({ ctx, size, bus, getState, getTopInset, onBu
       sy = 1 + Math.sin(k * Math.PI * 3) * 0.12 * k;
       sx = 1 - Math.sin(k * Math.PI * 3) * 0.06 * k;
     }
-    curX = x; curY = gy;
+    curX = x; curY = gy; curS = s;
     ctx.save();
     ctx.translate(x, gy);
     ctx.scale(s * sx, s * sy);
