@@ -1,6 +1,6 @@
 // Einstiegspunkt: verbindet Spiellogik, Speichern, Darstellung und Bedienung.
 import { BALANCE as B } from './config/balance.js';
-import { HEROES, AREAS, ENEMIES } from './config/content.js';
+import { HEROES, AREAS, ENEMIES, LEGENDARIES } from './config/content.js';
 import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
@@ -28,6 +28,13 @@ if (!isNew && !state.settings.magieNotice) {
   const fizz = !!state.progress.bossDefeated[1] && recruit(state, 'fizzwick');
   if (state.progress.bossDefeated[1] && state.progress.highest.length < 3) state.progress.highest.push(1);
   state.notices = [...(state.notices || []), { id: 'v7-magie', fizz }];
+}
+// v0.8.0: Sela & Ork-Steppe. Wer Rasselbein schon besiegt hat, bekommt Sela sofort.
+if (!isNew && !state.settings.selaNotice) {
+  state.settings.selaNotice = true;
+  const sela = !!state.progress.bossDefeated[2] && recruit(state, 'sela');
+  if (state.progress.bossDefeated[2] && state.progress.highest.length < 4) state.progress.highest.push(1);
+  if (sela) state.notices = [...(state.notices || []), { id: 'v8-sela' }];
 }
 let combat = null;
 let speed = 1; // Debug-Zeitraffer
@@ -170,8 +177,9 @@ function openDebug() {
           for (let i = 0; i < 5; i++) {
             const r = [0, 1, 2, 3, 4][Math.floor(Math.random() * 5)];
             const ilvl = state.progress.area * B.combat.stagesPerArea + state.progress.highest[state.progress.area];
-            const leg = r === 4 ? ['kochtopf', 'steinherz', 'knochenmantel'][Math.floor(Math.random() * 3)] : null;
-            receive(state, makeItem(state, ilvl, r, leg ? { kochtopf: 'helm', steinherz: 'amulet', knochenmantel: 'armor' }[leg] : undefined, leg));
+            const keys = Object.keys(LEGENDARIES);
+            const leg = r === 4 ? keys[Math.floor(Math.random() * keys.length)] : null;
+            receive(state, makeItem(state, ilvl, r, leg ? LEGENDARIES[leg].slot : undefined, leg));
           }
           persist(); toast('5 Teile in den Rucksack');
         }),
@@ -234,7 +242,7 @@ function updateTopbar(dt) {
   setText(goldEl, fmt(shownGold));
   setText(holzEl, fmt(state.resources.holz));
   const key = state.party.join();
-  if (key !== chipParty) { chipParty = key; chipEl.replaceChildren(...state.party.map((id) => chipRow(id).el)); }
+  if (key !== chipParty) { chipParty = key; chipEl.replaceChildren(...state.party.map((id) => chipRow(id).el)); chipEl.classList.toggle('n4', state.party.length >= 4); }
   for (const id of state.party) {
     const r = chipRow(id), hh = state.heroes[id];
     setText(r.lvl, String(hh.level));
@@ -293,8 +301,10 @@ bus.on('bossDefeated', ({ area }) => {
       'Neues Gebiet: Goblin-Höhlen. Deine Gruppe zieht automatisch weiter. Zurück in den Flüsterwald kommst du jederzeit im Tab „Kampf“.'],
     ['Brockenbauch ist besiegt! 🎉', 'Der Höhlentroll bröckelt zu Kieselsteinen zusammen. Hinter ihm klappert ein Käfig, darin ein empörter kleiner Gnom mit Spitzhut.',
       'Neues Gebiet: Nebelfriedhof. Dort helfen Bruno und Wren ihre Waffen wenig gegen Geister – Magie dagegen schon.'],
-    ['Rasselbein ist besiegt! 🎉', 'Der Knochenkönig fällt klappernd in sich zusammen, seine Krone rollt über die Grabsteine. Der Nebel lichtet sich …',
-      'Hier endet dieser Prototyp. Weitere Gebiete folgen. Deine Gruppe kann weiter trainieren und Rasselbein erneut herausfordern.'],
+    ['Rasselbein ist besiegt! 🎉', 'Der Knochenkönig fällt klappernd in sich zusammen, seine Krone rollt über die Grabsteine. Im Nebel kniet eine Klerikerin – ihr Licht hat die Untoten die ganze Zeit von der Kapelle ferngehalten.',
+      'Neues Gebiet: Ork-Steppe. Orks tragen Rüstung – Fizzwicks Blitz knackt sie. Und eine Heilerin wird dort Gold wert sein.'],
+    ['Grimmzahn ist besiegt! 🎉', 'Der Ork-Kriegsfürst stolpert über seine eigene Axt und sein Horn tutet ein letztes, beleidigtes Mal. Die Orks rennen in alle Richtungen davon.',
+      'Hier endet dieser Prototyp. Als Nächstes: der Schurke Nyx und der Frostgipfel mit der Frostwyrm Glitzerkralle. Deine Gruppe kann weiter trainieren und Grimmzahn erneut herausfordern.'],
   ][area];
   if (!texts) return;
   const joiner = B.bossRecruit[area];
@@ -311,7 +321,11 @@ function welcomeHero(id) {
   openModal({
     title: `${d.name} ist da!`,
     body: h('div', {},
-      ...(id === 'fizzwick' ? [
+      ...(id === 'sela' ? [
+        h('p', {}, '„Ihr habt Rasselbein besiegt? Dann brauche ich hier keine Wache mehr zu halten.“ Sela schultert ihren Sonnenkolben. „Ich komme mit. Irgendwer muss euch ja wieder zusammenflicken.“'),
+        h('p', {}, 'Sela ist Heilerin: Heillicht heilt die am schwersten verletzte Figur, Segen stärkt die ganze Gruppe, Läuterung trifft alle Gegner mit Licht. Licht wirkt besonders gegen Untote.'),
+        h('p', { class: 'muted small' }, 'Unter Sela zeigt das Schild ihre Heilung pro Sekunde (grün) statt Schaden. Kolben kann nur Sela tragen.'),
+      ] : id === 'fizzwick' ? [
         h('p', {}, '„Endlich! Drei Wochen in diesem Käfig, und der Troll hat nur Steinsuppe gekocht.“ Fizzwick rückt seinen Hut zurecht. „Feuer, Eis, Blitz – sucht euch was aus.“'),
         h('p', {}, 'Fizzwick zaubert aus der letzten Reihe. Seine Magie trifft Schwachstellen: Feuer brennt Untote und Natur, Blitz knackt Gepanzerte, Eis verlangsamt.'),
         h('p', { class: 'muted small' }, 'Unter jedem Lebensbalken zeigen kleine Kreise, welches Element gut (▲ grün) oder schlecht (▼ rot) wirkt. Fizzwick trägt Zauberstäbe.'),
@@ -370,6 +384,15 @@ function showNotices() {
           : h('p', {}, 'Wer Brockenbauch besiegt, befreit den Gnom-Magier Fizzwick. Er zaubert mit Feuer, Eis und Blitz.'),
         h('p', {}, 'Gegner haben jetzt Schwächen: Kleine Kreise unter dem Lebensbalken zeigen, welches Element gut (▲) oder schlecht (▼) wirkt. Geister im neuen Gebiet „Nebelfriedhof“ spüren Schwerter und Pfeile kaum.'),
         n.fizz ? h('p', { class: 'muted small' }, 'Der Nebelfriedhof ist offen: Wechsle im Tab „Kampf“ das Gebiet.') : null),
+      buttons: [{ label: 'Weiter', primary: true, onClick: () => showNotices() }],
+    });
+  } else if (n.id === 'v8-sela') {
+    openModal({
+      title: 'Neu: Sela & die Ork-Steppe',
+      body: h('div', {},
+        h('p', {}, 'Am Nebelfriedhof hat eine Klerikerin auf euch gewartet: Sela! Sie heilt, segnet die Gruppe und straft mit Licht.'),
+        h('p', {}, 'Hinter dem Friedhof beginnt die Ork-Steppe mit Raufbolden, Warg-Reitern, Schamanen, Steingolems und dem Kriegsfürsten Grimmzahn.'),
+        h('p', { class: 'muted small' }, 'Die Ork-Steppe ist offen: Wechsle im Tab „Kampf“ das Gebiet.')),
       buttons: [{ label: 'Weiter', primary: true, onClick: () => showNotices() }],
     });
   } else if (n.id === 'v4-gruppe') {

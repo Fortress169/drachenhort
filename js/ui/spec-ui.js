@@ -26,6 +26,12 @@ const ICONS = {
   arkanschild:       ['#B8A1D9', '<circle cx="12" cy="12" r="9" fill="#E6DDF5"/><path d="M12 5.5 7 7.5v4c0 3 2 5.2 5 6.3 3-1.1 5-3.3 5-6.3v-4z"/>'],
   elementarfokus:    ['#FBF3E0', '<path d="M12 2 21 12 12 22 3 12z" fill="#F2C14E"/><path d="M12 2v20M3 12h18" fill="none"/><circle cx="12" cy="12" r="2.4" fill="#E07A5F"/>'],
   zeitkruemmer:      ['#8ECAE6', '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5" fill="none"/><path d="M9.5 19.5h5l-2.5-2.5z"/>'],
+  hueterin:          ['#9BE08A', '<path d="M12 20.5S3.5 15 3.5 9A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20.5 9c0 6-8.5 11.5-8.5 11.5z"/><path d="M12 9.5v6M9 12.5h6" fill="none" stroke="#FBF3E0" stroke-width="2.2"/>'],
+  inquisitorin:      ['#FFE98A', '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M4.9 19.1l2.5-2.5M16.6 7.4l2.5-2.5" fill="none" stroke-width="2"/>'],
+  schutzengel:       ['#CDEBF5', '<ellipse cx="12" cy="4.5" rx="5" ry="1.8" fill="none" stroke="#F2C14E" stroke-width="2"/><circle cx="12" cy="10" r="3"/><path d="M12 13c-2 0-3 2-3 5h6c0-3-1-5-3-5zM9 14c-3-1-6-3-6.5-6 2 .5 5 2 6.5 4M15 14c3-1 6-3 6.5-6-2 .5-5 2-6.5 4"/>'],
+  kreuzzug:          ['#F2C14E', '<path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" fill="#FBF6EA"/><path d="M12 7v10M8 11h8" fill="none" stroke="#F2C14E" stroke-width="2.6"/>'],
+  gnade:             ['#9BE08A', '<path d="M4 14c2-1 4-1 6 0l5 2c1 .5 1 2-.5 2H10M4 20l3-1h7l6-4c1-.7 0-2.2-1-1.7L14 16"/><circle cx="15" cy="6" r="3" fill="#FFE98A"/>'],
+  sonnenzorn:        ['#F39237', '<circle cx="12" cy="12" r="5" fill="#F2C14E"/><path d="M12 1.5 13.5 6h-3zM12 22.5 10.5 18h3zM1.5 12 6 10.5v3zM22.5 12 18 13.5v-3zM4.6 4.6 8.8 7l-1.8 1.8zM19.4 19.4 15.2 17l1.8-1.8zM4.6 19.4 7 15.2l1.8 1.8zM19.4 4.6 17 8.8 15.2 7z"/>'],
   todesschuss:       ['#B8A1D9', '<circle cx="15" cy="9" r="6.5"/><circle cx="15" cy="9" r="2.6" fill="#FBF3E0"/><path d="M2.5 21.5 14 10M2.5 21.5v-4M2.5 21.5h4" fill="none"/>'],
 };
 

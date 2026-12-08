@@ -4,6 +4,7 @@ export const AREAS = [
   {
     id: 'fluesterwald',
     name: 'Flüsterwald',
+    short: 'Wald',
     palette: {
       skyTop: '#BFE3D0', skyBottom: '#FBF3E0',
       far: '#A9D19B', mid: '#86B874', near: '#5E9450',
@@ -20,6 +21,7 @@ export const AREAS = [
   {
     id: 'hoehlen',
     name: 'Goblin-Höhlen',
+    short: 'Höhlen',
     cave: true,
     palette: {
       skyTop: '#1F3A44', skyBottom: '#3E6B6E',
@@ -37,6 +39,7 @@ export const AREAS = [
   {
     id: 'friedhof',
     name: 'Nebelfriedhof',
+    short: 'Friedhof',
     graveyard: true,
     palette: {
       skyTop: '#5D5A8E', skyBottom: '#C9BEE0',
@@ -50,6 +53,24 @@ export const AREAS = [
       { from: 5, enemies: ['klapperskelett', 'irrlicht', 'skelettBogner', 'grabwichtel'] },
     ],
     boss: 'rasselbein',
+  },
+  {
+    id: 'steppe',
+    name: 'Ork-Steppe',
+    short: 'Steppe',
+    steppe: true,
+    palette: {
+      skyTop: '#E58F65', skyBottom: '#F8D9A0',
+      far: '#C98A63', mid: '#B4704C', near: '#9A5A3C',
+      ground: '#A0714A', groundTop: '#C9A65A', trunk: '#6E4A33',
+      sun: '#FFE2A8', grass: '#D8B560', tent: '#8C5A3C',
+    },
+    pools: [
+      { from: 1, enemies: ['orkRaufbold', 'wargReiter'] },
+      { from: 3, enemies: ['orkRaufbold', 'wargReiter', 'orkSchamane'] },
+      { from: 5, enemies: ['orkRaufbold', 'wargReiter', 'orkSchamane', 'steingolem'] },
+    ],
+    boss: 'grimmzahn',
   },
 ];
 
@@ -83,10 +104,21 @@ export const ENEMIES = {
                     summon: { enemy: 'klapperskelett', every: 13, max: 2 },
                     // Knochenpanzer: hält nur physischen Schaden ab, Magie geht durch
                     stoneskin: { every: 14, duration: 5, reduce: 0.75, physOnly: true, label: 'Knochenpanzer!' } },
+  // Ork-Steppe
+  orkRaufbold:  { name: 'Ork-Raufbold', kind: 'humanoid', tags: ['gepanzert'], hp: 1.25, atk: 1.1, interval: 1.35 },
+  wargReiter:   { name: 'Warg-Reiter', kind: 'humanoid', hp: 0.9, atk: 0.9, interval: 0.8 },
+  orkSchamane:  { name: 'Ork-Schamane', kind: 'humanoid', hp: 0.9, atk: 0.7, interval: 1.7,
+                  heal: { every: 7, pct: 0.15 } },
+  steingolem:   { name: 'Steingolem', kind: 'riese', tags: ['gepanzert'], hp: 2.1, atk: 0.85, interval: 2.0 },
+  grimmzahn:    { name: 'Grimmzahn', title: 'Ork-Kriegsfürst', kind: 'humanoid', tags: ['gepanzert'], scale: 1.3,
+                  hp: 1.0, atk: 1.0, interval: 1.9, boss: true,
+                  summon: { enemy: 'orkRaufbold', every: 15, max: 1 },
+                  // Kriegsschrei: greift eine Weile viel schneller an
+                  enrage: { every: 13, duration: 4, speed: 0.7, label: 'Kriegsschrei!' } },
 };
 
-// Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf,
-// solange es die Klerikerin mit Licht noch nicht gibt).
+// Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf:
+// Sela mit Licht kommt erst nach dem Nebelfriedhof, Fizzwick soll dort nicht schwächer werden).
 export const ELEMENTS = {
   phys:     { name: 'Physisch', color: '#C9D1D9' },
   feuer:    { name: 'Feuer',    color: '#F39237' },
@@ -160,6 +192,7 @@ export const LEGENDARIES = {
   kochtopf:  { slot: 'helm', boss: 'grunzbart', name: 'Grunzbarts Kochtopf', text: 'Wer die Trägerin oder den Träger angreift, lacht sich manchmal kaputt und ist 2 s betäubt.' },
   steinherz: { slot: 'amulet', boss: 'brockenbauch', name: 'Brockenbauchs Steinherz', text: 'Wer es trägt, steht nach einem Sturz doppelt so schnell wieder auf.' },
   knochenmantel: { slot: 'armor', boss: 'rasselbein', name: 'Rasselbeins Knochenmantel', text: 'Jeder sechste Angriff rasselt einfach durch die Trägerin oder den Träger hindurch.' },
+  kriegshorn: { slot: 'amulet', boss: 'grimmzahn', name: 'Grimmzahns Kriegshorn', text: 'Jeder fünfte Angriff ist ein Hornstoß: Das Ziel ist 1 s betäubt.' },
 };
 
 // Helden. weapon: Geschlecht und Namen der Waffen, die nur dieser Held tragen kann.
@@ -170,9 +203,11 @@ export const HEROES = {
            weapon: { gender: 'm', nouns: ['Kurzbogen', 'Jagdbogen', 'Langbogen', 'Elfenbogen'] } },
   fizzwick: { name: 'Fizzwick', className: 'Magier', role: 'Zaubert aus der letzten Reihe: Feuer, Eis und Blitz.',
            weapon: { gender: 'm', nouns: ['Zauberstab', 'Eichenstab', 'Kristallstab', 'Sternenstab'] } },
+  sela: { name: 'Sela', className: 'Klerikerin', role: 'Heilt die Gruppe und straft mit Licht.',
+           weapon: { gender: 'm', nouns: ['Holzkolben', 'Streitkolben', 'Sonnenkolben', 'Lichtkolben'] } },
 };
-export const HERO_IDS = ['bruno', 'wren', 'fizzwick'];
-export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab' };
+export const HERO_IDS = ['bruno', 'wren', 'fizzwick', 'sela'];
+export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab', sela: 'Kolben' };
 
 export const SKILLS = {
   schildstoss: {
@@ -210,7 +245,19 @@ export const SKILLS = {
   kettenblitz: {
     hero: 'fizzwick', name: 'Kettenblitz', unlock: 5, maxRank: 5, element: 'blitz',
     desc: (v) => `Ein Blitz springt durch bis zu ${v.jumps} Gegner, je ${pct(v.dmg)} Blitzschaden.`,
-  }
+  },
+  heillicht: {
+    hero: 'sela', name: 'Heillicht', unlock: 1, maxRank: 5, element: 'licht',
+    desc: (v) => `Heilt die am schwersten verletzte Figur um ${pct(v.heal)} von Selas Max-LP.`,
+  },
+  segen: {
+    hero: 'sela', name: 'Segen', unlock: 3, maxRank: 5, element: 'licht',
+    desc: (v) => `Die ganze Gruppe bekommt ${v.duration} s lang +${pct(v.atk)} Angriff.`,
+  },
+  laeuterung: {
+    hero: 'sela', name: 'Läuterung', unlock: 5, maxRank: 5, element: 'licht',
+    desc: (v) => `Lichtsäulen treffen alle Gegner für ${pct(v.dmg)} Lichtschaden.`,
+  },
 };
 
 export function pct(x, d = 0) { return `${(x * 100).toFixed(d).replace('.', ',')} %`; }
@@ -255,4 +302,16 @@ export const TALENTS = {
                        desc: (v) => `+${pct(v.weakDmg)} Schaden, wenn ein Gegner schwach gegen das Element ist.` },
   zeitkruemmer:      { hero: 'fizzwick', tier: 2, name: 'Zeitkrümmer', short: 'Kürzere Abklingzeiten',
                        desc: (v) => `Alle Zauber sind ${pct(v.cdr)} schneller wieder bereit.` },
+  hueterin:          { hero: 'sela', tier: 0, name: 'Hüterin', short: 'Heilt alle',
+                       desc: (v) => `Heilung +${pct(v.healPct)}. Heillicht heilt dazu alle anderen um ${pct(v.healAll)} davon.` },
+  inquisitorin:      { hero: 'sela', tier: 0, name: 'Inquisitorin', short: 'Licht-Schaden',
+                       desc: (v) => `+${pct(v.lightPct)} Lichtschaden. Läuterung ist ${pct(v.purgeCdr)} schneller wieder bereit.` },
+  schutzengel:       { hero: 'sela', tier: 1, name: 'Schutzengel', short: 'Schneller wieder auf',
+                       desc: (v) => `Gefallene stehen ${pct(v.reviveFast)} schneller wieder auf, mit ${pct(v.reviveHp)} statt 40 % Leben.` },
+  kreuzzug:          { hero: 'sela', tier: 1, name: 'Kreuzzug', short: 'Stärkerer Segen',
+                       desc: (v) => `Segen gibt zusätzlich +${pct(v.segenPlus)} Angriff und +${pct(v.segenSpeed)} Angriffstempo.` },
+  gnade:             { hero: 'sela', tier: 2, name: 'Gnade', short: 'Öfter heilen',
+                       desc: (v) => `Heillicht ist ${pct(v.healCdr)} schneller wieder bereit.` },
+  sonnenzorn:        { hero: 'sela', tier: 2, name: 'Sonnenzorn', short: 'Läuterung betäubt',
+                       desc: (v) => `Läuterung macht +${pct(v.purgePlus)} Schaden und betäubt alle ${String(v.purgeStun).replace('.', ',')} s.` },
 };

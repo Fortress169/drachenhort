@@ -13,7 +13,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
   const ents = new Map();   // id → Darstellungszustand
-  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [], orbs = [];
+  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [], orbs = [], pillars = [];
   let lastKill = { id: 0, x: 0 };
   let banner = null;
   const fx = {}; // Darstellungszustand je Held
@@ -32,10 +32,10 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
 
   const groundY = () => H * 0.84;
   // Bruno vorne, dahinter Wren, ganz hinten Fizzwick
-  const SLOTS_X = { 1: [0.24], 2: [0.31, 0.13], 3: [0.355, 0.225, 0.1] };
+  const SLOTS_X = { 1: [0.24], 2: [0.31, 0.13], 3: [0.355, 0.225, 0.1], 4: [0.4, 0.29, 0.18, 0.07] };
   const heroX = (id = 'bruno') => {
     const party = getState().party || ['bruno'];
-    const xs = SLOTS_X[Math.min(3, party.length)] || SLOTS_X[1];
+    const xs = SLOTS_X[Math.min(4, party.length)] || SLOTS_X[1];
     return W * (xs[Math.max(0, party.indexOf(id))] ?? xs[0]);
   };
   // Texte über den Köpfen leicht versetzen, damit sie sich nicht überlappen
@@ -89,6 +89,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       hfx(heroId).lunge = 1;
       if (heroId === 'wren') shoot('wren', enemy);
       if (heroId === 'fizzwick') cast('fizzwick', enemy, ELEMENTS[element].color);
+      if (heroId === 'sela') cast('sela', enemy, '#FFE98A', 5);
     }
     const y = groundY() - 50 * enemyScale(enemy) - (ENEMIES[enemy.key].flying ? 20 : 0);
     // Schwäche getroffen: Zahl in Elementfarbe und größer, Widerstand: grau und kleiner
@@ -135,7 +136,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     addText(heroX(heroId), groundY() - 80, '+' + fmt(amount), '#8BD17A', leech ? 15 : 19, { vy: -50, g: 0, vx: 0 });
     burst(heroX(heroId), groundY() - 35, leech ? 6 : 14, ['#8BD17A', '#D8F5C8'], 60, 0.8, 3);
   });
-  bus.on('skill', ({ id, heroId, target }) => {
+  bus.on('skill', ({ id, heroId, target, ally }) => {
     const x = heroX(heroId);
     addText(x, groundY() - 100 - textLift(heroId), SKILLS[id].name, '#FBF3E0', 14, { vy: -25, g: 0, vx: 0, life: 1.1 });
     if (id === 'feuerball' && target) {
@@ -162,6 +163,27 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       for (const e of getCombat().enemies) {
         const s = ent(e);
         for (let i = 0; i < 4; i++) arrows.push({ x0: s.x - 40 + Math.random() * 30, y0: getTopInset() + 10, x1: s.x - 12 + i * 8, y1: groundY() - 10 - Math.random() * 30, life: 0.25 + i * 0.05, max: 0.25, delay: i * 0.05 });
+      }
+    }
+    if (id === 'heillicht' && ally) {
+      hfx(heroId).cheer = 0.6;
+      const ax = heroX(ally);
+      pillars.push({ x: ax, w: 22, life: 0.6, max: 0.6, color: '255,243,176' });
+      rings.push({ x: ax, y: groundY() - 36, r: 6, max: 30, life: 0.5, maxLife: 0.5, color: '#FFE98A' });
+    }
+    if (id === 'segen') {
+      hfx(heroId).cheer = 1;
+      for (const h of getCombat().heroes) {
+        rings.push({ x: heroX(h.id), y: groundY() - 40, r: 8, max: 50, life: 0.7, maxLife: 0.7, color: '#FFE98A' });
+        burst(heroX(h.id), groundY() - 50, 8, ['#FFF3B0', '#F2C14E'], 70, 0.8, 2.5);
+      }
+    }
+    if (id === 'laeuterung') {
+      hfx(heroId).lunge = 1.2;
+      for (const e of getCombat().enemies) {
+        const s = ent(e);
+        pillars.push({ x: s.x, w: 34 * enemyScale(e), life: 0.55, max: 0.55, color: '255,243,176' });
+        burst(s.x, groundY() - 20, 10, ['#FFF3B0', '#FFFFFF', '#F2C14E'], 110, 0.6, 3);
       }
     }
     if (id === 'adlerauge') {
@@ -224,6 +246,17 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       burst(s.x, y1, 6, ['#F2C14E', '#FFF6D8'], 100, 0.35, 2.5);
       x0 = s.x; y0 = y1;
     }
+  });
+  bus.on('horn', ({ enemy }) => {
+    const s = ents.get(enemy.id); if (!s) return;
+    addText(s.x, groundY() - 84, 'Hornstoß!', '#F2C14E', 14, { vy: -30, g: 0, vx: 0, life: 1 });
+  });
+  bus.on('enrage', ({ enemy }) => {
+    const s = ent(enemy);
+    const ty = Math.max(getTopInset() + 48, groundY() - 140);
+    addText(s.x, ty, ENEMIES[enemy.key].enrage.label, '#F08A70', 18, { vy: -8, g: 0, vx: 0, life: 1.5 });
+    addText(s.x, ty + 20, 'Greift schneller an', '#FBF3E0', 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
+    rings.push({ x: s.x, y: groundY() - 50, r: 10, max: 90, life: 0.6, maxLife: 0.6, color: '#E07A5F' });
   });
   bus.on('dodge', ({ heroId }) => {
     addText(heroX(heroId), groundY() - 80, 'Durchgerasselt!', '#D8CCF0', 13, { vy: -35, g: 0, vx: 0, life: 1 });
@@ -415,8 +448,90 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
+  // Ork-Steppe: Abendhimmel, tief stehende Sonne, Tafelberge, Zelte und Totems, trockenes Gras
+  function drawSteppe(pal) {
+    const gy = groundY();
+    const g = ctx.createLinearGradient(0, 0, 0, gy);
+    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // große, tiefe Sonne mit Hof
+    const sx = W * 0.72, sy = gy - H * 0.3;
+    const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 90);
+    sg.addColorStop(0, 'rgba(255,226,168,.9)'); sg.addColorStop(1, 'rgba(255,226,168,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 90, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.sun; ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2); ctx.fill();
+    // Wolkenstreifen
+    ctx.fillStyle = 'rgba(255,240,220,.45)';
+    for (let i = 0; i < 4; i++) {
+      const y = getTopInset() + 30 + i * 22, x = ((hash(i + 3) * W + t * (4 + i)) % (W + 160)) - 80;
+      ctx.beginPath(); ctx.ellipse(x, y, 60 + hash(i) * 40, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.5)';
+    // Tafelberge (ferne Ebene)
+    const tileF = 170, oF = scroll * 0.1, fF = Math.floor(oF / tileF) - 1;
+    ctx.fillStyle = pal.far;
+    for (let i = fF; i < fF + W / tileF + 3; i++) {
+      const x = i * tileF - oF + hash(i + 40) * 50, hh = H * (0.2 + hash(i + 41) * 0.14), w = 60 + hash(i + 42) * 60;
+      ctx.beginPath(); ctx.moveTo(x - w, gy); ctx.lineTo(x - w * 0.62, gy - hh); ctx.lineTo(x + w * 0.55, gy - hh - 4); ctx.lineTo(x + w, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,226,168,.25)'; ctx.fillRect(x - w * 0.6, gy - hh + 6, w * 1.1, 3); ctx.fillStyle = pal.far;
+    }
+    // Hügelkette
+    const o1 = scroll * 0.2;
+    ctx.fillStyle = pal.mid; ctx.beginPath(); ctx.moveTo(0, gy);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, gy - H * 0.1 + Math.sin((x + o1) / 70) * 8 + Math.sin((x + o1) / 27) * 3);
+    ctx.lineTo(W, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Zelte, Totems, Dornbüsche (mittlere Ebene)
+    const tile = 130, o2 = scroll * 0.4, first = Math.floor(o2 / tile) - 1;
+    for (let i = first; i < first + W / tile + 3; i++) {
+      const x = i * tile - o2 + hash(i + 61) * 40, kind = hash(i + 62), base = gy - 6;
+      if (kind < 0.35) {
+        // Ork-Zelt mit Stangen
+        ctx.fillStyle = pal.tent; ctx.beginPath(); ctx.moveTo(x - 26, base); ctx.lineTo(x, base - 42); ctx.lineTo(x + 26, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(59,42,47,.55)'; ctx.beginPath(); ctx.moveTo(x - 6, base); ctx.lineTo(x, base - 18); ctx.lineTo(x + 6, base); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 4, base - 48); ctx.lineTo(x, base - 40); ctx.moveTo(x + 5, base - 49); ctx.lineTo(x, base - 40); ctx.stroke();
+        ctx.fillStyle = '#E07A5F'; ctx.beginPath(); ctx.moveTo(x + 5, base - 49); ctx.lineTo(x + 15, base - 46 + Math.sin(t * 4 + i) * 2); ctx.lineTo(x + 5, base - 43); ctx.closePath(); ctx.fill();
+      } else if (kind < 0.6) {
+        // Totem mit Schädel
+        ctx.fillStyle = pal.trunk; ctx.beginPath(); ctx.roundRect(x - 4, base - 50, 8, 50, 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#F1ECE0'; ctx.beginPath(); ctx.arc(x, base - 54, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3B2A2F'; ctx.fillRect(x - 4, base - 56, 2.5, 2.5); ctx.fillRect(x + 1.5, base - 56, 2.5, 2.5);
+        ctx.fillStyle = '#C9A65A'; ctx.beginPath(); ctx.moveTo(x - 4, base - 40); ctx.lineTo(x - 16, base - 44); ctx.lineTo(x - 4, base - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        // Dornbusch
+        ctx.fillStyle = pal.near;
+        ctx.beginPath(); ctx.arc(x, base, 14 + hash(i) * 6, Math.PI, 0); ctx.arc(x + 14, base, 9, Math.PI, 0); ctx.fill(); ctx.stroke();
+      }
+    }
+    // Boden: Ocker mit Rissen und Grasbüscheln
+    ctx.fillStyle = pal.ground; ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = pal.groundTop; ctx.fillRect(0, gy - 3, W, 7);
+    ctx.beginPath(); ctx.moveTo(0, gy - 3); ctx.lineTo(W, gy - 3); ctx.stroke();
+    const tile4 = 36, f4 = Math.floor(scroll / tile4) - 1;
+    for (let i = f4; i < f4 + W / tile4 + 2; i++) {
+      const x = i * tile4 - scroll + hash(i) * 20, y = gy + 12 + hash(i + 2) * (H - gy - 18);
+      if (hash(i + 5) < 0.55) {
+        ctx.strokeStyle = 'rgba(59,42,47,.25)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x, y + 2); ctx.lineTo(x + 7, y - 1); ctx.stroke();
+      } else {
+        ctx.strokeStyle = pal.grass; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x - 4, y - 5); ctx.moveTo(x, y + 3); ctx.lineTo(x + 1, y - 7); ctx.moveTo(x, y + 3); ctx.lineTo(x + 5, y - 4); ctx.stroke();
+      }
+    }
+    // Grasbüschel am Horizont (vorne)
+    const tile5 = 48, o5 = scroll * 0.85, f5 = Math.floor(o5 / tile5) - 1;
+    ctx.strokeStyle = pal.grass; ctx.lineWidth = 2.2;
+    for (let i = f5; i < f5 + W / tile5 + 2; i++) {
+      if (hash(i + 77) < 0.5) continue;
+      const x = i * tile5 - o5, sway = Math.sin(t * 2 + i) * 2;
+      ctx.beginPath();
+      for (const dx of [-5, 0, 5]) { ctx.moveTo(x + dx, gy - 2); ctx.lineTo(x + dx * 1.6 + sway, gy - 14 - Math.abs(dx)); }
+      ctx.stroke();
+    }
+  }
+
   function drawBackground(pal, area) {
     if (area.cave) return drawCave(pal);
+    if (area.steppe) return drawSteppe(pal);
     if (area.graveyard) return drawGraveyard(pal);
     const gy = groundY();
     const g = ctx.createLinearGradient(0, 0, 0, gy);
@@ -530,21 +645,24 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     for (const id of party) {
       const hm = m.heroes[id] || { share: 0, dps: 0 };
       shown[id] = (shown[id] ?? hm.share) + (hm.share - (shown[id] ?? hm.share)) * Math.min(1, dt * 3);
-      const label = perSec ? fmt(Math.round(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
+      // Heilerin: zeigt ihre Heilung pro Sekunde statt Schaden
+      const heals = id === 'sela';
+      const label = heals ? '+' + fmt(Math.round(m.hps[id] || 0)).replace(' ', '') + '/s'
+        : perSec ? fmt(Math.round(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
       // Breite nach Text, aber nie breiter als der Abstand zwischen den Helden
-      const maxW = (party.length >= 3 ? W * 0.125 : W * 0.17) - 5;
+      const maxW = (party.length >= 4 ? W * 0.11 : party.length >= 3 ? W * 0.125 : W * 0.17) - 4;
       let fs = 12.5;
       ctx.font = `800 ${fs}px ${FONT}`;
       const tw = ctx.measureText(label).width;
       if (tw + 12 > maxW) { fs *= (maxW - 12) / tw; ctx.font = `800 ${fs}px ${FONT}`; }
-      const x = heroX(id), w = Math.min(maxW, Math.max(42, Math.min(tw, maxW - 12) + 14)), hgt = 21;
+      const x = heroX(id), w = Math.min(maxW, Math.max(40, Math.min(tw, maxW - 12) + 14)), hgt = 21;
       ctx.fillStyle = 'rgba(59,42,47,.82)'; ctx.strokeStyle = HERO_COLORS[id]; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(x - w / 2, y - hgt / 2, w, hgt, 7); ctx.fill(); ctx.stroke();
       // Füllstand in Heldenfarbe am unteren Rand
       ctx.fillStyle = HERO_COLORS[id];
       ctx.beginPath(); ctx.roundRect(x - w / 2 + 3, y + hgt / 2 - 5, Math.max(3, (w - 6) * shown[id]), 3, 1.5); ctx.fill();
       ctx.font = `800 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = id === top && party.length > 1 ? '#F2C14E' : '#FBF3E0';
+      ctx.fillStyle = heals ? '#9BE08A' : id === top && party.length > 1 ? '#F2C14E' : '#FBF3E0';
       ctx.fillText(label, x, y - 2);
     }
   }
@@ -572,6 +690,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       arrows = arrows.filter((a) => (a.life -= dt) > 0);
       bolts = bolts.filter((b) => (b.life -= dt) > 0);
       orbs = orbs.filter((o) => (o.life -= dt) > 0);
+      pillars = pillars.filter((p) => (p.life -= dt) > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       return;
     }
@@ -606,9 +725,15 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       const skinDef = ENEMIES[e.key].stoneskin;
       drawEnemy(ctx, e.key, s.x, gy, { t: t + e.id, shake: s.shake, scale: sc, elite: e.rank === 'elite', stunned: e.stun > 0,
         skin: e.skin > 0 ? (skinDef.physOnly ? '#D8CCF0' : true) : false, slowed: e.slow > 0 });
+      if (e.rage > 0) {
+        // Kriegsschrei: roter Dampf über dem Kopf
+        ctx.fillStyle = `rgba(224,122,95,${0.35 + Math.sin(t * 12) * 0.15})`;
+        for (let k = 0; k < 3; k++) { const ph = (t * 1.5 + k / 3) % 1; ctx.beginPath(); ctx.arc(s.x + (k - 1) * 12, gy - 80 * sc - ph * 30, 6 + ph * 6, 0, Math.PI * 2); ctx.fill(); }
+      }
       const barY = e.rank === 'boss' ? gy + 6 : gy - 72 * sc;
       if (e.rank !== 'boss') bar(s.x, barY, 40, 7, e.hp / e.maxHp, '#E07A5F');
-      elementMarks(e, s.x, e.rank === 'boss' ? gy + 4 : barY + 11);
+      if (e.rank === 'boss') elementMarks(e, W * 0.5, gy + (H - gy) / 2 - 5);
+      else elementMarks(e, s.x, barY + 11);
     });
 
     // Helden (von hinten nach vorne)
@@ -616,7 +741,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       const f = hfx(h.id), x = heroX(h.id);
       const down = c.phase === 'defeat' || h.down;
       drawHero(ctx, h.id, x, gy, { t, walking: c.phase === 'walk', lunge: Math.min(1, f.lunge), shake: f.shake, down, cheer: f.cheer, orb: ELEMENTS[h.stats.element].color });
-      if (!down) bar(x, gy - 92, c.heroes.length >= 3 ? 34 : 42, 8, h.hp / h.stats.maxHp, '#7FB069');
+      if (!down) bar(x, gy - 92, c.heroes.length >= 4 ? 30 : c.heroes.length >= 3 ? 34 : 42, 8, h.hp / h.stats.maxHp, '#7FB069');
       else if (h.down && c.phase !== 'defeat') {
         // Aufsteh-Uhr
         const k = 1 - Math.max(0, h.revive) / 10;
@@ -628,7 +753,24 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       }
     }
     if (c.buff.time > 0) {
-      for (const h of c.heroes) if (!h.down) { ctx.fillStyle = '#F2C14E'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; star(ctx, heroX(h.id) + (c.heroes.length >= 3 ? 21 : 26), gy - 92 + Math.sin(t * 5) * 2, 6); ctx.fill(); ctx.stroke(); }
+      for (const h of c.heroes) if (!h.down) { ctx.fillStyle = '#F2C14E'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; star(ctx, heroX(h.id) + (c.heroes.length >= 4 ? 18 : c.heroes.length >= 3 ? 21 : 26), gy - 92 + Math.sin(t * 5) * 2, 6); ctx.fill(); ctx.stroke(); }
+    }
+    // Selas Segen: kleine Sonne links am Lebensbalken
+    if (c.bless.time > 0) {
+      for (const h of c.heroes) if (!h.down) {
+        const sx = heroX(h.id) - (c.heroes.length >= 4 ? 18 : c.heroes.length >= 3 ? 21 : 26), sy = gy - 88 + Math.sin(t * 4 + 1) * 1.5;
+        ctx.fillStyle = 'rgba(255,233,138,.45)'; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFE98A'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    // Lichtsäulen (Heillicht, Läuterung)
+    pillars = pillars.filter((p) => (p.life -= dt) > 0);
+    for (const p of pillars) {
+      const k = p.life / p.max, top = getTopInset();
+      const pg = ctx.createLinearGradient(0, top, 0, gy);
+      pg.addColorStop(0, `rgba(${p.color},0)`); pg.addColorStop(1, `rgba(${p.color},${0.75 * k})`);
+      ctx.fillStyle = pg; ctx.fillRect(p.x - p.w / 2 * (0.6 + 0.4 * k), top, p.w * (0.6 + 0.4 * k), gy - top);
+      ctx.fillStyle = `rgba(255,255,255,${0.6 * k})`; ctx.beginPath(); ctx.ellipse(p.x, gy - 2, p.w * 0.7, 5, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     // Pfeile
@@ -678,11 +820,12 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     dmgPlates(c, dt);
 
     // Boss-Leiste
+    // Boss-Leiste unten auf dem Weg (rechts neben den Schadens-Schildern), damit sie den Boss nicht verdeckt
     const boss = c.enemies.find((e) => e.rank === 'boss' && e.hp > 0);
     if (boss) {
-      const by = getTopInset() + 22;
-      bar(W / 2, by, W * 0.7, 14, boss.hp / boss.maxHp, '#E07A5F');
-      outlinedText(boss.name, W / 2, by - 11, 14, '#FBF3E0');
+      const x0 = W * 0.54, x1 = W - 10, by = gy + (H - gy) / 2 - 9;
+      bar((x0 + x1) / 2, by, x1 - x0, 18, boss.hp / boss.maxHp, '#E07A5F');
+      outlinedText(boss.name, (x0 + x1) / 2, by + 9.5, 12, '#FBF3E0');
     }
 
     // Ringe
@@ -747,5 +890,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; orbs = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; orbs = []; pillars = []; banner = null; } };
 }

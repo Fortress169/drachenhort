@@ -21,7 +21,7 @@ const defeats = {};
 const c = createCombat(state, emit);
 const step = 0.1;
 let nextSession = 0;
-const order = ['eiserner', 'schildstoss', 'wirbelhieb', 'adlerauge', 'doppelschuss', 'pfeilregen', 'feuerball', 'kettenblitz', 'frostnova'];
+const order = ['eiserner', 'schildstoss', 'wirbelhieb', 'adlerauge', 'doppelschuss', 'pfeilregen', 'feuerball', 'kettenblitz', 'frostnova', 'heillicht', 'segen', 'laeuterung'];
 const fmt = (t) => `${String(Math.floor(t / 3600)).padStart(2)}h${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 while (c.time < hours * 3600) {
   if (c.time >= nextSession) {

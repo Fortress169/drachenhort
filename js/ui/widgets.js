@@ -3,7 +3,7 @@ import { drawHero } from './sprites.js';
 import { h, setText } from './dom.js';
 
 // Heldenfarben (wie die Kleidung) für Schadensanzeige und Markierungen
-export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9' };
+export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84C9', sela: '#E2B33C' };
 
 // Kleines Porträt (Kopf und Schultern) aus der Kampffigur
 const portraitCache = {};
@@ -38,7 +38,7 @@ export function segmented(options, onPick, { className = '' } = {}) {
       const sub = h('small', { class: 'seg-sub' }, o.sub || '');
       const b = h('button', { role: 'tab', onClick: () => onPick(o.id) },
         o.avatar ? avatar(o.id, 30) : o.dot ? h('span', { class: 'seg-dot', style: `background:${o.dot}` }) : null,
-        h('span', { class: 'seg-text' }, h('span', { class: 'seg-label' }, o.label), sub),
+        h('span', { class: 'seg-text' }, h('span', { class: 'seg-label' }, o.short ? [h('span', { class: 'lbl-long' }, o.label), h('span', { class: 'lbl-short' }, o.short)] : o.label), sub),
         count);
       btns[o.id] = { b, count, sub };
       return b;
@@ -62,6 +62,7 @@ export function segmented(options, onPick, { className = '' } = {}) {
       const i = visible.indexOf(selected);
       el.style.setProperty('--n', visible.length);
       el.classList.toggle('n3', visible.length >= 3);
+      el.classList.toggle('n4', visible.length >= 4);
       el.style.setProperty('--i', Math.max(0, i));
     }
   }

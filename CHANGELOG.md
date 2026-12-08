@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0 – Sela & die Ork-Steppe (Phase 4D-1)
+- Neue Heldin: Klerikerin **Sela**, befreit durch den Sieg über Rasselbein (bestehende Spielstände bekommen sie sofort)
+  - Skills: Heillicht (heilt die am schwersten verletzte Figur), Segen (Gruppe +Angriff), Läuterung (Licht auf alle Gegner)
+  - Wege: Hüterin ↔ Inquisitorin · Schutzengel ↔ Kreuzzug · Gnade ↔ Sonnenzorn
+  - Normale Angriffe sind Licht (stark gegen Untote); trägt Streitkolben
+  - Ihr Schild in der Szene zeigt Heilung pro Sekunde (grün)
+- Gruppe aus vier Helden: Szene, Umschalter und Kopfzeile passen sich an
+- Neues Gebiet 4: **Ork-Steppe** (Abendhimmel, Tafelberge, Zelte und Totems)
+  - Gegner: Ork-Raufbold (gepanzert), Warg-Reiter (schnell), Ork-Schamane (heilt), Steingolem (gepanzert, zäh)
+  - Boss **Grimmzahn**, Ork-Kriegsfürst: ruft Raufbolde und stößt einen **Kriegsschrei** aus (greift kurz viel schneller an)
+  - Neues Legendär: **Grimmzahns Kriegshorn** (jeder 5. Angriff betäubt 1 s)
+- Boss-Leiste sitzt jetzt unten auf dem Weg, damit sie große Bosse nicht verdeckt
+- Dorfplatz bis Stufe 11
+- Simulation: Rasselbein nach ~21–22 h, Grimmzahn nach ~29–35 h
+
 ## 0.7.7 – Schadensanzeige wieder wie in 0.7.2
 - Zurück zur ursprünglichen Messung: laufend aktualisiert, exakt, letzte Minute Kampfzeit (Versuche 0.7.3–0.7.6 rückgängig)
 

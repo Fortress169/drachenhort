@@ -613,3 +613,17 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .dmg-val i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #3B2A2F; align-self: center; }
 .dmg-val b { font-size: 14px; }
 .dmg-val small { font-weight: 700; color: #85727A; font-size: 12px; }
+
+/* v0.8.0 Vier Helden: kompaktere Umschalter und Kopfzeile */
+.seg2.n4 button { padding: 4px 2px; gap: 3px; flex-direction: column; }
+.seg2.n4 .avatar { width: 22px !important; height: 22px !important; }
+.seg2.n4 .seg-label { font-size: 12.5px; }
+.seg2.n4 .seg-sub { font-size: 9.5px; }
+.seg-areas.n4 .seg-label { font-size: 11.5px; letter-spacing: -.2px; }
+.hero-chip.n4 { gap: 2px; padding: 4px 9px 5px; }
+.hero-chip.n4 .chip-row { font-size: 11px; grid-template-columns: auto 20px 60px; gap: 5px; }
+.hero-chip.n4 .xp-track { width: 60px; height: 6px; }
+.lbl-short { display: none; }
+.seg-areas.n4 .lbl-long { display: none; }
+.seg-areas.n4 .lbl-short { display: inline; }
+.seg-areas.n4 .seg-label { font-size: 13px; letter-spacing: 0; }

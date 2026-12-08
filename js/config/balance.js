@@ -32,9 +32,11 @@ export const BALANCE = {
              interval: 0.95, crit: 0.10, critMult: 1.6 },
     fizzwick: { hp: 40, hpGrowth: 1.11, atk: 7.2, atkGrowth: 1.10, armor: 1.5, armorPerLevel: 0.6,
              interval: 1.3, crit: 0.06, critMult: 1.6 },
+    sela:  { hp: 52, hpGrowth: 1.11, atk: 4.6, atkGrowth: 1.10, armor: 3, armorPerLevel: 0.9,
+             interval: 1.25, crit: 0.05, critMult: 1.5 },
   },
   // Wer nach welchem Boss (Gebiet) dazukommt
-  bossRecruit: { 1: 'fizzwick' },
+  bossRecruit: { 1: 'fizzwick', 2: 'sela' },
   hero: {
     skillPointsPerLevel: 1,
     // Wer neu in die Gruppe kommt, startet so viele Stufen unter der stärksten Heldin / dem stärksten Helden
@@ -59,11 +61,11 @@ export const BALANCE = {
     // needsStage: nötiger Fortschritt für Stufe n. Fortschritt = Stufe im Flüsterwald (1–10), 11 = Grunzbart besiegt,
     // 12–21 = Stufe 1–10 in den Goblin-Höhlen, 22 = Brockenbauch besiegt
     dorfplatz: {
-      maxLevel: 9,
       capPerLevel: 3,            // andere Gebäude bis Stufe Dorfplatz × 3
       goldBonus: 0.05,           // +5 % Gold je Stufe über 1
-      // 23–32 = Stufe 1–10 im Nebelfriedhof, 33 = Rasselbein besiegt
-      needsStage: [0, 0, 3, 5, 8, 11, 15, 19, 25, 29],
+      // 23–32 = Stufe 1–10 im Nebelfriedhof, 33 = Rasselbein besiegt, 34–43 Ork-Steppe, 44 = Grimmzahn besiegt
+      maxLevel: 11,
+      needsStage: [0, 0, 3, 5, 8, 11, 15, 19, 25, 29, 34, 39],
       cost: { gold: [150, 3.0], holz: [40, 2.4] },
     },
     holzfaeller: {
@@ -125,7 +127,8 @@ export const BALANCE = {
     upgradeCost: { gold: [80, 1.6], staub: [6, 1.55] }, // × (1 + Gegenstandsstufe / 10)
     salvage: [1, 2, 5, 12, 30],   // Sternenstaub je Seltenheit, × (1 + Gegenstandsstufe / 10)
     kochtopfChance: 0.1,
-    knochenmantelDodge: 1 / 6,    // Legendär „Rasselbeins Knochenmantel“: Angriff geht hindurch          // Legendär „Grunzbarts Kochtopf“: Angreifer lacht sich kaputt
+    knochenmantelDodge: 1 / 6,    // Legendär „Rasselbeins Knochenmantel“: Angriff geht hindurch
+    kriegshornEvery: 5, kriegshornStun: 1, // Legendär „Grimmzahns Kriegshorn“: jeder 5. Angriff betäubt
   },
 
   skills: {
@@ -138,6 +141,10 @@ export const BALANCE = {
     feuerball:   { cooldown: 7,  dmg: 1.4, dmgPerRank: 0.3, splash: 0.5 },
     frostnova:   { cooldown: 12, dmg: 0.6, dmgPerRank: 0.15, slow: 0.35, slowTime: 4 },
     kettenblitz: { cooldown: 9,  dmg: 0.9, dmgPerRank: 0.2, jumps: 3 },
+    // Heilung in Anteil von Selas Max-LP; wird nur gewirkt, wenn jemand unter healBelow steht
+    heillicht:   { cooldown: 5,  heal: 0.45, healPerRank: 0.1, healBelow: 0.75 },
+    segen:       { cooldown: 16, atk: 0.12, atkPerRank: 0.03, duration: 7 },
+    laeuterung:  { cooldown: 11, dmg: 1.0, dmgPerRank: 0.25 },
   },
 
   // Spezialisierungen: Wert je Rang (Rang 1–5, 1 Skillpunkt je Rang). fix = unabhängig vom Rang.
@@ -161,5 +168,11 @@ export const BALANCE = {
     arkanschild:       { partyDr: 0.025 },
     elementarfokus:    { weakDmg: 0.08 },
     zeitkruemmer:      { cdr: 0.05 },
+    hueterin:          { healPct: 0.08, fix: { healAll: 0.3 } },
+    inquisitorin:      { lightPct: 0.08, fix: { purgeCdr: 0.3 } },
+    schutzengel:       { reviveFast: 0.08, fix: { reviveHp: 0.7 } },
+    kreuzzug:          { segenPlus: 0.03, segenSpeed: 0.03 },
+    gnade:             { healCdr: 0.05 },
+    sonnenzorn:        { purgePlus: 0.12, fix: { purgeStun: 1 } },
   },
 };

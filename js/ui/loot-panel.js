@@ -16,10 +16,11 @@ const ICONS = {
   amulet: '<path d="M7 3l5 7 5-7"/><circle cx="12" cy="15" r="5"/>',
   bow: '<path d="M6 3c8 3 8 15 0 18M6 3v18M4 12h15m-3-3 3 3-3 3"/>',
   staff: '<path d="M6 21 15.5 8.5"/><circle cx="17.5" cy="6.5" r="3"/><path d="M20.5 2.5v2M22 4h-2M13 3.5l1 1"/>',
+  mace: '<path d="M5 21 13 11"/><circle cx="16" cy="8" r="4"/><path d="M16 2v2M16 12v2M10 8h2M20 8h2M12 4l1.4 1.4M18.6 10.6 20 12M12 12l1.4-1.4M18.6 5.4 20 4"/>',
 };
 export function slotIcon(slot, forHero) {
   const el = h('span', { class: 'slot-icon' });
-  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot === 'weapon' && forHero === 'fizzwick' ? 'staff' : slot;
+  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot === 'weapon' && forHero === 'fizzwick' ? 'staff' : slot === 'weapon' && forHero === 'sela' ? 'mace' : slot;
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
   return el;
 }

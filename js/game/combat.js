@@ -5,7 +5,7 @@ import { AREAS, ENEMIES, elementMult } from '../config/content.js';
 import { heroStats, partyPower, gainXp, skillValues, recruit } from './hero.js';
 import { bonuses, updateVillage } from './village.js';
 import { rollDrops, receive } from './items.js';
-import { createMeter, meterAdd, meterTick } from './dmgmeter.js';
+import { createMeter, meterAdd, meterHeal, meterTick } from './dmgmeter.js';
 
 let nextId = 1;
 const C = B.combat;
@@ -27,6 +27,7 @@ export function createCombat(state, emit = () => {}, opts = {}) {
     enemies: [],
     heroes: [],          // Kampfzustand je Gruppenmitglied, vorne (Tank) nach hinten
     buff: { crit: 0, time: 0 },
+    bless: { atk: 0, speed: 0, time: 0 }, // Selas Segen
     time: 0,
     meter: createMeter(B.combat.meterWindow),
   };
@@ -34,21 +35,22 @@ export function createCombat(state, emit = () => {}, opts = {}) {
   return c;
 }
 
-const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3, feuerball: 2.5, frostnova: 5, kettenblitz: 4 };
+const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3, feuerball: 2.5, frostnova: 5, kettenblitz: 4, heillicht: 0.5, segen: 3, laeuterung: 4.5 };
 
 function makeHero(state, id) {
   const stats = heroStats(state, id);
   const cds = {};
   for (const k of Object.keys(state.heroes[id].skills)) cds[k] = START_CDS[k] ?? 2;
-  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0 };
+  return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0, horn: 0 };
 }
-function c0(id) { return id === 'bruno' ? 0 : id === 'wren' ? 0.25 : 0.5; }
+function c0(id) { return { bruno: 0, wren: 0.25, fizzwick: 0.5, sela: 0.65 }[id] ?? 0.3; }
 
 export function heroById(c, id) { return c.heroes.find((h) => h.id === id); }
 
 export function startStage(c, state) {
   c.heroes = state.party.map((id) => makeHero(state, id));
   c.buff = { crit: 0, time: 0 };
+  c.bless = { atk: 0, speed: 0, time: 0 };
   c.wave = 0;
   c.waves = isBossStage(state.progress.stage) ? 1 : C.wavesPerStage;
   c.enemies = [];
@@ -145,6 +147,8 @@ export function makeEnemy(state, key, rank = 'normal') {
     healTimer: def.heal ? def.heal.every * (0.6 + Math.random() * 0.4) : 0,
     skinTimer: def.stoneskin ? def.stoneskin.every * 0.6 : 0,
     skin: 0,             // Steinhaut aktiv (Sekunden)
+    rageTimer: def.enrage ? def.enrage.every * 0.6 : 0,
+    rage: 0,             // Kriegsschrei aktiv (Sekunden)
     slow: 0, slowPct: 0, // verlangsamt (Eis)
   };
 }
@@ -153,7 +157,14 @@ function roll(base) {
   return base * (1 - C.variance + Math.random() * 2 * C.variance);
 }
 
-function standUp(c, h, frac = C.reviveHp) {
+// Selas Schutzengel: wirkt, solange sie steht
+function reviveHelp(c) {
+  let fast = 0, hp = C.reviveHp;
+  for (const x of c.heroes) if (!x.down) { fast += x.stats.t.reviveFast; hp = Math.max(hp, x.stats.t.reviveHp); }
+  return { fast: Math.min(0.6, fast), hp };
+}
+
+function standUp(c, h, frac = reviveHelp(c).hp) {
   h.down = false;
   h.hp = Math.max(h.hp, Math.round(h.stats.maxHp * frac));
   c.emit('heroRevive', { heroId: h.id });
@@ -174,6 +185,7 @@ function pickTarget(c, def) {
 function updateFight(c, state, dt) {
   const alive = c.enemies.filter((e) => e.hp > 0);
   if (c.buff.time > 0) { c.buff.time -= dt; if (c.buff.time <= 0) c.buff.crit = 0; }
+  if (c.bless.time > 0) { c.bless.time -= dt; if (c.bless.time <= 0) c.bless = { atk: 0, speed: 0, time: 0 }; }
 
   for (const h of c.heroes) {
     if (h.down) {
@@ -184,12 +196,17 @@ function updateFight(c, state, dt) {
     for (const id of Object.keys(h.cds)) h.cds[id] -= dt;
     castSkills(c, state, h, alive);
     // Normaler Angriff: Bruno trifft den vordersten Gegner, Wren den schwächsten
-    h.atkTimer -= dt;
+    h.atkTimer -= dt * (1 + c.bless.speed);
     if (h.atkTimer <= 0) {
       const target = h.id === 'wren' ? weakest(c) : c.enemies.find((e) => e.hp > 0);
       if (target) {
         h.atkTimer += h.stats.interval;
         hitEnemy(c, state, h, target, h.stats.atk, 'attack', h.stats.element);
+        if (h.stats.kriegshorn && ++h.horn >= B.loot.kriegshornEvery && target.hp > 0) {
+          h.horn = 0;
+          target.stun = Math.max(target.stun, B.loot.kriegshornStun);
+          c.emit('horn', { heroId: h.id, enemy: target });
+        }
         if (h.stats.t.chill > 0 && target.hp > 0) chill(target, h.stats.t.chill, 2);
         const t = h.stats.t;
         if (t.chain > 0 && ++h.shots >= t.every) {
@@ -243,8 +260,17 @@ function updateFight(c, state, dt) {
         c.emit('stoneskin', { enemy: e });
       }
     }
+    if (def.enrage) {
+      if (e.rage > 0) e.rage -= dt;
+      e.rageTimer -= dt;
+      if (e.rageTimer <= 0) {
+        e.rageTimer = def.enrage.every;
+        e.rage = def.enrage.duration;
+        c.emit('enrage', { enemy: e });
+      }
+    }
     if (e.slow > 0) e.slow -= dt;
-    e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1);
+    e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1) * (e.rage > 0 ? 1 + def.enrage.speed : 1);
     if (e.atkTimer <= 0) {
       e.atkTimer += e.interval;
       const h = pickTarget(c, def);
@@ -268,7 +294,7 @@ function updateFight(c, state, dt) {
       if (h.hp <= 0) {
         h.hp = 0;
         h.down = true;
-        h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1);
+        h.revive = C.reviveTime * (h.stats.steinherz ? 0.5 : 1) * (1 - reviveHelp(c).fast);
         if (c.heroes.every((x) => x.down)) { defeat(c, state); return; }
         c.emit('heroDown', { heroId: h.id });
       }
@@ -305,7 +331,9 @@ function castSkills(c, state, h, alive) {
   const sk = state.heroes[h.id].skills;
   if (!alive.length) return;
   const ready = (id) => sk[id] > 0 && h.cds[id] <= 0;
-  const use = (id, extra = {}) => { const v = skillValues(id, sk[id]); h.cds[id] = v.cooldown * (1 - h.stats.t.cdr); c.emit('skill', { id, heroId: h.id, ...extra }); return v; };
+  const t0 = h.stats.t;
+  const cdr = (id) => t0.cdr + (id === 'heillicht' ? t0.healCdr : id === 'laeuterung' ? t0.purgeCdr : 0);
+  const use = (id, extra = {}) => { const v = skillValues(id, sk[id]); h.cds[id] = v.cooldown * (1 - cdr(id)); c.emit('skill', { id, heroId: h.id, ...extra }); return v; };
 
   if (h.id === 'bruno') {
     if (ready('eiserner')) {
@@ -381,7 +409,41 @@ function castSkills(c, state, h, alive) {
         for (const e of others) hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (t.splashFull ? 1 : v.splash), 'skill', 'feuer');
       }
     }
+  } else if (h.id === 'sela') {
+    const t = h.stats.t;
+    if (ready('heillicht')) {
+      const v = skillValues('heillicht', sk.heillicht);
+      const hurt = c.heroes.filter((x) => !x.down && x.hp < x.stats.maxHp * v.healBelow)
+        .sort((a, b) => a.hp / a.stats.maxHp - b.hp / b.stats.maxHp)[0];
+      if (hurt) {
+        use('heillicht', { ally: hurt.id });
+        const amount = h.stats.maxHp * v.heal * (1 + t.healPct);
+        healHero(c, h, hurt, amount);
+        if (t.healAll > 0) for (const x of c.heroes) if (x !== hurt && !x.down) healHero(c, h, x, amount * t.healAll, true);
+      }
+    }
+    if (ready('segen')) {
+      const v = use('segen');
+      c.bless = { atk: v.atk + t.segenPlus, speed: t.segenSpeed, time: v.duration };
+    }
+    if (ready('laeuterung')) {
+      const v = use('laeuterung');
+      for (const e of alive) {
+        if (e.hp <= 0) continue;
+        if (t.purgeStun > 0) e.stun = Math.max(e.stun, t.purgeStun);
+        hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (1 + t.purgePlus), 'skill', 'licht');
+      }
+    }
   }
+}
+
+// Heilung durch Sela (zählt für die Anzeige als Heilung)
+function healHero(c, from, x, amount, small = false) {
+  const real = Math.min(Math.round(amount), x.stats.maxHp - x.hp);
+  if (real <= 0) return;
+  x.hp += real;
+  meterHeal(c.meter, from.id, real);
+  c.emit('heroHeal', { heroId: x.id, amount: real, leech: small, by: from.id });
 }
 
 function hitEnemy(c, state, h, e, base, source, element = 'phys') {
@@ -394,6 +456,8 @@ function hitEnemy(c, state, h, e, base, source, element = 'phys') {
   if (t.exec > 0 && e.hp / e.maxHp < t.below) mult += t.exec;
   if (element === 'feuer') mult += t.firePct;
   if (element === 'eis') mult += t.icePct;
+  if (element === 'licht') mult += t.lightPct;
+  mult += c.bless.atk;
   const eff = elementMult(element, e.key);
   if (eff > 1) mult += t.weakDmg;
   let dmg = roll(base) * mult * eff * (crit ? h.stats.critMult : 1);

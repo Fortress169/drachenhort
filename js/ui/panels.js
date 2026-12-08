@@ -14,7 +14,7 @@ import { avatar, segmented, onSwipe, HERO_COLORS } from './widgets.js';
 import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
-const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9'];
+const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9', '#E58F65'];
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {
@@ -78,7 +78,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   // ---------------- Kampf ----------------
   function kampfTab() {
     // Gebiet & Stufe zuerst: das ist, was man hier bedient
-    const areaSeg = segmented(AREAS.map((a, i) => ({ id: i, label: a.name, dot: AREA_DOTS[i] })), (i) => actions.selectArea(i), { className: 'seg-areas' });
+    const areaSeg = segmented(AREAS.map((a, i) => ({ id: i, label: a.name, short: a.short, dot: AREA_DOTS[i] })), (i) => actions.selectArea(i), { className: 'seg-areas' });
     const stageTitle = h('h3');
     const bossPill = h('span', { class: 'pill boss' }, 'Boss');
     const waveDots = h('div', { class: 'wave-dots', 'aria-hidden': 'true' });

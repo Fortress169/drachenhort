@@ -25,8 +25,9 @@ export function heroStats(state, id = 'bruno', equipped = state.inventory.equipp
     kochtopf: g.kochtopf,
     steinherz: g.steinherz,
     knochenmantel: g.knochenmantel,
+    kriegshorn: g.kriegshorn,
     // Element der normalen Angriffe
-    element: id === 'fizzwick' ? (t.iceBasic ? 'eis' : 'feuer') : 'phys',
+    element: id === 'fizzwick' ? (t.iceBasic ? 'eis' : 'feuer') : id === 'sela' ? 'licht' : 'phys',
   };
 }
 
@@ -37,15 +38,18 @@ export function heroPower(stats) {
   const t = stats.t || {};
   const dmgF = 1 + (t.rage || 0) * 0.5 + (t.counter || 0) * (t.counterDmg || 0) + (t.leech || 0) * 2
     + (t.chain || 0) / (t.every || 1) + (t.bigDmg || 0) * 0.3 + (t.exec || 0) * 0.3
-    + (t.firePct || 0) * 0.7 + (t.icePct || 0) * 0.5 + (t.chill || 0) * 0.3 + (t.chainPlus || 0) * 0.3 + (t.weakDmg || 0) * 0.4 + (t.cdr || 0) * 0.6;
-  const hpF = 1 / (1 - (t.dr || 0) - (t.partyDr || 0));
+    + (t.firePct || 0) * 0.7 + (t.icePct || 0) * 0.5 + (t.chill || 0) * 0.3 + (t.chainPlus || 0) * 0.3 + (t.weakDmg || 0) * 0.4 + (t.cdr || 0) * 0.6
+    + (t.lightPct || 0) * 0.6 + (t.purgePlus || 0) * 0.3 + (t.purgeCdr || 0) * 0.3 + (t.segenPlus || 0) * 2;
+  // Heilerin: Heilung zählt als zusätzliches Leben
+  const hpF = (1 + (t.healPct || 0) + (t.healAll || 0) + (t.healCdr || 0) + (t.reviveFast || 0)) / (1 - (t.dr || 0) - (t.partyDr || 0));
   return stats.maxHp * hpF * (stats.atk / stats.interval) * critFactor * dmgF;
 }
 
 // ---------- Spezialisierungen ----------
 const TALENT_KEYS = ['armorPct', 'counter', 'counterDmg', 'atkPct', 'rage', 'dr', 'guard', 'leech', 'hpPct', 'healPlus', 'speed',
   'chain', 'every', 'crit', 'critDmg', 'rainPlus', 'stun', 'bigDmg', 'buffPlus', 'exec', 'below',
-  'firePct', 'splashFull', 'icePct', 'iceBasic', 'chill', 'chainPlus', 'jumpsPlus', 'partyDr', 'weakDmg', 'cdr'];
+  'firePct', 'splashFull', 'icePct', 'iceBasic', 'chill', 'chainPlus', 'jumpsPlus', 'partyDr', 'weakDmg', 'cdr',
+  'healPct', 'healAll', 'lightPct', 'purgeCdr', 'reviveFast', 'reviveHp', 'segenPlus', 'segenSpeed', 'healCdr', 'purgePlus', 'purgeStun'];
 
 export function talentValues(tid, rank) {
   const def = B.talents[tid], out = {};
@@ -169,6 +173,9 @@ export function skillValues(id, rank) {
     case 'feuerball':    return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, splash: s.splash };
     case 'frostnova':    return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, slow: s.slow, slowTime: s.slowTime };
     case 'kettenblitz':  return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, jumps: s.jumps };
+    case 'heillicht':    return { cooldown: s.cooldown, heal: s.heal + s.healPerRank * r, healBelow: s.healBelow };
+    case 'segen':        return { cooldown: s.cooldown, atk: s.atk + s.atkPerRank * r, duration: s.duration };
+    case 'laeuterung':   return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r };
   }
   return {};
 }
