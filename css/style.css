@@ -540,3 +540,11 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .effect-row span:last-child { white-space: nowrap; }
 .effect-rows { grid-template-columns: 1fr; }
 .leg-toggle { margin-top: 8px; padding: 8px 10px; border: 2px solid #F39237; border-radius: 12px; background: #FFF0DD; gap: 10px; }
+
+/* v0.5.7: kompakte Verbessern-Ansicht */
+.power-mini { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; font-weight: 700; font-size: 14px; }
+.pm-val { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; margin-left: auto; }
+.pm-val b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.pm-d { color: #4E8A3E; font-weight: 900; font-size: 13px; }
+.power-line { flex-wrap: wrap; }
+.upgrade-box .cost-row { margin-top: 8px; }

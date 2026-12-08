@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7 – Aufgeräumtes Detailfenster
+- Angelegte Teile: Werte nur noch einmal, in einer Tabelle mit Spalte „bei +N“ (was Verbessern bringt)
+- Verbessern-Kasten zeigt nur Kampfkraft vorher → nachher und die Kosten
+- Untertitel kürzer (Gegenstandsstufe steht schon auf dem Symbol)
+- Kampfkraft-Zeile ragt nicht mehr aus dem Fenster
+
 ## 0.5.6 – Eigene Gebäude-Optik
 - Holzfäller: Blockhütte aus Rundstämmen mit Moosdach, Steinkamin, gekreuzte Äxte am Giebel
 - Farm: Scheune mit Mansarddach, Heuluke und Kreuztor; später Silo und Wetterhahn

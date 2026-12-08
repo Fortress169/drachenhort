@@ -81,7 +81,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.5.1 Bedienung & Übersicht (Umschalter mit Porträt + Wischen, Stufen-Leiste, Zahlen-Plaketten).
 - v0.5.4 Ausrüstungs-Vergleich + Verbessern stärkt auch Zusatzwerte (+5 %/Stufe).
 - v0.5.5 Legendäres zerlegen (Auto-Zerlegen für alle Seltenheiten, Schalter bei „Schlechtere zerlegen“).
-- Aktuell: v0.5.6 eigene Optik je Gebäude (Blockhütte, Scheune, Steinschmiede, Gasthaus), wartet auf Feedback. Danach 4C.
+- v0.5.6 eigene Optik je Gebäude (Blockhütte, Scheune, Steinschmiede, Gasthaus).
+- Aktuell: v0.5.7 aufgeräumtes Detailfenster für angelegte Teile, wartet auf Feedback. Danach 4C.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.
 - Abweichung vom GAME_DESIGN für den Prototyp: Schmiede ab Stufe 5 statt nach dem Boss (es gibt noch kein Gebiet 2).
 - Live: https://fortress169.github.io/drachenhort/

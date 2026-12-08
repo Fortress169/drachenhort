@@ -70,12 +70,12 @@ function deltaCell(d, pctStat) {
 }
 
 // Tabelle: Wert | (alt) | neu | Unterschied. other = null → nur die Werte des Teils.
-function compareTable(item, other, { mode = 'compare', flash = new Set() } = {}) {
+function compareTable(item, other, { mode = 'compare', flash = new Set(), gain = 'Zuwachs' } = {}) {
   const a = itemStatMap(item), b = itemStatMap(other);
   const rows = STAT_ROWS.filter(([k]) => a[k] || b[k]);
   const up = mode === 'upgrade';
   const head = !other ? null : up
-    ? h('tr', {}, h('th', {}, ''), h('th', {}, 'jetzt'), h('th', {}, 'Zuwachs'))
+    ? h('tr', {}, h('th', {}, ''), h('th', {}, 'Wert'), h('th', {}, gain))
     : h('tr', {}, h('th', {}, ''), h('th', {}, 'angelegt'), h('th', {}, 'dieses'), h('th', {}, ''));
   return h('table', { class: 'cmp' + (other ? '' : ' single') },
     head ? h('thead', {}, head) : null,
@@ -115,6 +115,15 @@ function effectBox(s, hid, newEq, title) {
       h('span', { class: 'power-delta' }, cls === 'up' ? '▲ ' + signPct(d) : cls === 'down' ? '▼ ' + signPct(d) : '±0 %')),
     rows.length ? h('div', { class: 'effect-rows' }, rows.map(([label, x, y, p]) =>
       h('div', { class: 'effect-row ' + (y > x ? 'up' : 'down') }, h('span', {}, label), h('span', {}, `${f(x, p, Math.abs(y - x) < (p ? 0.001 : 1))} → `, h('b', {}, f(y, p, Math.abs(y - x) < (p ? 0.001 : 1))))))) : null);
+}
+
+// Kurzform für Verbessern: nur die Kampfkraft vorher → nachher
+function powerMini(s, hid, newEq) {
+  const pa = Math.sqrt(heroPower(heroStats(s, hid))), pb = Math.sqrt(heroPower(heroStats(s, hid, newEq)));
+  const d = pb / pa - 1;
+  return h('div', { class: 'power-mini' },
+    h('span', {}, `Kampfkraft ${HEROES[hid].name}`),
+    h('span', { class: 'pm-val' }, h('b', {}, `${fmt(pa)} → ${fmt(pb)}`), h('span', { class: 'pm-d' }, `▲ ${signPct(d)}`)));
 }
 
 function costChip(icon, need, have) {
@@ -243,7 +252,7 @@ export function createLootTab({ getState, actions }) {
 
       kids.push(h('div', { class: 'detail-head' }, tile(item),
         h('div', {}, h('div', { class: 'detail-name', style: `color:${r.color}` }, item.name + (item.plus ? ` +${item.plus}` : '')),
-          h('div', { class: 'small muted' }, `${r.name} · ${slotName(item)} · Gegenstandsstufe ${item.ilvl}${onlyFor}`),
+          h('div', { class: 'small muted' }, `${r.name} · ${slotName(item)}${onlyFor}`),
           owner && two ? h('div', { class: 'eq-owner' }, `Trägt: ${HEROES[owner].name}`) : null)));
       if (item.legendary) kids.push(h('p', { class: 'legend-text' }, LEGENDARIES[item.legendary].text));
 
@@ -270,25 +279,25 @@ export function createLootTab({ getState, actions }) {
           'Zerlegen ', staubIcon(), ` +${fmt(salvageValue(item))}`));
       } else {
         // ---- Angelegt: Werte und Vorschau fürs Verbessern ----
-        kids.push(compareTable(item, null));
         const st = itemUpgradeStatus(s, item);
         if (st.cost) {
           const next = { ...item, plus: item.plus + 1 };
-          const box = h('div', { class: 'upgrade-box' },
-            h('div', { class: 'upgrade-title' }, h('b', {}, `Verbessern: +${item.plus} → +${item.plus + 1}`), h('span', { class: 'muted small' }, `max. +${maxPlus(s)}`)),
-            compareTable(next, item, { mode: 'upgrade', flash: flashKeys }),
-            effectBox(s, owner, { ...s.inventory.equipped[owner], [item.slot]: next }, `${HEROES[owner].name} danach:`),
+          kids.push(compareTable(next, item, { mode: 'upgrade', flash: flashKeys, gain: `bei +${item.plus + 1}` }));
+          kids.push(h('div', { class: 'upgrade-box' },
+            powerMini(s, owner, { ...s.inventory.equipped[owner], [item.slot]: next }),
             h('div', { class: 'cost-row' },
               costChip(coin(), st.cost.gold, s.gold),
-              costChip(staubIcon(), st.cost.staub, s.resources.staub)));
-          kids.push(box);
+              costChip(staubIcon(), st.cost.staub, s.resources.staub))));
           buttons.push(h('button', { class: 'btn btn-primary', disabled: !st.ok || null, onClick: () => {
             if (!actions.upgradeItem(item.id)) return;
             flashKeys = new Set(['all']);
             render();
             content.querySelector('.detail-head .tile')?.classList.add('bump');
           } }, st.ok ? `Verbessern auf +${item.plus + 1}` : 'Zu wenig Gold oder Staub'));
-        } else if (st.reason) kids.push(h('p', { class: 'small muted center' }, st.reason + '.'));
+        } else {
+          kids.push(compareTable(item, null));
+          if (st.reason) kids.push(h('p', { class: 'small muted center' }, st.reason + '.'));
+        }
       }
       buttons.push(h('button', { class: 'btn btn-secondary', onClick: () => modal.close() }, 'Schließen'));
       kids.push(h('div', { class: 'modal-buttons' }, buttons));
