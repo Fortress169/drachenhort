@@ -18,6 +18,7 @@ import { createVillageScene } from './ui/village-scene.js';
 import { createPanels } from './ui/panels.js';
 import { openModal, toast } from './ui/modal.js';
 import { h, setText, coin, wood } from './ui/dom.js';
+import { avatar } from './ui/widgets.js';
 import { fmt, fmtDuration } from './ui/format.js';
 
 const bus = createBus();
@@ -217,13 +218,18 @@ function openDebug() {
 const goldEl = document.getElementById('gold');
 const chipEl = document.getElementById('hero-chip');
 const chipRows = {};
+// Ab drei Helden: kleine Porträts mit Stufe nebeneinander statt einer Zeile je Held
+const chipCompact = () => state.party.length >= 3;
 function chipRow(id) {
-  if (!chipRows[id]) {
+  const k = id + (chipCompact() ? ':c' : '');
+  if (!chipRows[k]) {
     const lvl = h('b'), fill = h('div', { class: 'xp-fill' });
-    const el = h('div', { class: 'chip-row' }, h('span', {}, HEROES[id].name), lvl, h('div', { class: 'xp-track' }, fill));
-    chipRows[id] = { el, lvl, fill };
+    const el = chipCompact()
+      ? h('div', { class: 'chip-hero' }, avatar(id, 26), lvl, h('div', { class: 'xp-track' }, fill))
+      : h('div', { class: 'chip-row' }, h('span', {}, HEROES[id].name), lvl, h('div', { class: 'xp-track' }, fill));
+    chipRows[k] = { el, lvl, fill };
   }
-  return chipRows[id];
+  return chipRows[k];
 }
 let chipParty = '';
 // Tipp auf die Helden-Anzeige öffnet den Held-Tab
@@ -242,7 +248,7 @@ function updateTopbar(dt) {
   setText(goldEl, fmt(shownGold));
   setText(holzEl, fmt(state.resources.holz));
   const key = state.party.join();
-  if (key !== chipParty) { chipParty = key; chipEl.replaceChildren(...state.party.map((id) => chipRow(id).el)); chipEl.classList.toggle('n4', state.party.length >= 4); }
+  if (key !== chipParty) { chipParty = key; chipEl.replaceChildren(...state.party.map((id) => chipRow(id).el)); chipEl.classList.toggle('compact', chipCompact()); }
   for (const id of state.party) {
     const r = chipRow(id), hh = state.heroes[id];
     setText(r.lvl, String(hh.level));

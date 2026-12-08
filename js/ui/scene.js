@@ -57,6 +57,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   }
 
   function addText(x, y, text, color, size = 17, opts = {}) {
+    y = Math.max(y, getTopInset() + size * 0.7 + 4); // nie unter der Kopfzeile beginnen
     texts.push({ x, y, text, color, size, life: opts.life || 1.0, max: opts.life || 1.0,
       vx: opts.vx ?? (Math.random() - 0.5) * 30, vy: opts.vy ?? -90, g: opts.g ?? 120 });
   }
@@ -138,7 +139,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   });
   bus.on('skill', ({ id, heroId, target, ally }) => {
     const x = heroX(heroId);
-    addText(x, groundY() - 100 - textLift(heroId), SKILLS[id].name, '#FBF3E0', 14, { vy: -25, g: 0, vx: 0, life: 1.1 });
+    addText(x, groundY() - 98 - textLift(heroId) * 0.6, SKILLS[id].name, '#FBF3E0', 12.5, { vy: -18, g: 0, vx: 0, life: 1.0 });
     if (id === 'feuerball' && target) {
       hfx(heroId).lunge = 1.2;
       cast(heroId, target, '#F39237', 11);

@@ -145,7 +145,9 @@ export function createLootTab({ getState, actions }) {
   const junkBtn = h('button', { class: 'btn btn-secondary', onClick: () => confirmJunk() });
   const autoRow = h('div', { class: 'auto-row' });
   const legHint = h('p', { class: 'small muted' }, 'Achtung: Besondere Effekte legendärer Teile (z. B. Kochtopf, Steinherz) zählen nicht zur Kampfkraft und gehen beim Zerlegen verloren.');
-  const autoBox = h('div', {}, h('p', { class: 'small muted' }, 'Automatisch zerlegen (außer Verbesserungen):'), autoRow, legHint);
+  const autoSum = h('small', { class: 'muted' });
+  const autoBox = h('details', { class: 'auto-box' }, h('summary', {}, h('span', {}, 'Automatisch zerlegen'), autoSum),
+    h('p', { class: 'small muted' }, 'Neue Beute dieser Seltenheiten wird sofort zu Sternenstaub (außer sie ist eine Verbesserung):'), autoRow, legHint);
 
   const el = h('div', { class: 'tab' },
     h('section', { class: 'card' },
@@ -167,7 +169,9 @@ export function createLootTab({ getState, actions }) {
     bagCount.classList.toggle('warn', inv.bag.length >= B.loot.bagSize - 3);
     const ups = bestUpgrades(s);
     bestBtn.disabled = ups.length === 0;
-    setText(bestBtn, ups.length ? `Bestes anlegen (${ups.length})` : inv.bag.length ? 'Alles angelegt ✓' : 'Nichts anzulegen');
+    setText(bestBtn, ups.length ? `Bestes für alle (${ups.length})` : inv.bag.length ? 'Alles angelegt ✓' : 'Nichts anzulegen');
+    const on = [0, 1, 2, 3, 4].filter((r) => inv.autoSalvage[r]).map((r) => RARITIES[r].name);
+    setText(autoSum, on.length ? on.join(', ') : 'aus');
     const j = junk(s, true);
     setText(junkBtn, j.length ? `${j.length} Schlechtere zerlegen` : 'Nichts zu zerlegen');
     junkBtn.disabled = j.length === 0;

@@ -27,7 +27,7 @@ export function counts(s) {
   const fullStore = s.village.stored.holz >= storageCap(s) * 0.5 ? 1 : 0;
   return {
     skillPts,
-    held: Object.values(skillPts).reduce((a, b) => a + b, 0),
+    held: Object.values(skillPts).filter((n) => n > 0).length,
     upsBy,
     beute: ups.length + (plus ? 1 : 0), // Verbessern in der Schmiede zählt nur einmal, sonst nervt die Zahl
     dorf: build + fullStore,
@@ -75,6 +75,52 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   }
   for (const b of tabbar.querySelectorAll('button')) b.addEventListener('click', () => show(b.dataset.tab));
 
+  // Offene Entscheidungen für die „Zu tun“-Karte
+  function todoItems(s) {
+    const out = [];
+    for (const hid of s.party) {
+      const hero = s.heroes[hid];
+      const open = SPEC_LEVELS.map((_, tier) => tier).filter((tier) => specUnlocked(s, hid, tier) && !hero.spec[tier]);
+      if (!open.length) continue;
+      const tier = open[0];
+      // Nach der Wahl gleich die nächste offene Stufe zeigen
+      const chain = (i) => () => { if (i < open.length) openSpecChooser({ getState, actions, heroId: hid, tier: open[i], onClose: chain(i + 1) }); };
+      out.push({ key: `spec-${hid}-${open.join()}`, icon: () => avatar(hid, 34),
+        title: open.length > 1 ? `${HEROES[hid].name}: ${open.length} Wege wählen` : `${HEROES[hid].name}: Weg wählen`,
+        sub: specOptions(hid, tier).map((t) => TALENTS[t].name).join(' oder '), btn: 'Wählen', go: chain(0) });
+    }
+    const pts = s.party.filter((hid) => canSpendPoint(s, hid) && s.heroes[hid].skillPoints > 0);
+    if (pts.length) {
+      out.push({ key: 'pts-' + pts.map((hid) => hid + s.heroes[hid].skillPoints).join(), icon: todoIcon('★', '#F2C14E'), title: 'Skillpunkte verteilen',
+        sub: pts.map((hid) => `${HEROES[hid].name} ${s.heroes[hid].skillPoints}`).join(' · '), btn: 'Verteilen', go: () => { tabs.held.select(pts[0]); show('held'); } });
+    }
+    const ups = bestUpgrades(s);
+    if (ups.length) {
+      const who = [...new Set(ups.map((u) => HEROES[u.hero].name))].join(', ');
+      out.push({ key: 'ups-' + ups.length, icon: todoIcon('▲', '#7FB069'), title: `${ups.length} bessere${ups.length === 1 ? 's Teil' : ' Teile'} im Rucksack`, sub: `für ${who}`,
+        btn: 'Anlegen', go: () => actions.equipBest() });
+    }
+    const build = BUILDING_IDS.filter((id) => upgradeStatus(s, id).ok);
+    if (build.length) {
+      out.push({ key: 'build-' + build.join(), icon: todoIcon('⌂', '#E07A5F'), title: build.length === 1 ? `${BUILDINGS[build[0]].name} ausbauen` : `${build.length} Gebäude ausbaubar`,
+        sub: build.map((id) => BUILDINGS[id].name).join(', '), btn: 'Zum Dorf', go: () => focusBuilding(build[0]) });
+    }
+    if (s.village.stored.holz >= storageCap(s) * 0.5) {
+      out.push({ key: 'holz', icon: todoIcon('▤', '#B5835A'), title: 'Holzlager halb voll', sub: `${fmt(s.village.stored.holz)} Holz liegen bereit`,
+        btn: 'Einsammeln', go: () => actions.collect() });
+    }
+    const plus = allEquipped(s).filter((it) => itemUpgradeStatus(s, it).ok).length;
+    if (plus) {
+      out.push({ key: 'plus-' + plus, icon: todoIcon('✦', '#B8A1D9'), title: 'Ausrüstung verbessern', sub: `${plus} Teil${plus === 1 ? '' : 'e'} möglich`,
+        btn: 'Ansehen', go: () => show('beute') });
+    }
+    if (s.inventory.bag.length >= B.loot.bagSize - 3) {
+      out.push({ key: 'bag', icon: todoIcon('!', '#E07A5F'), title: 'Rucksack fast voll', sub: `${s.inventory.bag.length} / ${B.loot.bagSize}`, btn: 'Aufräumen', go: () => show('beute') });
+    }
+    return out;
+  }
+  function todoIcon(sym, bg) { return () => h('span', { class: 'todo-icon', style: `background:${bg}` }, sym); }
+
   // ---------------- Kampf ----------------
   function kampfTab() {
     // Gebiet & Stufe zuerst: das ist, was man hier bedient
@@ -117,19 +163,41 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         cdEls[id] = { el, fill };
         return el;
       }));
-      const el = h('div', { class: 'party-row' },
+      const el = h('div', { class: 'party-row compact' },
         h('div', { class: 'party-top' },
-          avatar(hid, 36),
+          avatar(hid, 32),
           h('div', { class: 'party-info' },
             h('div', { class: 'party-name' }, h('span', {}, h('b', {}, HEROES[hid].name), ' ', lvl), dmgEl),
-            h('div', { class: 'bar' }, hpFill, hpText))),
-        skillRow);
+            h('div', { class: 'bar' }, hpFill, hpText))));
       rows[hid] = { el, hpFill, hpText, lvl, cdEls, dmgPct, dmgDps };
       return el;
     }));
     const logList = h('ul', { class: 'log' });
+    const logCard = h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Letzte Ereignisse')), logList);
+
+    // „Zu tun“: alle offenen Entscheidungen an einem Ort, jeweils mit direktem Knopf
+    const todoList = h('div', { class: 'todo-list' });
+    const todoCard = h('section', { class: 'card todo-card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Zu tun'), h('span', { class: 'muted small todo-count' })), todoList);
+    let todoKey = null, todoAll = false;
+    function renderTodo(s) {
+      const items = todoItems(s);
+      const key = items.map((x) => x.key).join('|');
+      if (key === todoKey) return;
+      todoKey = key;
+      setText(todoCard.querySelector('.todo-count'), items.length ? String(items.length) : '');
+      todoCard.classList.toggle('done', !items.length);
+      const MAX = 3;
+      const shown = todoAll ? items : items.slice(0, MAX);
+      const more = items.length - shown.length;
+      todoList.replaceChildren(...(items.length ? [...shown.map((x) => h('div', { class: 'todo-row', onClick: x.go },
+        x.icon(), h('div', { class: 'todo-text' }, h('b', {}, x.title), x.sub ? h('small', {}, x.sub) : null),
+        h('button', { class: 'btn btn-primary btn-todo', onClick: (e) => { e.stopPropagation(); x.go(); } }, x.btn))),
+        more > 0 ? h('button', { class: 'btn btn-secondary todo-more', onClick: () => { todoAll = true; todoKey = null; renderTodo(getState()); } }, `${more} weitere anzeigen`) : null].filter(Boolean)
+        : [h('p', { class: 'muted small todo-empty' }, '✓ Alles erledigt. Die Gruppe kämpft von allein weiter.')]));
+    }
 
     const el = h('div', { class: 'tab' },
+      todoCard,
       h('section', { class: 'card' },
         areaSeg.el,
         h('div', { class: 'card-head' }, h('div', { class: 'stage-head' }, stageTitle, bossPill), waveDots),
@@ -137,7 +205,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         h('label', { class: 'switch-row' }, h('span', {}, 'Automatisch vorrücken', autoHint), h('span', { class: 'switch' }, autoInput, h('span', { class: 'slider' }))),
         blockedBox),
       partyCard,
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Ereignisse')), logList));
+      logCard);
 
     let lastWaves = -1;
     function update() {
@@ -194,9 +262,11 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
           el.classList.toggle('ready', rank > 0 && left <= 0);
         }
       }
+      renderTodo(s);
       if (logDirty) {
         logDirty = false;
-        logList.replaceChildren(...(log.length ? log.map((l) => h('li', { class: l.cls }, l.text)) : [h('li', { class: 'muted' }, 'Noch nichts passiert.')]));
+        logCard.hidden = !log.length;
+        logList.replaceChildren(...log.slice(0, 5).map((l) => h('li', { class: l.cls }, l.text)));
       }
     }
     return { el, update };
@@ -225,7 +295,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       const rankText = h('small', { class: 'rank' });
       const desc = h('p', { class: 'desc' });
       const btn = h('button', { class: 'btn btn-primary btn-learn', 'aria-label': `${def.name} verbessern`, onClick: () => { actions.learn(id); el.classList.remove('learned'); void el.offsetWidth; el.classList.add('learned'); } }, '+1');
-      const el = h('div', { class: 'item skill' }, h('div', { class: 'item-main' }, h('div', { class: 'item-title' }, def.name, pips, rankText), desc), btn);
+      const el = h('div', { class: 'item skill' }, h('div', { class: 'item-main', onClick: () => el.classList.toggle('open') }, h('div', { class: 'item-title' }, def.name, pips, rankText), desc), btn);
       skillEls[id] = { el, pips, rankText, desc, btn };
       return el;
     }));
@@ -261,8 +331,8 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
             h('div', { class: 'item-title' }, TALENTS[cur].name,
               h('div', { class: 'pips' }, Array.from({ length: B.talents.maxRank }, (_, i) => h('i', { class: i < rank ? 'on' : '' })))),
             h('small', {}, TALENTS[cur].short + ' · tippen zum Wechseln')));
-        if (rank < B.talents.maxRank) {
-          row.append(h('button', { class: 'btn btn-primary btn-learn', disabled: !canLearnTalent(s, sel, tier) || null, 'aria-label': `${TALENTS[cur].name} verbessern`,
+        if (rank < B.talents.maxRank && canLearnTalent(s, sel, tier)) {
+          row.append(h('button', { class: 'btn btn-primary btn-learn', 'aria-label': `${TALENTS[cur].name} verbessern`,
             onClick: (e) => { e.stopPropagation(); actions.learnTalent(sel, tier); requestAnimationFrame(() => specBox.children[tier]?.classList.add('learned')); } }, '+1'));
         }
         return row;
@@ -276,10 +346,10 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         role,
         h('div', { class: 'bar' }, xpFill, xpText),
         grid),
-      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList),
       h('section', { class: 'card' },
         h('div', { class: 'card-head' }, h('h3', {}, 'Weg'), h('span', { class: 'muted small' }, 'Wechseln kostenlos')),
-        specBox));
+        specBox),
+      h('section', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Fähigkeiten'), pts), skillList, h('p', { class: 'muted small hint-tap' }, 'Tippe eine Fähigkeit für Details.')));
     onSwipe(el, (dir) => {
       const pt = getState().party, i = pt.indexOf(sel);
       if (pt[i + dir]) pick(pt[i + dir]);
@@ -294,7 +364,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
       const hero = s.heroes[sel], hdef = HEROES[sel];
       const st = heroStats(s, sel);
       setText(title, `${hdef.name} · ${hero.spec[0] ? TALENTS[hero.spec[0]].name : hdef.className}`);
-      setText(role, hdef.role + (s.party.length > 1 ? ' Wische zum Wechseln.' : ''));
+      setText(role, hdef.role);
       setText(lvl, `Stufe ${hero.level}`);
       const need = xpToNext(hero.level);
       xpFill.style.width = (100 * hero.xp / need).toFixed(1) + '%';
@@ -320,11 +390,11 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         e.el.classList.toggle('maxed', rank >= def.maxRank);
         const v = skillValues(id, Math.max(1, rank));
         setText(e.desc, locked ? `Wird ab Heldenstufe ${def.unlock} freigeschaltet.` : def.desc(v) + ` Abklingzeit ${String(v.cooldown).replace('.', ',')} s.` + (rank === 0 ? ' Noch nicht gelernt.' : ''));
-        e.btn.disabled = !canLearnSkill(s, id);
-        e.btn.classList.toggle('hidden', rank >= def.maxRank || locked);
+        // +1 nur zeigen, wenn wirklich ein Punkt da ist (sonst wirkt alles ausgegraut)
+        e.btn.classList.toggle('hidden', !canLearnSkill(s, id));
       }
     }
-    return { el, update };
+    return { el, update, select: (id) => { sel = id; } };
   }
 
   // ---------------- Mehr ----------------

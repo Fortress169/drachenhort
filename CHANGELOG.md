@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 – Aufgeräumte Bedienung + „Zu tun“
+- Kampf-Tab: neue Karte **„Zu tun“** ganz oben mit allen offenen Entscheidungen und je einem Knopf
+  (Weg wählen, Skillpunkte verteilen, bessere Teile anlegen, Gebäude ausbauen, Holz einsammeln, Ausrüstung verbessern, Rucksack fast voll).
+  Höchstens drei Zeilen, der Rest hinter „weitere anzeigen“. Wege eines Helden werden nacheinander angeboten.
+- Kampf-Tab: Gruppen-Zeilen kompakt (ohne Skill-Balken), „Letzte Ereignisse“ nur, wenn etwas passiert ist
+- Held-Tab: „Weg“ steht vor den Fähigkeiten; Fähigkeiten als kurze Kacheln (Beschreibung beim Antippen); „+1“ erscheint nur, wenn ein Punkt frei ist
+- Plakette „Held“ zählt Helden mit offenen Entscheidungen statt aller Punkte
+- Beute: „Bestes für alle“ (legt für alle Helden an); „Automatisch zerlegen“ eingeklappt
+- Kopfzeile: ab drei Helden kleine Porträts mit Stufe nebeneinander
+- Szene: Skill-Namen kleiner, Texte starten nie unter der Kopfzeile
+
 ## 0.8.0 – Sela & die Ork-Steppe (Phase 4D-1)
 - Neue Heldin: Klerikerin **Sela**, befreit durch den Sieg über Rasselbein (bestehende Spielstände bekommen sie sofort)
   - Skills: Heillicht (heilt die am schwersten verletzte Figur), Segen (Gruppe +Angriff), Läuterung (Licht auf alle Gegner)

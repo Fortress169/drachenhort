@@ -627,3 +627,39 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .seg-areas.n4 .lbl-long { display: none; }
 .seg-areas.n4 .lbl-short { display: inline; }
 .seg-areas.n4 .seg-label { font-size: 13px; letter-spacing: 0; }
+
+/* v0.9.0 Aufräumen: Zu-tun-Karte, kompakte Gruppe, kurze Skill-Kacheln */
+.todo-card .card-head { margin-bottom: 6px; }
+.todo-card.done { padding-top: 10px; padding-bottom: 10px; }
+.todo-card.done .card-head { margin-bottom: 0; }
+.todo-count { background: #E07A5F; color: #fff; border-radius: 99px; min-width: 22px; height: 22px; display: inline-grid; place-items: center; font-weight: 800; font-size: 12px; opacity: 1; }
+.todo-count:empty { display: none; }
+.todo-list { display: flex; flex-direction: column; gap: 8px; }
+.todo-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 14px; background: #FFFBF0; border: 2px solid #E3D3AF; cursor: pointer; }
+.todo-row:active { transform: scale(.98); }
+.todo-icon { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 17px; flex: 0 0 auto; text-shadow: 0 1px 0 rgba(59,42,47,.5); }
+.todo-row .avatar { border-radius: 50%; flex: 0 0 auto; }
+.todo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.todo-text b { font-size: 15px; }
+.todo-text small { color: #85727A; font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-todo { min-height: 44px; padding: 4px 12px; font-size: 14px; flex: 0 0 auto; }
+.todo-empty { margin: 4px 0 0; }
+.party-row.compact + .party-row.compact { margin-top: 8px; padding-top: 8px; }
+.party-row.compact .party-info .bar { height: 18px; }
+.party-row.compact .bar-text { font-size: 12px; }
+.item.skill .desc { display: none; }
+.item.skill.open .desc { display: block; }
+.item.skill .item-main { cursor: pointer; }
+.item.skill.locked .desc { display: block; }
+.hint-tap { margin: 8px 2px 0; }
+.btn-learn.hidden { display: none; }
+details.auto-box summary { cursor: pointer; font-weight: 800; font-size: 14px; padding: 10px 2px 4px; list-style: none; display: flex; justify-content: space-between; color: #6B5960; }
+details.auto-box summary::-webkit-details-marker { display: none; }
+details.auto-box summary::after { content: '▸'; transition: transform .2s; }
+details.auto-box[open] summary::after { transform: rotate(90deg); }
+.hero-chip.compact { flex-direction: row; align-items: flex-end; gap: 6px; padding: 5px 8px 6px; }
+.chip-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.chip-hero .avatar { border-radius: 50%; background: rgba(251,243,224,.12); }
+.chip-hero b { position: absolute; right: -5px; top: 13px; min-width: 18px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--honey); color: var(--ink); border: 1.5px solid var(--ink); font-size: 10.5px; line-height: 13px; text-align: center; }
+.chip-hero .xp-track { width: 30px; height: 6px; border-width: 1.5px; }
+.todo-more { min-height: 44px; font-size: 14px; }
