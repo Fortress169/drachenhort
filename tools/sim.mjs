@@ -4,6 +4,8 @@ import { createNewState } from '../js/core/state.js';
 import { createCombat, update, refreshHero } from '../js/game/combat.js';
 import { learnSkill, canLearnSkill } from '../js/game/hero.js';
 import { collect, upgrade, upgradeStatus, BUILDING_IDS } from '../js/game/village.js';
+import { equipBest, salvageJunk, upgradeItem } from '../js/game/items.js';
+import { SLOT_IDS } from '../js/config/content.js';
 
 const hours = Number(process.argv[2] || 10);
 const sessionMin = Number(process.argv[3] || 30);
@@ -35,12 +37,15 @@ while (c.time < hours * 3600) {
       if (!opts.length) break;
       upgrade(state, opts[0][0]);
     }
+    equipBest(state);
+    salvageJunk(state);
+    for (let k = 0; k < 20; k++) for (const sl of SLOT_IDS) { const it = state.inventory.equipped[sl]; if (it) upgradeItem(state, it.id); }
     refreshHero(c, state);
   }
   update(c, state, step);
   if (state.progress.bossDefeated[0] && !globalThis.done) { globalThis.done = 1; }
   if (Math.floor(c.time) % 3600 === 0 && Math.abs(c.time % 3600) < step) {
-    log.push([c.time, `Lv ${state.hero.level}  Stufe ${state.progress.stage}  Gold ${state.gold}  Holz ${state.resources.holz}  Dorf ${JSON.stringify(state.village.buildings)}`]);
+    log.push([c.time, `Lv ${state.hero.level}  Stufe ${state.progress.stage}  Gold ${state.gold}  Holz ${state.resources.holz}  Dorf ${Object.values(state.village.buildings).join('/')}  Gear ${SLOT_IDS.map(x=>{const i=state.inventory.equipped[x];return i?i.rarity+'+'+i.plus:'-'}).join(' ')} Staub ${state.resources.staub}`]);
   }
 }
 for (const [t, m] of log) console.log(fmt(t), m);

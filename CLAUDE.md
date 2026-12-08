@@ -74,7 +74,9 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Gewählte Variante: A „Das Bilderbuch-Dorf“ (Spieltitel: Drachenhort). Details in GAME_DESIGN.md.
 - Prototyp 1 (v0.1.x): Kampf im Flüsterwald. Layout auf dem iPhone abgestimmt (Kopfzeile über der Szene, iOS-Höhenfehler im Standalone-Modus behoben).
 - Prototyp 2 (v0.2.0): Dorf mit 4 Gebäuden und Holz.
-- Aktuelle Phase: v0.3.0 mit gemalter Dorfszene (Gebäude-Aussehen nach Stufe, Bau-Animation) veröffentlicht, wartet auf Feedback.
+- v0.3.0: gemalte Dorfszene (Gebäude-Aussehen nach Stufe, Bau-Animation).
+- Phase 4 aufgeteilt in: A Ausrüstung & Beute → B Gebiet 2 + Bogenschützin Wren + Taverne → C Elemente & Spezialisierungen → weitere Gebiete bis Frostwyrm.
+- Aktuelle Phase: 4A (Ausrüstung & Beute) veröffentlicht als v0.4.0, wartet auf Feedback.
 - Abweichung vom GAME_DESIGN für den Prototyp: Schmiede ab Stufe 5 statt nach dem Boss (es gibt noch kein Gebiet 2).
 - Live: https://fortress169.github.io/drachenhort/
 - Bei jeder Veröffentlichung: Version in js/config/version.js UND sw.js erhöhen, `node tools/check.mjs` ausführen, CHANGELOG ergänzen.

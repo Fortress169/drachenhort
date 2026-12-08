@@ -7,6 +7,8 @@ import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage } from './game/combat.js';
 import { learnSkill, xpToNext, gainXp } from './game/hero.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
+import { equip, equipBest, salvage, salvageJunk, upgradeItem, makeItem, receive } from './game/items.js';
+import { RARITIES } from './config/content.js';
 import { BUILDINGS } from './config/content.js';
 import { simulate } from './game/offline.js';
 import { createScene } from './ui/scene.js';
@@ -45,6 +47,8 @@ function showWelcome(sum) {
     ['Besiegte Gegner', fmt(sum.kills)],
   ];
   if (sum.holz > 0) lines.push(['Holz im Lager', '+' + fmt(sum.holz), 'wood']);
+  if (sum.items > 0) lines.push(['Neue Ausrüstung', `${sum.items} Teil${sum.items > 1 ? 'e' : ''}` + (sum.bestRarity >= 2 ? ` (bestes: ${RARITIES[sum.bestRarity].name})` : '')]);
+  if (sum.staub > 0) lines.push(['Sternenstaub (zerlegt)', '+' + fmt(sum.staub)]);
   if (sum.levels) lines.push(['Heldenstufe', `${sum.startLevel} → ${sum.endLevel}`]);
   if (sum.endHighest > sum.startHighest) lines.push(['Neue Stufen', `bis Stufe ${sum.endHighest}`]);
   const body = h('div', {},
@@ -76,6 +80,12 @@ const actions = {
     }
   },
   toast: (t) => toast(t, { duration: 1200 }),
+  equip(id) { if (equip(state, id)) { refreshHero(combat, state); persist(); } },
+  equipBest() { const n = equipBest(state); if (n) { refreshHero(combat, state); persist(); toast(`${n} Teil${n > 1 ? 'e' : ''} angelegt`, { duration: 1300 }); } },
+  salvage(id) { const st = salvage(state, id); if (st) { persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1200 }); } },
+  salvageJunk() { const st = salvageJunk(state); persist(); toast(`+${fmt(st)} Sternenstaub`, { duration: 1300 }); },
+  upgradeItem(id) { if (upgradeItem(state, id)) { refreshHero(combat, state); persist(); toast('Verbessert!', { duration: 1000 }); } },
+  setAutoSalvage(r, on) { state.inventory.autoSalvage[r] = on; persist(); },
   selectStage(stage) { selectStage(combat, state, stage); scene.reset(); persist(); },
   setAuto(on) { state.progress.autoAdvance = on; persist(); },
   retry() { retryBlocked(combat, state); scene.reset(); persist(); },
@@ -134,6 +144,13 @@ function openDebug() {
           state.gold += g; state.resources.holz += w; persist(); toast(`+${fmt(g)} Gold, +${fmt(w)} Holz`);
         }),
         btn('+1 Heldenstufe', () => { gainXp(state, xpToNext(state.hero.level) - state.hero.xp); refreshHero(combat, state, true); persist(); }),
+        btn('Beute würfeln', () => {
+          for (let i = 0; i < 5; i++) {
+            const r = [0, 1, 2, 3, 4][Math.floor(Math.random() * 5)];
+            receive(state, makeItem(state, Math.max(1, state.progress.highestStage), r, undefined, r === 4 ? 'kochtopf' : null));
+          }
+          persist(); toast('5 Teile in den Rucksack');
+        }),
         btn('Alle Stufen frei', () => { state.progress.highestStage = B.combat.stagesPerArea; persist(); toast('Alle Stufen freigeschaltet'); }),
       ),
       h('div', { class: 'btn-row' }, speedLabel,
@@ -239,6 +256,14 @@ function showNotices() {
         n.refund ? h('p', {}, 'Dein Gold für die Ausbildung wurde erstattet: ', h('b', {}, coin(), ' +' + fmt(n.refund))) : null,
         h('p', { class: 'muted small' }, 'Schau im neuen Tab „Dorf“ vorbei.')),
       buttons: [{ label: 'Ins Dorf', primary: true, onClick: () => { panels.show('dorf'); showNotices(); } }],
+    });
+  } else if (n.id === 'v3-beute') {
+    openModal({
+      title: 'Neu: Ausrüstung & Beute',
+      body: h('div', {},
+        h('p', {}, 'Gegner lassen jetzt Waffen, Rüstungen, Helme und Amulette fallen – von Grau bis Legendär.'),
+        h('p', {}, 'Im Tab „Beute“ zeigt ein grüner Pfeil, was Bruno stärker macht. Schlechtes zerlegst du zu Sternenstaub, damit verbessert die Schmiede deine Ausrüstung.')),
+      buttons: [{ label: 'Zur Beute', primary: true, onClick: () => { panels.show('beute'); showNotices(); } }],
     });
   } else showNotices();
 }

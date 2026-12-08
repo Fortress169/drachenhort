@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 – Prototyp 3: Ausrüstung & Beute
+- Gegner lassen Waffen, Rüstungen, Helme und Amulette fallen (Elite öfter, Bosse immer 2 Teile)
+- 5 Seltenheiten: Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär – mit 0–3 Zusatzeigenschaften (Angriff, Leben, Rüstung, Krit, Tempo, Gold, Erfahrung)
+- Erstes legendäres Teil: „Grunzbarts Kochtopf“ (Glücksschutz: spätestens beim 8. Boss-Sieg)
+- Neuer Tab „Beute“: angelegte Ausrüstung, Rucksack (30 Plätze), grüner Pfeil = macht Bruno stärker, „Bestes anlegen“ mit einem Tipp
+- Zerlegen zu Sternenstaub, auch „alle Schlechteren zerlegen“ und Auto-Zerlegen nach Seltenheit (mit Schmiede)
+- Schmiede verbessert angelegte Teile bis +10 (höchstens bis zur Schmiede-Stufe)
+- Voller Rucksack: Ein besseres neues Teil verdrängt das schlechteste, Legendäres bleibt immer
+- Beute-Effekte im Kampf (Beutel fliegt zu Bruno, „Selten!“/„Episch!“/„LEGENDÄR!“)
+- „Willkommen zurück“ zeigt gefundene Ausrüstung und Sternenstaub
+- Spielstand-Migration v2 → v3; Gegner wachsen etwas stärker, damit die Ausrüstung den Boss nicht überrollt
+
 ## 0.3.0 – Die Dorfszene
 - Im Tab „Dorf“ zeigt der obere Bereich jetzt das gemalte Moosbrunn (der Kampf läuft im Hintergrund weiter)
 - Gebäude verändern ihr Aussehen mit der Stufe: Ruine → Holzhütte (1–3) → Fachwerk (4–6) → Stein mit Fahne (7–10) → prächtig mit Goldkante (11+)

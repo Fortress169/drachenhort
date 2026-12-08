@@ -10,11 +10,16 @@ export function simulate(state, seconds) {
     startLevel: state.hero.level, startStage: state.progress.stage,
     startHighest: state.progress.highestStage,
     holzStored: state.village.stored.holz,
+    items: 0, bestRarity: -1, staub: 0,
   };
   const emit = (type, d) => {
     if (type === 'kill') { sum.gold += d.gold; sum.xp += d.xp; sum.kills++; }
     else if (type === 'levelUp') sum.levels += d.levels;
     else if (type === 'defeat') sum.defeats++;
+    else if (type === 'loot') {
+      if (d.kept) { sum.items++; sum.bestRarity = Math.max(sum.bestRarity, d.item.rarity); }
+      if (d.staub) sum.staub += d.staub;
+    }
   };
   const c = createCombat(state, emit, { offline: true });
   const step = B.offline.step;

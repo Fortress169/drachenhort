@@ -5,6 +5,8 @@ import { VERSION } from '../config/version.js';
 import { heroStats, heroPower, xpToNext, skillValues, canLearnSkill, heroHasActions } from '../game/hero.js';
 import { BUILDING_IDS, level, maxLevel, upgradeStatus, holzPerSecond, storageCap, villageHasActions } from '../game/village.js';
 import { h, setText, coin, wood } from './dom.js';
+import { createLootTab } from './loot-panel.js';
+import { lootHasActions, maxPlus } from '../game/items.js';
 import { fmt, fmtDuration, fmtPct } from './format.js';
 
 export function createPanels({ root, tabbar, bus, getState, getCombat, actions, onTab = () => {} }) {
@@ -15,8 +17,9 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
   bus.on('levelUp', ({ level }) => pushLog(`Bruno erreicht Heldenstufe ${level} (+1 Skillpunkt)`, 'gold'));
   bus.on('defeat', ({ stage }) => pushLog(`Niederlage auf Stufe ${stage}. Bruno trainiert eine Stufe tiefer.`, 'bad'));
   bus.on('bossDefeated', () => pushLog('Grunzbart ist besiegt!', 'gold'));
+  bus.on('loot', ({ item, kept }) => { if (kept && item.rarity >= 2) pushLog(`Beute: ${item.name} (${['', '', 'Selten', 'Episch', 'Legendär'][item.rarity]})`, 'gold'); });
 
-  const tabs = { kampf: kampfTab(), held: heldTab(), dorf: dorfTab(), mehr: mehrTab() };
+  const tabs = { kampf: kampfTab(), held: heldTab(), beute: createLootTab({ getState, actions }), dorf: dorfTab(), mehr: mehrTab() };
   let current = 'kampf';
 
   function show(name) {
@@ -238,7 +241,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         }
         case 'holzfaeller': return `${fmt(holzPerSecond(s, lv) * 3600)} Holz/Std  →  ${fmt(holzPerSecond(s, lv + 1) * 3600)} Holz/Std`;
         case 'farm': return `+${fmtPct(lv * V.farm.hpBonus)} Leben  →  +${fmtPct((lv + 1) * V.farm.hpBonus)}`;
-        case 'schmiede': return `+${fmtPct(lv * V.schmiede.atkBonus)} Angriff  →  +${fmtPct((lv + 1) * V.schmiede.atkBonus)}`;
+        case 'schmiede': return `+${fmtPct(lv * V.schmiede.atkBonus)} Angriff, Ausrüstung bis +${Math.min(10, lv)}  →  +${fmtPct((lv + 1) * V.schmiede.atkBonus)}, bis +${Math.min(10, lv + 1)}`;
       }
       return '';
     }
@@ -276,6 +279,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     const s = getState();
     tabbar.querySelector('[data-tab="held"]').classList.toggle('badge', heroHasActions(s));
     tabbar.querySelector('[data-tab="dorf"]').classList.toggle('badge', villageHasActions(s));
+    tabbar.querySelector('[data-tab="beute"]').classList.toggle('badge', lootHasActions(s));
   }
 
   show('kampf');

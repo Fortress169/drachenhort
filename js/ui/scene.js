@@ -11,7 +11,8 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
   const ents = new Map();   // id → Darstellungszustand
-  let dying = [], parts = [], texts = [], rings = [];
+  let dying = [], parts = [], texts = [], rings = [], loot = [];
+  let lastKill = { id: 0, x: 0 };
   let banner = null;
   const hero = { lunge: 0, shake: 0, cheer: 0 };
 
@@ -67,6 +68,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   });
   bus.on('kill', ({ enemy, gold }) => {
     const s = ents.get(enemy.id) || { x: W * 0.6 };
+    lastKill = { id: enemy.id, x: s.x };
     const sc = enemyScale(enemy);
     dying.push({ key: enemy.key, x: s.x, sc, elite: enemy.rank === 'elite', life: 0.45, max: 0.45 });
     ents.delete(enemy.id);
@@ -97,6 +99,17 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   bus.on('defeat', () => { showBanner('Bruno ist erschöpft …', '#F08A70', 2.4, 'zurück zur vorigen Stufe'); });
   bus.on('wave', ({ enemies }) => {
     if (enemies.some((e) => e.rank === 'boss')) showBanner(enemies[0].name, '#F08A70', 1.8, ENEMIES[enemies[0].key].title || 'Boss');
+  });
+  bus.on('loot', ({ item, enemy, kept }) => {
+    const s = ents.get(enemy.id) || (lastKill.id === enemy.id ? lastKill : { x: W * 0.62 });
+    const color = ['#C9C4BA', '#6BBF59', '#4F9DDE', '#A066D3', '#F39237'][item.rarity];
+    loot.push({ x: s.x, y: groundY() - 30, vy: -160, color, life: 1.6, max: 1.6, kept });
+    if (item.rarity >= 2) addText(s.x, groundY() - 95, ['', '', 'Selten!', 'Episch!', 'LEGENDÄR!'][item.rarity], color, item.rarity >= 3 ? 22 : 18, { vy: -40, g: 0, vx: 0, life: 1.6 });
+    if (item.rarity >= 3) burst(s.x, groundY() - 40, 30, [color, '#FFF6D8'], 160, 1.2, 4);
+  });
+  bus.on('laugh', ({ enemy }) => {
+    const s = ents.get(enemy.id); if (!s) return;
+    addText(s.x, groundY() - 80, 'Hahaha!', '#F2C14E', 16, { vy: -30, g: 0, vx: 0, life: 1.2 });
   });
   bus.on('bossDefeated', () => {
     burst(W * 0.6, groundY() - 50, 80, ['#F2C14E', '#FFF6D8', '#8ECAE6', '#E07A5F'], 220, 1.6, 4);
@@ -184,6 +197,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       parts = parts.filter((p) => (p.life -= dt) > 0);
       texts = texts.filter((x) => (x.life -= dt) > 0);
       rings = rings.filter((r) => (r.life -= dt) > 0);
+      loot = loot.filter((l) => (l.life -= dt) > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       return;
     }
@@ -249,6 +263,21 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
     ctx.globalAlpha = 1;
 
+    // Beutebeutel: hüpft hoch, landet, fliegt dann zum Helden
+    loot = loot.filter((l) => (l.life -= dt) > 0);
+    for (const l of loot) {
+      const k = 1 - l.life / l.max;
+      if (k < 0.6) { l.vy += 520 * dt; l.y = Math.min(gy - 8, l.y + l.vy * dt); }
+      else { l.x += (heroX() - l.x) * Math.min(1, dt * 6); l.y += (gy - 60 - l.y) * Math.min(1, dt * 6); }
+      ctx.globalAlpha = Math.min(1, l.life * 3);
+      ctx.save(); ctx.translate(l.x, l.y);
+      ctx.fillStyle = l.color; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-8, -7, 16, 13, 5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, -7); ctx.lineTo(0, -12); ctx.lineTo(4, -7); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
     // Schwebende Zahlen
     texts = texts.filter((x) => (x.life -= dt) > 0);
     for (const x of texts) {
@@ -276,5 +305,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; banner = null; } };
 }

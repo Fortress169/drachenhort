@@ -33,13 +33,13 @@ export const BALANCE = {
   xpToNext: (level) => Math.round(40 * Math.pow(level, 2.5)),
 
   enemy: {
-    hpBase: 18, hpGrowth: 1.21,
-    atkBase: 4, atkGrowth: 1.17,
+    hpBase: 18, hpGrowth: 1.235,
+    atkBase: 4, atkGrowth: 1.185,
     goldBase: 2, goldGrowth: 1.15,
     xpBase: 4, xpGrowth: 1.12,
   },
   elite: { hp: 3, atk: 1.4, gold: 4, xp: 3 },
-  boss:  { hp: 14, atk: 2.2, gold: 40, xp: 20 },
+  boss:  { hp: 16, atk: 2.2, gold: 40, xp: 20 },
 
   // Dorf Moosbrunn. Kosten für das Upgrade VON Stufe L auf L+1: base × growth^L
   village: {
@@ -63,6 +63,46 @@ export const BALANCE = {
       unlockStage: 5, atkBonus: 0.08,
       cost: { gold: [55, 1.62], holz: [16, 1.45] },
     },
+  },
+
+  // Ausrüstung & Beute
+  loot: {
+    bagSize: 30,
+    dropChance: { normal: 0.015, elite: 0.3, boss: 1 },
+    bossDrops: 2,
+    // Gewichte für Seltenheit: [Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär]
+    rarityWeights: {
+      normal: [70, 25, 5, 0, 0],
+      elite:  [30, 45, 20, 5, 0],
+      boss:   [0, 25, 45, 25, 5],
+    },
+    legendaryPity: 8,             // spätestens beim 8. Boss-Sieg ohne Legendär gibt es eins
+    rarityMult: [1, 1.15, 1.3, 1.5, 1.75], // Grundwert-Faktor je Seltenheit
+    affixCount: [0, 1, 2, 3, 3],
+    // Grundwerte je Platz, wachsen mit der Gegenstandsstufe (= globale Stufe, wo es fiel)
+    base: {
+      weapon: { stat: 'atk',   value: 1.4, growth: 1.12 },
+      armor:  { stat: 'armor', value: 2,   growth: 1.10 },
+      helm:   { stat: 'hp',    value: 9,   growth: 1.12 },
+      amulet: { stat: 'crit',  value: 0.015, growth: 1.0 },
+    },
+    // Zusatzeigenschaften: Spanne [min, max] bei Gewöhnlich, wird mit der Seltenheit größer
+    affixes: {
+      atkPct:  [0.02, 0.05],
+      hpPct:   [0.03, 0.06],
+      armor:   [1, 3],          // × Wachstum der Gegenstandsstufe
+      crit:    [0.008, 0.018],
+      critDmg: [0.05, 0.12],
+      speed:   [0.02, 0.04],
+      goldPct: [0.05, 0.12],
+      xpPct:   [0.05, 0.12],
+    },
+    affixRarityMult: [1, 1, 1.2, 1.45, 1.7],
+    plusBonus: 0.08,               // +10 % der Grundwerte je Verbesserungsstufe
+    maxPlus: 10,                  // zusätzlich begrenzt durch Schmiede-Stufe
+    upgradeCost: { gold: [80, 1.6], staub: [6, 1.55] }, // × (1 + Gegenstandsstufe / 10)
+    salvage: [1, 2, 5, 12, 30],   // Sternenstaub je Seltenheit, × (1 + Gegenstandsstufe / 10)
+    kochtopfChance: 0.1,          // Legendär „Grunzbarts Kochtopf“: Angreifer lacht sich kaputt
   },
 
   skills: {

@@ -2,25 +2,33 @@
 import { BALANCE as B } from '../config/balance.js';
 import { SKILLS } from '../config/content.js';
 import { bonuses } from './village.js';
+import { gearTotals, setPowerFns } from './items.js';
 
-export function heroStats(state) {
+// equipped: optional andere Ausrüstung (für Vergleiche)
+export function heroStats(state, equipped = state.inventory.equipped) {
   const L = state.hero.level;
   const v = bonuses(state);
+  const g = gearTotals(equipped);
   const h = B.hero;
   return {
-    maxHp: Math.round(h.hp * Math.pow(h.hpGrowth, L - 1) * v.hpMult),
-    atk: h.atk * Math.pow(h.atkGrowth, L - 1) * v.atkMult,
-    armor: Math.round(h.armor + h.armorPerLevel * (L - 1)),
-    interval: h.interval,
-    crit: h.crit,
-    critMult: h.critMult,
+    maxHp: Math.round((h.hp * Math.pow(h.hpGrowth, L - 1) + g.hp) * (v.hpMult + g.hpPct)),
+    atk: (h.atk * Math.pow(h.atkGrowth, L - 1) + g.atk) * (v.atkMult + g.atkPct),
+    armor: Math.round(h.armor + h.armorPerLevel * (L - 1) + g.armor),
+    interval: h.interval / (1 + g.speed),
+    crit: Math.min(0.75, h.crit + g.crit),
+    critMult: h.critMult + g.critDmg,
+    goldMult: g.goldPct,
+    xpMult: 1 + g.xpPct,
+    kochtopf: g.kochtopf,
   };
 }
 
-// Kampfkraft als grobe Vergleichsgröße (Leben × Schaden pro Sekunde)
+// Kampfkraft als grobe Vergleichsgröße (Leben × Schaden pro Sekunde inkl. Krit)
 export function heroPower(stats) {
-  return stats.maxHp * (stats.atk / stats.interval);
+  const critFactor = 1 + stats.crit * (stats.critMult - 1);
+  return stats.maxHp * (stats.atk / stats.interval) * critFactor;
 }
+setPowerFns(heroStats, heroPower);
 
 export function xpToNext(level) { return B.xpToNext(level); }
 

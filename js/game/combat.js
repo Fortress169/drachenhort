@@ -4,6 +4,7 @@ import { BALANCE as B } from '../config/balance.js';
 import { AREAS, ENEMIES } from '../config/content.js';
 import { heroStats, heroPower, gainXp, skillValues } from './hero.js';
 import { bonuses, updateVillage } from './village.js';
+import { rollDrops, receive } from './items.js';
 
 let nextId = 1;
 const C = B.combat;
@@ -120,6 +121,7 @@ export function makeEnemy(state, key, rank = 'normal') {
     stun: 0,
     gold: Math.max(1, Math.round(E.goldBase * Math.pow(E.goldGrowth, s - 1) * m.gold)),
     xp: Math.max(1, Math.round(E.xpBase * Math.pow(E.xpGrowth, s - 1) * m.xp)),
+    ilvl: s,
     summonTimer: def.summon ? def.summon.every : 0,
   };
 }
@@ -170,6 +172,10 @@ function updateFight(c, state, dt) {
       const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce)));
       h.hp -= dmg;
       c.emit('heroHit', { amount: dmg, by: e });
+      if (h.stats.kochtopf && Math.random() < B.loot.kochtopfChance) {
+        e.stun = Math.max(e.stun, 2);
+        c.emit('laugh', { enemy: e });
+      }
       if (h.hp <= 0) { h.hp = 0; defeat(c, state); return; }
     }
   }
@@ -220,12 +226,14 @@ function hitEnemy(c, state, e, base, source) {
   c.emit('enemyHit', { enemy: e, amount: dmg, crit, source });
   if (e.hp <= 0) {
     e.hp = 0;
-    const gold = Math.round(e.gold * bonuses(state).goldMult);
+    const gold = Math.round(e.gold * (bonuses(state).goldMult + c.hero.stats.goldMult));
+    const xp = Math.round(e.xp * c.hero.stats.xpMult);
     state.gold += gold;
     state.stats.goldEarned += gold;
     state.stats.kills++;
-    c.emit('kill', { enemy: e, gold, xp: e.xp });
-    const levels = gainXp(state, e.xp);
+    c.emit('kill', { enemy: e, gold, xp });
+    for (const item of rollDrops(state, e)) c.emit('loot', { item, enemy: e, ...receive(state, item) });
+    const levels = gainXp(state, xp);
     if (levels > 0) {
       refreshHero(c, state, true);
       c.emit('levelUp', { level: state.hero.level, levels });

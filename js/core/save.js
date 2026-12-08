@@ -20,6 +20,12 @@ const MIGRATIONS = {
     s.version = 2;
     return s;
   },
+  // v2 → v3: Ausrüstung. Neue Felder (inventory, resources.staub) ergänzt deepFill automatisch.
+  2: (s) => {
+    s.notices = [...(s.notices || []), { id: 'v3-beute' }];
+    s.version = 3;
+    return s;
+  },
 };
 
 export function migrate(data) {

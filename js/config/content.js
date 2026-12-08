@@ -39,6 +39,44 @@ export const BUILDINGS = {
   schmiede:    { name: 'Schmiede',   text: 'Schärfere Klingen, härtere Schläge.' },
 };
 
+export const RARITIES = [
+  { name: 'Gewöhnlich',   color: '#A7A39A' },
+  { name: 'Ungewöhnlich', color: '#6BBF59' },
+  { name: 'Selten',       color: '#4F9DDE' },
+  { name: 'Episch',       color: '#A066D3' },
+  { name: 'Legendär',     color: '#F39237' },
+];
+
+export const SLOTS = {
+  weapon: { name: 'Waffe',   gender: 'n', nouns: ['Holzschwert', 'Kurzschwert', 'Breitschwert', 'Runenklinge'] },
+  armor:  { name: 'Rüstung', gender: 'f', nouns: ['Stoffrüstung', 'Lederrüstung', 'Kettenrüstung', 'Plattenrüstung'] },
+  helm:   { name: 'Helm',    gender: 'm', nouns: ['Lederhelm', 'Eisenhelm', 'Hörnerhelm', 'Kronenhelm'] },
+  amulet: { name: 'Amulett', gender: 'n', nouns: ['Holzamulett', 'Kupferamulett', 'Silberamulett', 'Mondamulett'] },
+};
+export const SLOT_IDS = ['weapon', 'armor', 'helm', 'amulet'];
+
+// Adjektiv-Stamm je Zusatzeigenschaft (Endung nach Geschlecht: -er / -e / -es)
+export const AFFIXES = {
+  atkPct:  { stem: 'Scharf',    label: (v) => `+${pct(v)} Angriff` },
+  hpPct:   { stem: 'Robust',    label: (v) => `+${pct(v)} Leben` },
+  armor:   { stem: 'Fest',      label: (v) => `+${Math.round(v)} Rüstung` },
+  crit:    { stem: 'Glücklich', label: (v) => `+${pct(v, 1)} Krit-Chance` },
+  critDmg: { stem: 'Wuchtig',   label: (v) => `+${pct(v)} Krit-Schaden` },
+  speed:   { stem: 'Flink',     label: (v) => `+${pct(v)} Angriffstempo` },
+  goldPct: { stem: 'Golden',    label: (v) => `+${pct(v)} Gold` },
+  xpPct:   { stem: 'Weis',      label: (v) => `+${pct(v)} Erfahrung` },
+};
+export const BASE_LABELS = {
+  atk:   (v) => `+${Math.round(v)} Angriff`,
+  armor: (v) => `+${Math.round(v)} Rüstung`,
+  hp:    (v) => `+${Math.round(v)} Leben`,
+  crit:  (v) => `+${pct(v, 1)} Krit-Chance`,
+};
+
+export const LEGENDARIES = {
+  kochtopf: { slot: 'helm', name: 'Grunzbarts Kochtopf', text: 'Wer Bruno angreift, lacht sich manchmal kaputt und ist 2 s betäubt.' },
+};
+
 export const HERO = { id: 'bruno', name: 'Bruno', className: 'Krieger' };
 
 export const SKILLS = {
@@ -56,4 +94,4 @@ export const SKILLS = {
   },
 };
 
-function pct(x) { return `${Math.round(x * 100)} %`; }
+function pct(x, d = 0) { return `${(x * 100).toFixed(d).replace('.', ',')} %`; }
