@@ -591,3 +591,12 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .spec-chooser.chosen .spec-portrait { animation: bump .5s cubic-bezier(.3,1.6,.5,1); }
 .spec-chooser.chosen .spec-card.sel { transform: scale(1.03); }
 .spec-chooser .btn.done { pointer-events: none; animation: bump .5s cubic-bezier(.3,1.6,.5,1); }
+.seg-areas .seg-label { font-size: 13px; letter-spacing: -.01em; }
+/* v0.7.0: drei Einträge im Umschalter */
+.seg2.n3 button { padding: 4px 3px; gap: 5px; }
+.seg2.n3 .avatar { width: 24px !important; height: 24px !important; }
+.seg2.n3 .seg-label { font-size: 14px; }
+.seg2.n3 .seg-sub { font-size: 10.5px; }
+.seg2.n3 .seg-count { top: -7px; right: -2px; z-index: 2; }
+.seg-areas.n3 .seg-dot { display: none; }
+.seg-areas.n3 .seg-label { font-size: 13px; }

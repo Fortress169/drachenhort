@@ -1,6 +1,6 @@
 // Kampfszene auf Canvas: Hintergrund mit Parallax, Figuren, Effekte, Schadenszahlen.
 // Liest den Kampfzustand nur aus und reagiert auf Ereignisse.
-import { AREAS, ENEMIES, SKILLS, HEROES } from '../config/content.js';
+import { AREAS, ENEMIES, SKILLS, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import { drawHero, drawEnemy, star, INK } from './sprites.js';
 import { fmt } from './format.js';
 
@@ -11,7 +11,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   let W = 0, H = 0, dpr = 1;
   let t = 0, scroll = 0;
   const ents = new Map();   // id → Darstellungszustand
-  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [];
+  let dying = [], parts = [], texts = [], rings = [], loot = [], arrows = [], bolts = [], orbs = [];
   let lastKill = { id: 0, x: 0 };
   let banner = null;
   const fx = {}; // Darstellungszustand je Held
@@ -28,12 +28,15 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   resize();
 
   const groundY = () => H * 0.84;
-  // Bruno vorne, Wren dahinter
+  // Bruno vorne, dahinter Wren, ganz hinten Fizzwick
+  const SLOTS_X = { 1: [0.24], 2: [0.31, 0.13], 3: [0.355, 0.225, 0.1] };
   const heroX = (id = 'bruno') => {
-    const party = getState().progress && getState().party;
-    if (!party || party.length < 2) return W * 0.24;
-    return id === 'bruno' ? W * 0.31 : W * 0.13;
+    const party = getState().party || ['bruno'];
+    const xs = SLOTS_X[Math.min(3, party.length)] || SLOTS_X[1];
+    return W * (xs[Math.max(0, party.indexOf(id))] ?? xs[0]);
   };
+  // Texte über den Köpfen leicht versetzen, damit sie sich nicht überlappen
+  const textLift = (id) => Math.max(0, (getState().party || []).indexOf(id)) * 14;
   const frontX = () => heroX(getState().party[0]);
   const sunY = () => getTopInset() + (groundY() - getTopInset()) * 0.3;
 
@@ -42,7 +45,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     if (!s) { s = { x: W + 40, shake: 0 }; ents.set(e.id, s); }
     return s;
   }
-  function enemyScale(e) { return e.rank === 'boss' ? 1.7 : e.rank === 'elite' ? 1.22 : 1; }
+  function enemyScale(e) { return e.rank === 'boss' ? (ENEMIES[e.key].scale || 1.7) : e.rank === 'elite' ? 1.22 : 1; }
   function targetX(c, e, i) {
     const hasBoss = c.enemies.some((x) => x.rank === 'boss');
     if (e.rank === 'boss') return W * 0.62;
@@ -70,13 +73,26 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     const y1 = groundY() - (ENEMIES[enemy.key].flying ? 48 : 30) * enemyScale(enemy);
     arrows.push({ x0: heroX(fromId) + 14, y0: groundY() - 30, x1: s.x - 8, y1, life: 0.18 + delay, max: 0.18, delay });
   }
-  bus.on('enemyHit', ({ enemy, amount, crit, source, heroId, blocked }) => {
+  // Zauberkugel von Fizzwicks Stab zum Ziel
+  function cast(fromId, enemy, color, size = 6, delay = 0) {
+    const s = ent(enemy);
+    const y1 = groundY() - (ENEMIES[enemy.key].flying ? 48 : 30) * enemyScale(enemy);
+    orbs.push({ x0: heroX(fromId) + 16, y0: groundY() - 56, x1: s.x - 6, y1, life: 0.26 + delay, max: 0.26, delay, color, size });
+  }
+  bus.on('enemyHit', ({ enemy, amount, crit, source, heroId, blocked, element = 'phys', eff = 1 }) => {
     const s = ent(enemy);
     s.shake = 1;
-    if (source === 'attack') { hfx(heroId).lunge = 1; if (heroId === 'wren') shoot('wren', enemy); }
+    if (source === 'attack') {
+      hfx(heroId).lunge = 1;
+      if (heroId === 'wren') shoot('wren', enemy);
+      if (heroId === 'fizzwick') cast('fizzwick', enemy, ELEMENTS[element].color);
+    }
     const y = groundY() - 50 * enemyScale(enemy) - (ENEMIES[enemy.key].flying ? 20 : 0);
-    const color = blocked ? '#B9C2CC' : crit ? '#F2C14E' : '#FBF3E0';
-    addText(s.x, y, fmt(amount) + (crit ? '!' : ''), color, crit ? 24 : source === 'skill' ? 20 : 17);
+    // Schwäche getroffen: Zahl in Elementfarbe und größer, Widerstand: grau und kleiner
+    const color = blocked ? '#B9C2CC' : eff > 1 ? ELEMENTS[element].color : eff < 1 ? '#A9A3B8' : crit ? '#F2C14E' : '#FBF3E0';
+    const size = (crit ? 24 : source === 'skill' ? 20 : 17) + (eff > 1 ? 3 : eff < 1 ? -3 : 0);
+    addText(s.x, y, fmt(amount) + (crit ? '!' : ''), color, size);
+    if (eff > 1 && Math.random() < 0.35) addText(s.x + 14, y - 18, 'Schwachstelle!', ELEMENTS[element].color, 12, { vy: -35, g: 0, vx: 0, life: 0.8 });
     if (crit || source === 'skill') burst(s.x - 10, y + 20, 6, ['#FBF3E0', '#F2C14E'], 90, 0.35, 2.5);
   });
   bus.on('enemyHeal', ({ by, enemy, amount }) => {
@@ -87,7 +103,10 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   });
   bus.on('stoneskin', ({ enemy }) => {
     const s = ent(enemy);
-    addText(s.x, groundY() - 140, 'Steinhaut!', '#C9D1D9', 18, { vy: -25, g: 0, vx: 0, life: 1.3 });
+    const sk = ENEMIES[enemy.key].stoneskin;
+    const ty = Math.max(getTopInset() + 48, groundY() - 140);
+    addText(s.x, ty, sk.label || 'Steinhaut!', sk.physOnly ? '#D8CCF0' : '#C9D1D9', 18, { vy: -8, g: 0, vx: 0, life: 1.5 });
+    if (sk.physOnly) addText(s.x, ty + 20, 'Nur Magie wirkt', '#FBF3E0', 12, { vy: -8, g: 0, vx: 0, life: 1.7 });
     burst(s.x, groundY() - 60, 20, ['#9AA3AE', '#C9D1D9', '#6B7480'], 130, 0.7, 4);
   });
   bus.on('heroDown', ({ heroId }) => {
@@ -115,7 +134,23 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   });
   bus.on('skill', ({ id, heroId, target }) => {
     const x = heroX(heroId);
-    addText(x, groundY() - 100 - (heroId === 'wren' ? 16 : 0), SKILLS[id].name, '#FBF3E0', 14, { vy: -25, g: 0, vx: 0, life: 1.1 });
+    addText(x, groundY() - 100 - textLift(heroId), SKILLS[id].name, '#FBF3E0', 14, { vy: -25, g: 0, vx: 0, life: 1.1 });
+    if (id === 'feuerball' && target) {
+      hfx(heroId).lunge = 1.2;
+      cast(heroId, target, '#F39237', 11);
+      setTimeout(() => {
+        for (const e of getCombat().enemies) { const s = ent(e); burst(s.x, groundY() - 30, 12, ['#F39237', '#F2C14E', '#E07A5F'], 130, 0.5, 3.5); }
+        const s = ent(target); rings.push({ x: s.x, y: groundY() - 30, r: 8, max: 46, life: 0.35, maxLife: 0.35, color: '#F39237' });
+      }, 260);
+    }
+    if (id === 'frostnova') {
+      hfx(heroId).lunge = 1.2;
+      for (const e of getCombat().enemies) {
+        const s = ent(e);
+        rings.push({ x: s.x, y: groundY() - 26, r: 6, max: 40, life: 0.5, maxLife: 0.5, color: '#8ECAE6' });
+        burst(s.x, groundY() - 36, 10, ['#8ECAE6', '#FFFFFF', '#CDEBF5'], 90, 0.7, 3);
+      }
+    }
     if (id === 'wirbelhieb') rings.push({ x: x + 10, y: groundY() - 28, r: 10, max: W * 0.6, life: 0.4, maxLife: 0.4, color: '#FBF3E0' });
     if (id === 'schildstoss' && target) { hfx(heroId).lunge = 1.4; const s = ent(target); burst(s.x - 15, groundY() - 30, 10, ['#F2C14E', '#FBF3E0'], 140, 0.4, 3); }
     if (id === 'doppelschuss' && target) { hfx(heroId).lunge = 1; shoot(heroId, target); shoot(heroId, target, 0.09); }
@@ -154,7 +189,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     rings.push({ x, y: groundY() - 35, r: 10, max: 90, life: 0.7, maxLife: 0.7, color: '#F2C14E' });
     burst(x, groundY() - 40, 30, ['#F2C14E', '#FFF6D8'], 150, 1.1, 3.5);
     const two = getState().party.length > 1;
-    addText(x, groundY() - 110 - (heroId === 'wren' ? 22 : 0), two ? `${HEROES[heroId].name}: Stufe ${level}!` : `Stufe ${level}!`, '#F2C14E', two ? 18 : 24, { vy: -30, g: 0, vx: 0, life: 1.6 });
+    addText(x, groundY() - 110 - textLift(heroId) * 1.5, two ? `${HEROES[heroId].name}: Stufe ${level}!` : `Stufe ${level}!`, '#F2C14E', two ? 18 : 24, { vy: -30, g: 0, vx: 0, life: 1.6 });
   });
   bus.on('stageClear', ({ stage }) => { for (const id of getState().party) hfx(id).cheer = 1; showBanner(`Stufe ${stage} geschafft!`, '#F2C14E', 1.0); });
   bus.on('newStage', ({ stage }) => { showBanner(`Neue Stufe: ${stage}`, '#8BD17A', 1.3); });
@@ -176,6 +211,22 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   bus.on('laugh', ({ enemy }) => {
     const s = ents.get(enemy.id); if (!s) return;
     addText(s.x, groundY() - 80, 'Hahaha!', '#F2C14E', 16, { vy: -30, g: 0, vx: 0, life: 1.2 });
+  });
+  bus.on('chainLightning', ({ heroId, targets }) => {
+    hfx(heroId).lunge = 1.2;
+    let x0 = heroX(heroId) + 16, y0 = groundY() - 56;
+    for (const e of targets) {
+      const s = ent(e), y1 = groundY() - 32 - (ENEMIES[e.key].flying ? 18 : 0);
+      bolts.push({ x0, y0, x1: s.x, y1, life: 0.32, max: 0.32, seed: Math.random() * 100, color: '#F2C14E' });
+      burst(s.x, y1, 6, ['#F2C14E', '#FFF6D8'], 100, 0.35, 2.5);
+      x0 = s.x; y0 = y1;
+    }
+  });
+  bus.on('dodge', ({ heroId }) => {
+    addText(heroX(heroId), groundY() - 80, 'Durchgerasselt!', '#D8CCF0', 13, { vy: -35, g: 0, vx: 0, life: 1 });
+  });
+  bus.on('recruit', ({ id }) => {
+    setTimeout(() => showBanner(`${HEROES[id].name} kämpft mit!`, '#B8A1D9', 2.2, 'Neu in der Gruppe'), 2600);
   });
   bus.on('bossDefeated', () => {
     burst(W * 0.6, groundY() - 50, 80, ['#F2C14E', '#FFF6D8', '#8ECAE6', '#E07A5F'], 220, 1.6, 4);
@@ -261,8 +312,109 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
+  // Nebelfriedhof: Lavendelhimmel mit Mond, Kapelle, krumme Bäume, Grabsteine, Nebelschwaden, Irrlichter
+  function drawGraveyard(pal) {
+    const gy = groundY();
+    const g = ctx.createLinearGradient(0, 0, 0, gy);
+    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // Sterne
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let i = 0; i < 18; i++) { const x = hash(i + 50) * W, y = getTopInset() + hash(i + 70) * (gy - getTopInset()) * 0.45; const tw = 0.6 + Math.sin(t * 2 + i) * 0.4; ctx.globalAlpha = tw; ctx.fillRect(x, y, 2, 2); }
+    ctx.globalAlpha = 1;
+    // Mond mit Hof
+    const mx = W * 0.78, my = sunY();
+    const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 70);
+    mg.addColorStop(0, 'rgba(244,241,255,.55)'); mg.addColorStop(1, 'rgba(244,241,255,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 70, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.moon; ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(169,164,188,.45)';
+    for (const [dx, dy, r] of [[-7, -5, 5], [6, 6, 3.5], [8, -9, 2.5]]) { ctx.beginPath(); ctx.arc(mx + dx, my + dy, r, 0, Math.PI * 2); ctx.fill(); }
+
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.55)';
+    // Ferne Hügel mit Kapelle
+    const o1 = scroll * 0.12;
+    ctx.fillStyle = pal.far; ctx.beginPath(); ctx.moveTo(0, gy);
+    for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, gy - H * 0.3 + Math.sin((x + o1) / 90) * 16 + Math.sin((x + o1) / 37) * 5);
+    ctx.lineTo(W, gy); ctx.closePath(); ctx.fill();
+    const cw = 900, cx = ((W * 0.35 - o1) % cw + cw) % cw - 60;
+    if (cx < W + 60) {
+      const by = gy - H * 0.3 + Math.sin((cx + o1) / 90) * 16 + 8;
+      ctx.fillStyle = pal.mid;
+      ctx.beginPath(); ctx.rect(cx - 20, by - 30, 40, 32); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 24, by - 30); ctx.lineTo(cx, by - 50); ctx.lineTo(cx + 24, by - 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(cx + 8, by - 64, 12, 34); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 6, by - 64); ctx.lineTo(cx + 14, by - 80); ctx.lineTo(cx + 22, by - 64); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,231,160,.8)'; ctx.beginPath(); ctx.roundRect(cx - 6, by - 20, 7, 10, 3); ctx.fill();
+    }
+
+    // Krumme Bäume und Zaun (mittlere Ebene)
+    const tile = 96, o2 = scroll * 0.4, first = Math.floor(o2 / tile) - 1;
+    for (let i = first; i < first + W / tile + 3; i++) {
+      const x = i * tile - o2 + hash(i) * 30, base = gy - 6;
+      if (hash(i + 7) < 0.55) {
+        const hgt = 55 + hash(i + 9) * 35, lean = (hash(i + 4) - 0.5) * 14;
+        ctx.strokeStyle = pal.trunk; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, base); ctx.quadraticCurveTo(x + lean, base - hgt * 0.6, x + lean * 1.6, base - hgt);
+        ctx.moveTo(x + lean * 0.8, base - hgt * 0.55); ctx.quadraticCurveTo(x + 18, base - hgt * 0.7, x + 24, base - hgt * 0.85);
+        ctx.moveTo(x + lean * 1.2, base - hgt * 0.8); ctx.quadraticCurveTo(x - 12, base - hgt * 0.9, x - 18, base - hgt * 1.02);
+        ctx.stroke(); ctx.lineWidth = 2; ctx.lineCap = 'butt'; ctx.strokeStyle = 'rgba(59,42,47,.55)';
+      } else {
+        // Eisenzaun
+        ctx.strokeStyle = 'rgba(59,42,47,.65)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x - 30, base - 22); ctx.lineTo(x + 30, base - 22); ctx.moveTo(x - 30, base - 8); ctx.lineTo(x + 30, base - 8);
+        for (let k = -28; k <= 28; k += 8) { ctx.moveTo(x + k, base); ctx.lineTo(x + k, base - 30); }
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(59,42,47,.65)';
+        for (let k = -28; k <= 28; k += 8) { ctx.beginPath(); ctx.moveTo(x + k - 2.5, base - 30); ctx.lineTo(x + k, base - 35); ctx.lineTo(x + k + 2.5, base - 30); ctx.fill(); }
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.55)';
+      }
+    }
+
+    // Grabsteine (nahe Ebene)
+    const tile3 = 62, o3 = scroll * 0.75, f3 = Math.floor(o3 / tile3) - 1;
+    for (let i = f3; i < f3 + W / tile3 + 3; i++) {
+      if (hash(i + 3) < 0.35) continue;
+      const x = i * tile3 - o3 + hash(i + 1) * 16, kind = hash(i + 8), lean = (hash(i + 2) - 0.5) * 0.25;
+      ctx.save(); ctx.translate(x, gy - 2); ctx.rotate(lean);
+      ctx.fillStyle = pal.stone;
+      if (kind < 0.5) { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-9, -18); ctx.arc(0, -18, 9, Math.PI, 0); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-4, -16); ctx.lineTo(4, -16); ctx.moveTo(-4, -11); ctx.lineTo(3, -11); ctx.stroke(); }
+      else if (kind < 0.8) { ctx.beginPath(); ctx.rect(-2.5, -28, 5, 28); ctx.rect(-9, -21, 18, 5); ctx.fill(); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.roundRect(-12, -12, 24, 12, 3); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    // Boden mit Mint-Gras
+    ctx.fillStyle = pal.ground; ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = pal.groundTop; ctx.fillRect(0, gy - 3, W, 7);
+    ctx.beginPath(); ctx.moveTo(0, gy - 3); ctx.lineTo(W, gy - 3); ctx.stroke();
+    const tile4 = 30, f4 = Math.floor(scroll / tile4) - 1;
+    ctx.fillStyle = 'rgba(30,20,40,.25)';
+    for (let i = f4; i < f4 + W / tile4 + 2; i++) {
+      const x = i * tile4 - scroll + hash(i) * 20, y = gy + 12 + hash(i + 2) * (H - gy - 18);
+      ctx.beginPath(); ctx.ellipse(x, y, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Nebelschwaden und Irrlicht-Funken
+    for (let k = 0; k < 3; k++) {
+      const yy = gy - 10 - k * 16, sp = 14 + k * 8;
+      ctx.fillStyle = `rgba(230,240,245,${0.16 - k * 0.04})`;
+      for (let i = -1; i < W / 90 + 2; i++) {
+        const xx = i * 90 + ((t * sp + k * 40) % 90);
+        ctx.beginPath(); ctx.ellipse(xx, yy, 60, 9, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = (hash(i + 90) * W + t * 9 * (i % 2 ? 1 : -1) + W) % W, y = gy - 30 - hash(i + 91) * H * 0.25 + Math.sin(t * 1.5 + i) * 6;
+      const a = 0.4 + Math.sin(t * 3 + i * 2) * 0.3;
+      ctx.fillStyle = `rgba(159,229,200,${a})`; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   function drawBackground(pal, area) {
     if (area.cave) return drawCave(pal);
+    if (area.graveyard) return drawGraveyard(pal);
     const gy = groundY();
     const g = ctx.createLinearGradient(0, 0, 0, gy);
     g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
@@ -317,6 +469,41 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
+  // Kleine Element-Hinweise unter dem Lebensbalken: Schwäche (grün, ▲) und Widerstand (rot, ▼)
+  // für die Elemente, die die Gruppe gerade einsetzen kann
+  function elementMarks(e, x, y) {
+    const els = partyElements();
+    const marks = [];
+    for (const el of els) { const m = elementMult(el, e.key); if (m !== 1) marks.push([el, m > 1]); }
+    if (!marks.length) return;
+    const w = 15, x0 = x - (marks.length * w) / 2 + w / 2;
+    marks.forEach(([el, good], i) => {
+      const cx = x0 + i * w;
+      ctx.fillStyle = ELEMENTS[el].color; ctx.strokeStyle = good ? '#3F7A31' : '#B5523A'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, y + 5, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = good ? '#3F7A31' : '#B5523A';
+      ctx.beginPath();
+      if (good) { ctx.moveTo(cx - 3, y + 7); ctx.lineTo(cx + 3, y + 7); ctx.lineTo(cx, y + 2.5); }
+      else { ctx.moveTo(cx - 3, y + 3); ctx.lineTo(cx + 3, y + 3); ctx.lineTo(cx, y + 7.5); }
+      ctx.closePath(); ctx.fill();
+    });
+  }
+  let elCache = { key: '', els: [] };
+  function partyElements() {
+    const c = getCombat();
+    const fz = getState().heroes.fizzwick?.skills || {};
+    const key = c.heroes.map((h) => h.id + h.stats.element + h.stats.t.chain).join() + (fz.frostnova || 0) + (fz.kettenblitz || 0);
+    if (key === elCache.key) return elCache.els;
+    const set = new Set();
+    for (const h of c.heroes) {
+      set.add(h.stats.element);
+      if (h.id === 'wren' && h.stats.t.chain > 0) set.add('blitz');
+      if (h.id === 'fizzwick') { set.add('feuer'); if (getState().heroes.fizzwick.skills.frostnova) set.add('eis'); if (getState().heroes.fizzwick.skills.kettenblitz) set.add('blitz'); }
+    }
+    elCache = { key, els: [...set] };
+    return elCache.els;
+  }
+
   function bar(x, y, w, h, frac, color) {
     ctx.fillStyle = 'rgba(59,42,47,.55)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, h, h / 2); ctx.fill();
     if (frac > 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x - w / 2 + 1.5, y + 1.5, Math.max(h - 3, (w - 3) * frac), h - 3, (h - 3) / 2); ctx.fill(); }
@@ -344,6 +531,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       loot = loot.filter((l) => (l.life -= dt) > 0);
       arrows = arrows.filter((a) => (a.life -= dt) > 0);
       bolts = bolts.filter((b) => (b.life -= dt) > 0);
+      orbs = orbs.filter((o) => (o.life -= dt) > 0);
       if (banner && (banner.life -= dt) <= 0) banner = null;
       return;
     }
@@ -375,16 +563,20 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       s.x += (tx - s.x) * Math.min(1, dt * 7);
       s.shake = Math.max(0, s.shake - dt * 6);
       const sc = enemyScale(e);
-      drawEnemy(ctx, e.key, s.x, gy, { t: t + e.id, shake: s.shake, scale: sc, elite: e.rank === 'elite', stunned: e.stun > 0, skin: e.skin > 0 });
-      if (e.rank !== 'boss') bar(s.x, gy - 72 * sc, 40, 7, e.hp / e.maxHp, '#E07A5F');
+      const skinDef = ENEMIES[e.key].stoneskin;
+      drawEnemy(ctx, e.key, s.x, gy, { t: t + e.id, shake: s.shake, scale: sc, elite: e.rank === 'elite', stunned: e.stun > 0,
+        skin: e.skin > 0 ? (skinDef.physOnly ? '#D8CCF0' : true) : false, slowed: e.slow > 0 });
+      const barY = e.rank === 'boss' ? gy + 6 : gy - 72 * sc;
+      if (e.rank !== 'boss') bar(s.x, barY, 40, 7, e.hp / e.maxHp, '#E07A5F');
+      elementMarks(e, s.x, e.rank === 'boss' ? gy + 4 : barY + 11);
     });
 
     // Helden (von hinten nach vorne)
     for (const h of [...c.heroes].reverse()) {
       const f = hfx(h.id), x = heroX(h.id);
       const down = c.phase === 'defeat' || h.down;
-      drawHero(ctx, h.id, x, gy, { t, walking: c.phase === 'walk', lunge: Math.min(1, f.lunge), shake: f.shake, down, cheer: f.cheer });
-      if (!down) bar(x, gy - 92, 42, 8, h.hp / h.stats.maxHp, '#7FB069');
+      drawHero(ctx, h.id, x, gy, { t, walking: c.phase === 'walk', lunge: Math.min(1, f.lunge), shake: f.shake, down, cheer: f.cheer, orb: ELEMENTS[h.stats.element].color });
+      if (!down) bar(x, gy - 92, c.heroes.length >= 3 ? 34 : 42, 8, h.hp / h.stats.maxHp, '#7FB069');
       else if (h.down && c.phase !== 'defeat') {
         // Aufsteh-Uhr
         const k = 1 - Math.max(0, h.revive) / 10;
@@ -396,7 +588,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       }
     }
     if (c.buff.time > 0) {
-      for (const h of c.heroes) if (!h.down) { ctx.fillStyle = '#F2C14E'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; star(ctx, heroX(h.id) + 26, gy - 92 + Math.sin(t * 5) * 2, 6); ctx.fill(); ctx.stroke(); }
+      for (const h of c.heroes) if (!h.down) { ctx.fillStyle = '#F2C14E'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; star(ctx, heroX(h.id) + (c.heroes.length >= 3 ? 21 : 26), gy - 92 + Math.sin(t * 5) * 2, 6); ctx.fill(); ctx.stroke(); }
     }
 
     // Pfeile
@@ -413,12 +605,26 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
       ctx.restore();
     }
 
-    // Blitze (Sturmpfeile)
+    // Zauberkugeln (Fizzwick)
+    orbs = orbs.filter((o) => (o.life -= dt) > 0);
+    for (const o of orbs) {
+      if (o.life > o.max) continue;
+      const k = 1 - o.life / o.max;
+      const x = o.x0 + (o.x1 - o.x0) * k, y = o.y0 + (o.y1 - o.y0) * k - Math.sin(k * Math.PI) * 10;
+      const g = ctx.createRadialGradient(x, y, 1, x, y, o.size * 2.4);
+      g.addColorStop(0, o.color); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, o.size * 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFF6D8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, o.size * 0.55, 0, Math.PI * 2); ctx.fill();
+      if (Math.random() < 0.5) parts.push({ x, y, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.3, max: 0.3, color: o.color, r: 2, g: 0 });
+    }
+
+    // Blitze (Sturmpfeile, Kettenblitz)
     bolts = bolts.filter((b) => (b.life -= dt) > 0);
     for (const b of bolts) {
       const n = 6;
       ctx.globalAlpha = Math.min(1, b.life / b.max * 1.6);
-      for (const [w, col] of [[5, 'rgba(142,202,230,.6)'], [2, '#FFF6D8']]) {
+      for (const [w, col] of [[5, b.color === '#F2C14E' ? 'rgba(242,193,78,.6)' : 'rgba(142,202,230,.6)'], [2, '#FFF6D8']]) {
         ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(b.x0, b.y0);
         for (let i = 1; i < n; i++) {
           const k = i / n;
@@ -499,5 +705,5 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     }
   }
 
-  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; banner = null; } };
+  return { render, ctx, size: () => ({ W, H, dpr }), reset() { ents.clear(); dying = []; parts = []; texts = []; rings = []; loot = []; arrows = []; bolts = []; orbs = []; banner = null; } };
 }

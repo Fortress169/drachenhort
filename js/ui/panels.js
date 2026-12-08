@@ -13,7 +13,7 @@ import { avatar, segmented, onSwipe } from './widgets.js';
 import { openSpecChooser, talentIcon, lockIcon } from './spec-ui.js';
 
 const bossName = (area) => ENEMIES[AREAS[area].boss].name;
-const AREA_DOTS = ['#7FB069', '#5FB8B4'];
+const AREA_DOTS = ['#7FB069', '#5FB8B4', '#B8A1D9'];
 
 // Zähler für die roten Plaketten in der Tab-Leiste und in den Umschaltern
 export function counts(s) {

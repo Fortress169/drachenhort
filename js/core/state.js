@@ -10,6 +10,7 @@ export function createNewState(now = Date.now()) {
     heroes: {
       bruno: { level: 1, xp: 0, skillPoints: 0, skills: { schildstoss: 1, wirbelhieb: 0, eiserner: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
       wren:  { level: 1, xp: 0, skillPoints: 0, skills: { doppelschuss: 1, pfeilregen: 0, adlerauge: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
+      fizzwick: { level: 1, xp: 0, skillPoints: 0, skills: { feuerball: 1, frostnova: 0, kettenblitz: 0 }, spec: [null, null, null], talent: [0, 0, 0] },
     },
     party: ['bruno'],     // wer mitkämpft (Reihenfolge = vorne nach hinten)
     resources: { holz: 0, staub: 0 },
@@ -17,6 +18,7 @@ export function createNewState(now = Date.now()) {
       equipped: {           // je Held
         bruno: { weapon: null, armor: null, helm: null, amulet: null },
         wren:  { weapon: null, armor: null, helm: null, amulet: null },
+        fizzwick: { weapon: null, armor: null, helm: null, amulet: null },
       },
       bag: [],
       nextId: 1,

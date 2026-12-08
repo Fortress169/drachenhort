@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 – Fizzwick, Elemente & Nebelfriedhof (Phase 4C-2)
+- Neuer Held: Gnom-Magier **Fizzwick**, befreit durch den Sieg über Brockenbauch (bestehende Spielstände bekommen ihn sofort)
+  - Skills: Feuerball (Fläche), Frostnova (verlangsamt alle), Kettenblitz (springt durch mehrere Gegner)
+  - Wege: Pyromant ↔ Kryomant · Kettenmeister ↔ Arkaner Schild · Elementarfokus ↔ Zeitkrümmer
+  - Trägt Zauberstäbe; die Kugel am Stab leuchtet in der Farbe seines Elements
+- **Elemente:** Feuer, Eis, Blitz (Licht, Schatten vorbereitet). Feuer stark gegen Natur und Untote, Blitz gegen Gepanzerte, Physisch schwach gegen Geister
+  - Kreise unter dem Lebensbalken zeigen Schwäche (▲ grün) und Widerstand (▼ rot) für die Elemente der Gruppe
+  - Treffer auf Schwachstellen in Elementfarbe und größer, Widerstand grau
+  - Wrens Sturmpfeile sind jetzt Blitzschaden (gut gegen Brockenbauch)
+- **Gebiet 3: Nebelfriedhof** (Lavendel, Mond, Nebel, Irrlichter) mit Klapperskelett, Skelett-Bogner, Irrlicht-Geist und Grabwichtel
+- **Boss Rasselbein**, der Knochenkönig: ruft Skelette und hebt einen Knochenpanzer, der nur physischen Schaden abhält
+- Neues Legendär: Rasselbeins Knochenmantel (jeder sechste Angriff geht hindurch)
+- Dorfplatz bis Stufe 9 (Fortschritt im Nebelfriedhof)
+- Umschalter für drei Helden bzw. Gebiete kompakter; Szene mit drei Helden
+- Simulation: Brockenbauch ~10 h, Rasselbein ~21–22 h
+
 ## 0.6.1 – Schönere Spezialisierungs-Wahl
 - Bei Stufe 10, 20 und 30 öffnet sich ein großes Fenster: Porträt mit Strahlenkranz, zwei Wege als Karten mit Symbol, Knopf „Bruno wird …“
 - Erscheint pro Held und Stufe nur einmal von selbst; „Später“ geht, die Plakette am Tab „Held“ erinnert

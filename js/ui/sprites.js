@@ -33,6 +33,7 @@ export function groundShadow(ctx, x, y, w) {
 // ---------- Helden ----------
 export function drawHero(ctx, id, x, y, o) {
   if (id === 'wren') return drawWren(ctx, x, y, o);
+  if (id === 'fizzwick') return drawFizzwick(ctx, x, y, o);
   return drawBruno(ctx, x, y, o);
 }
 
@@ -131,11 +132,63 @@ function drawWren(ctx, x, y, o) {
   ctx.restore();
 }
 
+// Fizzwick, der Gnom-Magier. lunge = Stab nach vorne, orb = Farbe der Stabkugel (Element)
+function drawFizzwick(ctx, x, y, o) {
+  const { t = 0, walking = false, lunge = 0, shake = 0, down = false, cheer = 0, orb = '#F39237' } = o;
+  ctx.save();
+  ctx.translate(x + lunge * 5 + (Math.random() - 0.5) * 6 * shake, y);
+  groundShadow(ctx, 0, 0, 16);
+  if (down) { ctx.translate(-4, -6); ctx.rotate(-Math.PI / 2 * 0.92); ctx.translate(0, 8); }
+  ink(ctx);
+  const step = walking ? Math.sin(t * 11 + 2) * 3 : 0;
+  const bob = walking ? -Math.abs(Math.sin(t * 11 + 2)) * 3 : Math.sin(t * 2.4 + 2) * 1 - cheer * 9;
+
+  // Schuhe (spitz)
+  ctx.beginPath(); ctx.moveTo(-9 + step, 0); ctx.lineTo(-9 + step, -6); ctx.lineTo(-1 + step, -6); ctx.quadraticCurveTo(3 + step, -3, 1 + step, 0); ctx.closePath(); fillStroke(ctx, '#5B4636');
+  ctx.beginPath(); ctx.moveTo(0 - step, 0); ctx.lineTo(0 - step, -6); ctx.lineTo(8 - step, -6); ctx.quadraticCurveTo(12 - step, -3, 10 - step, 0); ctx.closePath(); fillStroke(ctx, '#5B4636');
+  ctx.translate(0, bob);
+
+  // Stab hinter der Hand
+  ctx.save(); ctx.translate(13, -20); ctx.rotate(0.12 + lunge * 0.55 - cheer * 0.3);
+  rr(ctx, -2, -30, 4, 40, 2); fillStroke(ctx, '#8C6A4A');
+  const glow = 0.55 + Math.sin(t * 4) * 0.15 + lunge * 0.4;
+  const g = ctx.createRadialGradient(0, -34, 1, 0, -34, 14);
+  g.addColorStop(0, orb); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = Math.min(1, glow); ctx.fillStyle = g; circle(ctx, 0, -34, 14); ctx.fill(); ctx.globalAlpha = 1;
+  circle(ctx, 0, -34, 5.5); fillStroke(ctx, orb);
+  dot(ctx, -1.6, -35.6, 1.6, 'rgba(255,255,255,.85)');
+  ctx.restore();
+
+  // Robe (Glocke)
+  ctx.beginPath(); ctx.moveTo(-8, -33); ctx.quadraticCurveTo(-13, -14, -14, -5); ctx.lineTo(13, -5); ctx.quadraticCurveTo(11, -16, 8, -33); ctx.closePath(); fillStroke(ctx, '#6C58A8');
+  ctx.fillStyle = '#F2C14E'; star(ctx, -5, -15, 3.2); ctx.fill(); star(ctx, 5, -22, 2.4); ctx.fill();
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(13, -5); ctx.stroke(); ink(ctx);
+  // Hand
+  circle(ctx, 12, -21, 3.6); fillStroke(ctx, '#F6D2B0');
+
+  // Kopf mit großer Nase und Bart
+  circle(ctx, 1, -40, 10.5); fillStroke(ctx, '#F6D2B0');
+  ctx.beginPath(); ctx.moveTo(-6, -37); ctx.quadraticCurveTo(-4, -20, 3, -18); ctx.quadraticCurveTo(12, -22, 11, -37); ctx.quadraticCurveTo(3, -33, -6, -37); ctx.closePath(); fillStroke(ctx, '#F4F1EA');
+  ellipse(ctx, 9, -38, 4, 3.2); fillStroke(ctx, '#F0B497');
+  dot(ctx, 4, -42.5, 1.9); dot(ctx, 10.5, -42.5, 1.7);
+  // Brauen
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, -46.5); ctx.lineTo(6, -45.5); ctx.moveTo(9, -45.8); ctx.lineTo(12.5, -46.6); ctx.stroke(); ink(ctx);
+
+  // Spitzhut mit Krempe und Mond
+  ellipse(ctx, 1, -48.5, 15, 3.8); fillStroke(ctx, '#57479A');
+  const tip = Math.sin(t * 1.8 + 1) * 2;
+  ctx.beginPath(); ctx.moveTo(-9, -49); ctx.quadraticCurveTo(-3, -62, -6 + tip, -76); ctx.quadraticCurveTo(4, -64, 11, -49); ctx.closePath(); fillStroke(ctx, '#6C58A8');
+  ctx.fillStyle = '#F2C14E'; ctx.beginPath(); ctx.arc(2, -57, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6C58A8'; ctx.beginPath(); ctx.arc(3.6, -58, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 // ---------- Gegner ----------
-const DRAW = { goblin, wolf, pilzling, skelett, grunzbart, goblinKrieger, fledermaus, schleim, schamane, brockenbauch };
+const DRAW = { goblin, wolf, pilzling, skelett, grunzbart, goblinKrieger, fledermaus, schleim, schamane, brockenbauch,
+  klapperskelett, skelettBogner, irrlicht, grabwichtel, rasselbein };
 
 export function drawEnemy(ctx, key, x, y, o) {
-  const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false, skin = false } = o;
+  const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false, skin = false, slowed = false } = o;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x + (Math.random() - 0.5) * 7 * shake, y);
@@ -149,14 +202,26 @@ export function drawEnemy(ctx, key, x, y, o) {
     // Steinhaut: grauer Schimmer mit Steinsplittern
     ctx.save(); ctx.translate(x, y - 34 * scale);
     ctx.globalAlpha = 0.55 + Math.sin(t * 6) * 0.15;
-    ctx.strokeStyle = '#C9D1D9'; ctx.lineWidth = 4;
+    const sc = typeof skin === 'string' ? skin : '#C9D1D9';
+    ctx.strokeStyle = sc; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(0, 0, 30 * scale, 36 * scale, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;
     for (let i = 0; i < 4; i++) {
       const a = t * 1.5 + i * Math.PI / 2;
-      ctx.fillStyle = '#9AA3AE'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.fillStyle = typeof skin === 'string' ? '#F1ECE0' : '#9AA3AE'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
       rr(ctx, Math.cos(a) * 30 * scale - 4, Math.sin(a) * 34 * scale - 3, 8, 6, 2); ctx.fill(); ctx.stroke();
     }
+    ctx.restore();
+  }
+  if (slowed) {
+    // Eis: bläulicher Raureif am Boden und eine Schneeflocke
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(142,202,230,.45)'; ellipse(ctx, 0, -2, 22 * scale, 6 * scale); ctx.fill();
+    ctx.translate(-16 * scale, -58 * scale); ctx.rotate(t * 0.8);
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.moveTo(Math.cos(a) * -6, Math.sin(a) * -6); ctx.lineTo(Math.cos(a) * 6, Math.sin(a) * 6); } ctx.stroke();
+    ctx.strokeStyle = '#8ECAE6'; ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
   }
   if (stunned) {
@@ -340,4 +405,109 @@ function skelett(ctx, t) {
   rr(ctx, -3, -38, 11, 6, 2.5); fillStroke(ctx, '#F7F3E9');
   dot(ctx, 3, -47, 3.4); dot(ctx, 10, -47, 3);
   dot(ctx, 3.6, -47.5, 1.2, '#9FE5C8'); dot(ctx, 10.4, -47.5, 1, '#9FE5C8');
+}
+
+// ---------- Nebelfriedhof ----------
+// Skelett-Grundform mit Varianten: Schild, Bogen, Krone (Boss)
+function boneBody(ctx, t, o = {}) {
+  const b = Math.sin(t * 6) * 1;
+  ink(ctx, 2.2);
+  rr(ctx, -7, -14, 5, 14, 2.5); fillStroke(ctx, '#EDE6D6');
+  rr(ctx, 2, -14, 5, 14, 2.5); fillStroke(ctx, '#EDE6D6');
+  ctx.translate(0, b);
+  if (o.cape) { ctx.beginPath(); ctx.moveTo(-9, -34); ctx.quadraticCurveTo(-20, -14, -15, -4); ctx.lineTo(4, -8); ctx.lineTo(8, -34); ctx.closePath(); fillStroke(ctx, '#6C58A8'); }
+  rr(ctx, -9, -34, 18, 20, 6); fillStroke(ctx, '#F1ECE0');
+  ctx.beginPath(); ctx.moveTo(-6, -28); ctx.lineTo(6, -28); ctx.moveTo(-6, -22); ctx.lineTo(6, -22); ctx.stroke();
+  circle(ctx, 1, -46, 12.5); fillStroke(ctx, '#F7F3E9');
+  rr(ctx, -3, -38, 11, 6, 2.5); fillStroke(ctx, '#F7F3E9');
+  ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, -32); ctx.moveTo(3, -35); ctx.lineTo(3, -32); ctx.moveTo(6, -35); ctx.lineTo(6, -32); ctx.stroke();
+  dot(ctx, 3, -47, 3.4); dot(ctx, 10, -47, 3);
+  const glow = o.eyes || '#9FE5C8';
+  dot(ctx, 3.6, -47.5, 1.3, glow); dot(ctx, 10.4, -47.5, 1.1, glow);
+}
+
+function klapperskelett(ctx, t) {
+  boneBody(ctx, t);
+  // rostiges Schwert vorne
+  ctx.save(); ctx.translate(12, -26); ctx.rotate(0.5 + Math.sin(t * 3) * 0.1);
+  rr(ctx, -2.5, -22, 5, 22, 2); fillStroke(ctx, '#C9B79A'); rr(ctx, -6, -2, 12, 4, 2); fillStroke(ctx, '#8C6A4A'); ctx.restore();
+  // Holzschild hinten
+  ctx.save(); ctx.translate(-10, -25);
+  ellipse(ctx, 0, 0, 8, 10); fillStroke(ctx, '#9C7A58');
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, -3); ctx.lineTo(6, -3); ctx.moveTo(-6, 3); ctx.lineTo(6, 3); ctx.stroke(); ctx.restore();
+}
+
+function skelettBogner(ctx, t) {
+  boneBody(ctx, t);
+  // Kapuze
+  ctx.beginPath(); ctx.arc(1, -47, 14, Math.PI * 0.95, Math.PI * 2.05); ctx.quadraticCurveTo(6, -66, -6, -64); ctx.closePath(); fillStroke(ctx, '#6E6898');
+  // Bogen vorne
+  ctx.save(); ctx.translate(14, -28);
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(-6, 0, 16, -1.15, 1.15); ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = '#C9B79A'; ctx.beginPath(); ctx.arc(-6, 0, 16, -1.15, 1.15); ctx.stroke();
+  const pull = (Math.sin(t * 2.5) * 0.5 + 0.5) * 5;
+  ctx.lineWidth = 1.1; ctx.strokeStyle = '#EDE6D6';
+  const ex = -6 + Math.cos(1.15) * 16, ey = Math.sin(1.15) * 16;
+  ctx.beginPath(); ctx.moveTo(ex, -ey); ctx.lineTo(-pull, 0); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.restore(); ink(ctx, 2.2);
+}
+
+function irrlicht(ctx, t) {
+  // schwebender Geist mit Flammenschweif, mint leuchtend, halb durchsichtig
+  const fy = -44 + Math.sin(t * 2.6) * 5;
+  ctx.save(); ctx.translate(0, fy);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+  g.addColorStop(0, 'rgba(159,229,200,.7)'); g.addColorStop(1, 'rgba(159,229,200,0)');
+  ctx.fillStyle = g; circle(ctx, 0, 0, 30); ctx.fill();
+  ctx.globalAlpha *= 0.88;
+  ctx.beginPath(); ctx.moveTo(-13, 2);
+  ctx.quadraticCurveTo(-14, -16, 0, -17); ctx.quadraticCurveTo(14, -16, 13, 2);
+  const w = Math.sin(t * 7) * 3;
+  ctx.quadraticCurveTo(8, 10, 2 + w, 9); ctx.quadraticCurveTo(-4, 20 + w, -12 - w, 24); ctx.quadraticCurveTo(-10, 12, -13, 2);
+  ctx.closePath(); fillStroke(ctx, '#C8F4E2');
+  ctx.globalAlpha /= 0.88;
+  dot(ctx, 2, -6, 2.6); dot(ctx, 8.5, -6, 2.3);
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(5.5, -1, 2.2, 0.1, Math.PI - 0.1); ctx.stroke();
+  ctx.restore();
+}
+
+function grabwichtel(ctx, t) {
+  const b = Math.abs(Math.sin(t * 9)) * -2;
+  ink(ctx, 2.2);
+  rr(ctx, -6, -9, 5, 9, 2); fillStroke(ctx, '#4A4262');
+  rr(ctx, 1, -9, 5, 9, 2); fillStroke(ctx, '#4A4262');
+  ctx.translate(0, b);
+  // Schaufel
+  ctx.save(); ctx.translate(-8, -18); ctx.rotate(-0.4);
+  rr(ctx, -1.5, -20, 3, 26, 1.5); fillStroke(ctx, '#8C6A4A');
+  ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(5, 6); ctx.lineTo(4, 14); ctx.quadraticCurveTo(0, 17, -4, 14); ctx.closePath(); fillStroke(ctx, '#9AA3AE');
+  ctx.restore();
+  // Körper (Lumpenmantel)
+  ctx.beginPath(); ctx.moveTo(-9, -8); ctx.quadraticCurveTo(-10, -24, 0, -27); ctx.quadraticCurveTo(10, -24, 9, -8); ctx.closePath(); fillStroke(ctx, '#6E7F74');
+  // Kopf grau-grün mit großen Ohren
+  tri(ctx, -9, -34, -17, -40, -8, -29); fillStroke(ctx, '#A9C2B0');
+  circle(ctx, 1, -33, 9); fillStroke(ctx, '#A9C2B0');
+  dot(ctx, 3, -34, 2.2, '#9FE5C8'); dot(ctx, 8, -34, 2, '#9FE5C8');
+  ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(2, -28.5); ctx.lineTo(8, -28.5); ctx.stroke(); ink(ctx, 2.2);
+  // Zipfelmütze
+  ctx.beginPath(); ctx.moveTo(-8, -38); ctx.quadraticCurveTo(0, -46, 10, -38); ctx.quadraticCurveTo(2, -52, -10, -54); ctx.closePath(); fillStroke(ctx, '#57527E');
+  // Laterne
+  ctx.save(); ctx.translate(11, -16 + Math.sin(t * 4) * 1.5);
+  const lg = ctx.createRadialGradient(0, 0, 1, 0, 0, 12); lg.addColorStop(0, 'rgba(159,229,200,.8)'); lg.addColorStop(1, 'rgba(159,229,200,0)');
+  ctx.fillStyle = lg; circle(ctx, 0, 0, 12); ctx.fill();
+  rr(ctx, -3.5, -4, 7, 8, 2); fillStroke(ctx, '#C8F4E2'); ctx.restore();
+}
+
+function rasselbein(ctx, t) {
+  boneBody(ctx, t, { cape: true, eyes: '#B8A1D9' });
+  // Krone
+  ctx.beginPath(); ctx.moveTo(-9, -56); ctx.lineTo(-9, -66); ctx.lineTo(-4, -61); ctx.lineTo(1, -69); ctx.lineTo(6, -61); ctx.lineTo(11, -66); ctx.lineTo(11, -56); ctx.closePath(); fillStroke(ctx, '#F2C14E');
+  dot(ctx, 1, -60, 1.8, '#9B7FD1');
+  // Zepter mit Schädel
+  ctx.save(); ctx.translate(14, -26); ctx.rotate(0.2 + Math.sin(t * 2) * 0.08);
+  rr(ctx, -1.8, -34, 3.6, 40, 1.8); fillStroke(ctx, '#7A5640');
+  circle(ctx, 0, -38, 6); fillStroke(ctx, '#F7F3E9'); dot(ctx, -2, -38.5, 1.4); dot(ctx, 2, -38.5, 1.4);
+  const g = ctx.createRadialGradient(0, -38, 1, 0, -38, 14); g.addColorStop(0, 'rgba(184,161,217,.55)'); g.addColorStop(1, 'rgba(184,161,217,0)');
+  ctx.fillStyle = g; circle(ctx, 0, -38, 14); ctx.fill();
+  ctx.restore();
 }

@@ -5,7 +5,7 @@ import { VERSION } from './config/version.js';
 import { createBus } from './core/events.js';
 import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea } from './game/combat.js';
-import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked } from './game/hero.js';
+import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked, recruit } from './game/hero.js';
 import { openSpecChooser } from './ui/spec-ui.js';
 import { SPEC_LEVELS } from './config/content.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
@@ -22,6 +22,13 @@ import { fmt, fmtDuration } from './ui/format.js';
 
 const bus = createBus();
 let { state, isNew } = Save.load();
+// v0.7.0: Fizzwick, Elemente & Nebelfriedhof. Wer Brockenbauch schon besiegt hat, bekommt Fizzwick sofort.
+if (!isNew && !state.settings.magieNotice) {
+  state.settings.magieNotice = true;
+  const fizz = !!state.progress.bossDefeated[1] && recruit(state, 'fizzwick');
+  if (state.progress.bossDefeated[1] && state.progress.highest.length < 3) state.progress.highest.push(1);
+  state.notices = [...(state.notices || []), { id: 'v7-magie', fizz }];
+}
 let combat = null;
 let speed = 1; // Debug-Zeitraffer
 
@@ -163,8 +170,8 @@ function openDebug() {
           for (let i = 0; i < 5; i++) {
             const r = [0, 1, 2, 3, 4][Math.floor(Math.random() * 5)];
             const ilvl = state.progress.area * B.combat.stagesPerArea + state.progress.highest[state.progress.area];
-            const leg = r === 4 ? (Math.random() < 0.5 ? 'kochtopf' : 'steinherz') : null;
-            receive(state, makeItem(state, ilvl, r, leg ? { kochtopf: 'helm', steinherz: 'amulet' }[leg] : undefined, leg));
+            const leg = r === 4 ? ['kochtopf', 'steinherz', 'knochenmantel'][Math.floor(Math.random() * 3)] : null;
+            receive(state, makeItem(state, ilvl, r, leg ? { kochtopf: 'helm', steinherz: 'amulet', knochenmantel: 'armor' }[leg] : undefined, leg));
           }
           persist(); toast('5 Teile in den Rucksack');
         }),
@@ -175,6 +182,8 @@ function openDebug() {
           p.bossDefeated[p.area] = true;
           if (AREAS[p.area + 1] && p.highest.length === p.area + 1) p.highest.push(1);
           p.blocked = null;
+          const j = B.bossRecruit[p.area];
+          if (j && recruit(state, j)) { refreshHero(combat, state, true); welcomeHero(j); }
           persist(); toast(`${ENEMIES[AREAS[p.area].boss].name} gilt als besiegt`);
         }),
       ),
@@ -282,14 +291,17 @@ bus.on('bossDefeated', ({ area }) => {
   const texts = [
     ['Grunzbart ist besiegt! 🎉', 'Der Goblin-Häuptling zerfällt zu Glitzerstaub. Hinter seinem Lager führt ein Gang hinab in die Goblin-Höhlen.',
       'Neues Gebiet: Goblin-Höhlen. Deine Gruppe zieht automatisch weiter. Zurück in den Flüsterwald kommst du jederzeit im Tab „Kampf“.'],
-    ['Brockenbauch ist besiegt! 🎉', 'Der Höhlentroll bröckelt zu Kieselsteinen zusammen. Aus der Tiefe weht ein kalter Wind …',
-      'Hier endet dieser Prototyp. Weitere Gebiete folgen. Deine Gruppe kann weiter trainieren und Brockenbauch erneut herausfordern.'],
+    ['Brockenbauch ist besiegt! 🎉', 'Der Höhlentroll bröckelt zu Kieselsteinen zusammen. Hinter ihm klappert ein Käfig, darin ein empörter kleiner Gnom mit Spitzhut.',
+      'Neues Gebiet: Nebelfriedhof. Dort helfen Bruno und Wren ihre Waffen wenig gegen Geister – Magie dagegen schon.'],
+    ['Rasselbein ist besiegt! 🎉', 'Der Knochenkönig fällt klappernd in sich zusammen, seine Krone rollt über die Grabsteine. Der Nebel lichtet sich …',
+      'Hier endet dieser Prototyp. Weitere Gebiete folgen. Deine Gruppe kann weiter trainieren und Rasselbein erneut herausfordern.'],
   ][area];
   if (!texts) return;
+  const joiner = B.bossRecruit[area];
   setTimeout(() => openModal({
     title: texts[0],
     body: h('div', {}, h('p', {}, texts[1]), h('p', { class: 'muted small' }, texts[2])),
-    buttons: [{ label: 'Weiter', primary: true }],
+    buttons: [{ label: 'Weiter', primary: true, onClick: () => { if (joiner && state.party.includes(joiner)) setTimeout(() => welcomeHero(joiner), 250); } }],
   }), 1200);
 });
 bus.on('newArea', persist);
@@ -299,11 +311,17 @@ function welcomeHero(id) {
   openModal({
     title: `${d.name} ist da!`,
     body: h('div', {},
-      h('p', {}, id === 'wren'
-        ? 'In der Taverne sitzt eine Bogenschützin mit grüner Kapuze und einem Köcher voller Pfeile. „Ihr sucht Hilfe gegen Goblins? Ich treffe auf hundert Schritt jeden Hut.“'
-        : `${d.name} schließt sich der Gruppe an.`),
-      h('p', {}, `${d.name} kämpft ab sofort mit. Bruno hält die Gegner auf sich, ${d.name} schießt aus der zweiten Reihe. Wer fällt, steht nach kurzer Zeit wieder auf.`),
-      h('p', { class: 'muted small' }, 'Im Tab „Held“ und „Beute“ schaltest du oben zwischen den Helden um. Bögen kann nur Wren tragen, Schwerter nur Bruno.')),
+      ...(id === 'fizzwick' ? [
+        h('p', {}, '„Endlich! Drei Wochen in diesem Käfig, und der Troll hat nur Steinsuppe gekocht.“ Fizzwick rückt seinen Hut zurecht. „Feuer, Eis, Blitz – sucht euch was aus.“'),
+        h('p', {}, 'Fizzwick zaubert aus der letzten Reihe. Seine Magie trifft Schwachstellen: Feuer brennt Untote und Natur, Blitz knackt Gepanzerte, Eis verlangsamt.'),
+        h('p', { class: 'muted small' }, 'Unter jedem Lebensbalken zeigen kleine Kreise, welches Element gut (▲ grün) oder schlecht (▼ rot) wirkt. Fizzwick trägt Zauberstäbe.'),
+      ] : [
+        h('p', {}, id === 'wren'
+          ? 'In der Taverne sitzt eine Bogenschützin mit grüner Kapuze und einem Köcher voller Pfeile. „Ihr sucht Hilfe gegen Goblins? Ich treffe auf hundert Schritt jeden Hut.“'
+          : `${d.name} schließt sich der Gruppe an.`),
+        h('p', {}, `${d.name} kämpft ab sofort mit. Bruno hält die Gegner auf sich, ${d.name} schießt aus der zweiten Reihe. Wer fällt, steht nach kurzer Zeit wieder auf.`),
+        h('p', { class: 'muted small' }, 'Im Tab „Held“ und „Beute“ schaltest du oben zwischen den Helden um. Bögen kann nur Wren tragen, Schwerter nur Bruno.'),
+      ])),
     buttons: [{ label: 'Willkommen!', primary: true }],
   });
 }
@@ -342,6 +360,17 @@ function showNotices() {
         h('p', {}, 'Gegner lassen jetzt Waffen, Rüstungen, Helme und Amulette fallen – von Grau bis Legendär.'),
         h('p', {}, 'Im Tab „Beute“ zeigt ein grüner Pfeil, was Bruno stärker macht. Schlechtes zerlegst du zu Sternenstaub, damit verbessert die Schmiede deine Ausrüstung.')),
       buttons: [{ label: 'Zur Beute', primary: true, onClick: () => { panels.show('beute'); showNotices(); } }],
+    });
+  } else if (n.id === 'v7-magie') {
+    openModal({
+      title: n.fizz ? 'Neu: Fizzwick & der Nebelfriedhof' : 'Neu: Elemente & Magie',
+      body: h('div', {},
+        n.fizz
+          ? h('p', {}, 'In Brockenbauchs Lager habt ihr einen gefangenen Gnom-Magier befreit: Fizzwick! Er kämpft ab sofort mit – mit Feuer, Eis und Blitz.')
+          : h('p', {}, 'Wer Brockenbauch besiegt, befreit den Gnom-Magier Fizzwick. Er zaubert mit Feuer, Eis und Blitz.'),
+        h('p', {}, 'Gegner haben jetzt Schwächen: Kleine Kreise unter dem Lebensbalken zeigen, welches Element gut (▲) oder schlecht (▼) wirkt. Geister im neuen Gebiet „Nebelfriedhof“ spüren Schwerter und Pfeile kaum.'),
+        n.fizz ? h('p', { class: 'muted small' }, 'Der Nebelfriedhof ist offen: Wechsle im Tab „Kampf“ das Gebiet.') : null),
+      buttons: [{ label: 'Weiter', primary: true, onClick: () => showNotices() }],
     });
   } else if (n.id === 'v4-gruppe') {
     const wrenReady = (state.village.buildings.taverne || 0) < 2;

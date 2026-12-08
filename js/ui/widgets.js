@@ -58,6 +58,7 @@ export function segmented(options, onPick, { className = '' } = {}) {
       last = k;
       const i = visible.indexOf(selected);
       el.style.setProperty('--n', visible.length);
+      el.classList.toggle('n3', visible.length >= 3);
       el.style.setProperty('--i', Math.max(0, i));
     }
   }

@@ -24,6 +24,9 @@ export function heroStats(state, id = 'bruno', equipped = state.inventory.equipp
     xpMult: 1 + g.xpPct + v.xpBonus,
     kochtopf: g.kochtopf,
     steinherz: g.steinherz,
+    knochenmantel: g.knochenmantel,
+    // Element der normalen Angriffe
+    element: id === 'fizzwick' ? (t.iceBasic ? 'eis' : 'feuer') : 'phys',
   };
 }
 
@@ -33,14 +36,16 @@ export function heroPower(stats) {
   const critFactor = 1 + stats.crit * (stats.critMult - 1);
   const t = stats.t || {};
   const dmgF = 1 + (t.rage || 0) * 0.5 + (t.counter || 0) * (t.counterDmg || 0) + (t.leech || 0) * 2
-    + (t.chain || 0) / (t.every || 1) + (t.bigDmg || 0) * 0.3 + (t.exec || 0) * 0.3;
-  const hpF = 1 / (1 - (t.dr || 0));
+    + (t.chain || 0) / (t.every || 1) + (t.bigDmg || 0) * 0.3 + (t.exec || 0) * 0.3
+    + (t.firePct || 0) * 0.7 + (t.icePct || 0) * 0.5 + (t.chill || 0) * 0.3 + (t.chainPlus || 0) * 0.3 + (t.weakDmg || 0) * 0.4 + (t.cdr || 0) * 0.6;
+  const hpF = 1 / (1 - (t.dr || 0) - (t.partyDr || 0));
   return stats.maxHp * hpF * (stats.atk / stats.interval) * critFactor * dmgF;
 }
 
 // ---------- Spezialisierungen ----------
 const TALENT_KEYS = ['armorPct', 'counter', 'counterDmg', 'atkPct', 'rage', 'dr', 'guard', 'leech', 'hpPct', 'healPlus', 'speed',
-  'chain', 'every', 'crit', 'critDmg', 'rainPlus', 'stun', 'bigDmg', 'buffPlus', 'exec', 'below'];
+  'chain', 'every', 'crit', 'critDmg', 'rainPlus', 'stun', 'bigDmg', 'buffPlus', 'exec', 'below',
+  'firePct', 'splashFull', 'icePct', 'iceBasic', 'chill', 'chainPlus', 'jumpsPlus', 'partyDr', 'weakDmg', 'cdr'];
 
 export function talentValues(tid, rank) {
   const def = B.talents[tid], out = {};
@@ -56,8 +61,11 @@ export function talentTotals(state, id) {
   const hero = state.heroes[id];
   (hero.spec || []).forEach((tid, tier) => {
     if (!tid) return;
-    const v = talentValues(tid, hero.talent[tier] || 0);
-    for (const [k, x] of Object.entries(v)) out[k] = ['counterDmg', 'every', 'stun', 'below'].includes(k) ? x : out[k] + x;
+    const rank = hero.talent[tier] || 0;
+    const def = B.talents[tid];
+    for (const [k, x] of Object.entries(def)) if (k !== 'fix') out[k] += x * rank;
+    // Feste Werte (z. B. „jeder 3. Schuss“) gelten, sobald der Weg gewählt ist
+    Object.assign(out, def.fix || {});
   });
   return out;
 }
@@ -158,6 +166,9 @@ export function skillValues(id, rank) {
     case 'doppelschuss': return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r };
     case 'pfeilregen':   return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r };
     case 'adlerauge':    return { cooldown: s.cooldown, crit: s.crit + s.critPerRank * r, duration: s.duration };
+    case 'feuerball':    return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, splash: s.splash };
+    case 'frostnova':    return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, slow: s.slow, slowTime: s.slowTime };
+    case 'kettenblitz':  return { cooldown: s.cooldown, dmg: s.dmg + s.dmgPerRank * r, jumps: s.jumps };
   }
   return {};
 }

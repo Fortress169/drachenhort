@@ -1,8 +1,8 @@
 // Automatischer Gruppenkampf. Rechnet nur mit Zeit-Deltas, kennt keine Darstellung.
 // Ereignisse gehen über emit(type, data) nach außen.
 import { BALANCE as B } from '../config/balance.js';
-import { AREAS, ENEMIES } from '../config/content.js';
-import { heroStats, partyPower, gainXp, skillValues } from './hero.js';
+import { AREAS, ENEMIES, elementMult } from '../config/content.js';
+import { heroStats, partyPower, gainXp, skillValues, recruit } from './hero.js';
 import { bonuses, updateVillage } from './village.js';
 import { rollDrops, receive } from './items.js';
 
@@ -32,7 +32,7 @@ export function createCombat(state, emit = () => {}, opts = {}) {
   return c;
 }
 
-const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3 };
+const START_CDS = { schildstoss: 2, wirbelhieb: 4, eiserner: 0, doppelschuss: 1.5, pfeilregen: 5, adlerauge: 3, feuerball: 2.5, frostnova: 5, kettenblitz: 4 };
 
 function makeHero(state, id) {
   const stats = heroStats(state, id);
@@ -40,7 +40,7 @@ function makeHero(state, id) {
   for (const k of Object.keys(state.heroes[id].skills)) cds[k] = START_CDS[k] ?? 2;
   return { id, stats, hp: stats.maxHp, atkTimer: 0.4 + c0(id), cds, down: false, revive: 0, shots: 0, leech: 0 };
 }
-function c0(id) { return id === 'bruno' ? 0 : 0.25; }
+function c0(id) { return id === 'bruno' ? 0 : id === 'wren' ? 0.25 : 0.5; }
 
 export function heroById(c, id) { return c.heroes.find((h) => h.id === id); }
 
@@ -142,6 +142,7 @@ export function makeEnemy(state, key, rank = 'normal') {
     healTimer: def.heal ? def.heal.every * (0.6 + Math.random() * 0.4) : 0,
     skinTimer: def.stoneskin ? def.stoneskin.every * 0.6 : 0,
     skin: 0,             // Steinhaut aktiv (Sekunden)
+    slow: 0, slowPct: 0, // verlangsamt (Eis)
   };
 }
 
@@ -185,14 +186,15 @@ function updateFight(c, state, dt) {
       const target = h.id === 'wren' ? weakest(c) : c.enemies.find((e) => e.hp > 0);
       if (target) {
         h.atkTimer += h.stats.interval;
-        hitEnemy(c, state, h, target, h.stats.atk, 'attack');
+        hitEnemy(c, state, h, target, h.stats.atk, 'attack', h.stats.element);
+        if (h.stats.t.chill > 0 && target.hp > 0) chill(target, h.stats.t.chill, 2);
         const t = h.stats.t;
         if (t.chain > 0 && ++h.shots >= t.every) {
           h.shots = 0;
           const others = c.enemies.filter((e) => e.hp > 0 && e !== target);
           if (others.length) {
             c.emit('talent', { id: 'sturmpfeile', heroId: h.id, from: target, targets: others });
-            for (const e of others) hitEnemy(c, state, h, e, h.stats.atk * t.chain, 'chain');
+            for (const e of others) hitEnemy(c, state, h, e, h.stats.atk * t.chain, 'chain', 'blitz');
           }
         }
       } else h.atkTimer = 0;
@@ -238,14 +240,17 @@ function updateFight(c, state, dt) {
         c.emit('stoneskin', { enemy: e });
       }
     }
-    e.atkTimer -= dt;
+    if (e.slow > 0) e.slow -= dt;
+    e.atkTimer -= dt * (e.slow > 0 ? 1 - e.slowPct : 1);
     if (e.atkTimer <= 0) {
       e.atkTimer += e.interval;
       const h = pickTarget(c, def);
       if (!h) break;
+      if (h.stats.knochenmantel && Math.random() < B.loot.knochenmantelDodge) { c.emit('dodge', { heroId: h.id, by: e }); continue; }
       const armor = h.stats.armor;
       const reduce = armor / (armor + C.armorK(s));
-      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - h.stats.t.dr)));
+      const shield = Math.min(0.5, h.stats.t.dr + partyShield(c));
+      const dmg = Math.max(1, Math.round(roll(e.atk) * (1 - reduce) * (1 - shield)));
       h.hp -= dmg;
       c.emit('heroHit', { heroId: h.id, amount: dmg, by: e });
       if (h.hp > 0 && h.stats.t.counter > 0 && Math.random() < h.stats.t.counter) {
@@ -275,6 +280,18 @@ function updateFight(c, state, dt) {
   }
 }
 
+// Arkaner Schild: wirkt auf alle, solange die Quelle steht
+function partyShield(c) {
+  let v = 0;
+  for (const x of c.heroes) if (!x.down) v += x.stats.t.partyDr;
+  return v;
+}
+
+function chill(e, pctSlow, time) {
+  e.slowPct = e.slow > 0 ? Math.max(e.slowPct, pctSlow) : pctSlow;
+  e.slow = Math.max(e.slow, time);
+}
+
 function weakest(c) {
   let best = null;
   for (const e of c.enemies) if (e.hp > 0 && (!best || e.hp < best.hp)) best = e;
@@ -285,7 +302,7 @@ function castSkills(c, state, h, alive) {
   const sk = state.heroes[h.id].skills;
   if (!alive.length) return;
   const ready = (id) => sk[id] > 0 && h.cds[id] <= 0;
-  const use = (id, extra = {}) => { const v = skillValues(id, sk[id]); h.cds[id] = v.cooldown; c.emit('skill', { id, heroId: h.id, ...extra }); return v; };
+  const use = (id, extra = {}) => { const v = skillValues(id, sk[id]); h.cds[id] = v.cooldown * (1 - h.stats.t.cdr); c.emit('skill', { id, heroId: h.id, ...extra }); return v; };
 
   if (h.id === 'bruno') {
     if (ready('eiserner')) {
@@ -333,10 +350,38 @@ function castSkills(c, state, h, alive) {
         hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (1 + t.rainPlus), 'skill');
       }
     }
+  } else if (h.id === 'fizzwick') {
+    const t = h.stats.t;
+    if (ready('frostnova') && (alive.length >= 2 || alive.some((e) => e.rank !== 'normal'))) {
+      const v = use('frostnova');
+      for (const e of alive) {
+        if (e.hp <= 0) continue;
+        hitEnemy(c, state, h, e, h.stats.atk * v.dmg, 'skill', 'eis');
+        if (e.hp > 0) chill(e, v.slow, v.slowTime);
+      }
+    }
+    if (ready('kettenblitz')) {
+      const v = use('kettenblitz');
+      const jumps = v.jumps + t.jumpsPlus;
+      const order = alive.filter((e) => e.hp > 0);
+      const hitList = [];
+      for (let i = 0; i < jumps && order.length; i++) hitList.push(order[i % order.length]);
+      c.emit('chainLightning', { heroId: h.id, targets: [...new Set(hitList)] });
+      for (const e of hitList) if (e.hp > 0) hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (1 + t.chainPlus) / (hitList.length > order.length ? 1.5 : 1), 'skill', 'blitz');
+    }
+    if (ready('feuerball')) {
+      const target = c.enemies.find((e) => e.hp > 0);
+      if (target) {
+        const v = use('feuerball', { target });
+        const others = c.enemies.filter((e) => e.hp > 0 && e !== target);
+        hitEnemy(c, state, h, target, h.stats.atk * v.dmg, 'skill', 'feuer');
+        for (const e of others) hitEnemy(c, state, h, e, h.stats.atk * v.dmg * (t.splashFull ? 1 : v.splash), 'skill', 'feuer');
+      }
+    }
   }
 }
 
-function hitEnemy(c, state, h, e, base, source) {
+function hitEnemy(c, state, h, e, base, source, element = 'phys') {
   if (e.hp <= 0) return;
   const crit = Math.random() < h.stats.crit + c.buff.crit;
   const t = h.stats.t;
@@ -344,8 +389,13 @@ function hitEnemy(c, state, h, e, base, source) {
   if (t.rage > 0) mult += t.rage * (1 - Math.max(0, h.hp) / h.stats.maxHp);
   if (t.bigDmg > 0 && e.rank !== 'normal') mult += t.bigDmg;
   if (t.exec > 0 && e.hp / e.maxHp < t.below) mult += t.exec;
-  let dmg = roll(base) * mult * (crit ? h.stats.critMult : 1);
-  const skin = e.skin > 0 ? ENEMIES[e.key].stoneskin.reduce : 0;
+  if (element === 'feuer') mult += t.firePct;
+  if (element === 'eis') mult += t.icePct;
+  const eff = elementMult(element, e.key);
+  if (eff > 1) mult += t.weakDmg;
+  let dmg = roll(base) * mult * eff * (crit ? h.stats.critMult : 1);
+  const sk = ENEMIES[e.key].stoneskin;
+  const skin = e.skin > 0 && !(sk.physOnly && element !== 'phys') ? sk.reduce : 0;
   dmg = Math.max(1, Math.round(dmg * (1 - skin)));
   e.hp -= dmg;
   // Blutrausch: Heilung sammeln und gebündelt anzeigen
@@ -358,7 +408,7 @@ function hitEnemy(c, state, h, e, base, source) {
       if (amount > 0) c.emit('heroHeal', { heroId: h.id, amount, leech: true });
     }
   }
-  c.emit('enemyHit', { enemy: e, amount: dmg, crit, source, heroId: h.id, blocked: skin > 0 });
+  c.emit('enemyHit', { enemy: e, amount: dmg, crit, source, heroId: h.id, blocked: skin > 0, element, eff });
   if (e.hp <= 0) {
     e.hp = 0;
     let goldPct = 0;
@@ -388,6 +438,8 @@ function stageCleared(c, state) {
     p.bossDefeated[p.area] = true;
     state.stats.bossKills++;
     c.emit('bossDefeated', { area: p.area });
+    const joiner = B.bossRecruit[p.area];
+    if (joiner && recruit(state, joiner)) { refreshHero(c, state, true); c.emit('recruit', { id: joiner }); }
     if (AREAS[p.area + 1] && p.highest.length === p.area + 1) {
       p.highest.push(1);
       c.emit('newArea', { area: p.area + 1 });

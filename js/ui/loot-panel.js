@@ -1,6 +1,6 @@
 // Tab „Beute“: angelegte Ausrüstung, Rucksack, Detailfenster. Logik steckt in game/items.js.
 import { BALANCE as B } from '../config/balance.js';
-import { RARITIES, SLOTS, SLOT_IDS, LEGENDARIES, HEROES, HERO_IDS } from '../config/content.js';
+import { RARITIES, SLOTS, SLOT_IDS, LEGENDARIES, HEROES, HERO_IDS, WEAPON_NAMES } from '../config/content.js';
 import { baseValue, affixValue, isUpgrade, salvageValue, itemUpgradeStatus, findItem, junk, maxPlus, bestUpgrades, canUse, bestHeroFor, ownerOf } from '../game/items.js';
 import { level } from '../game/village.js';
 import { heroStats, heroPower } from '../game/hero.js';
@@ -15,10 +15,11 @@ const ICONS = {
   helm: '<path d="M4 17v-4a8 8 0 0 1 16 0v4h-6v-4h-4v4z"/>',
   amulet: '<path d="M7 3l5 7 5-7"/><circle cx="12" cy="15" r="5"/>',
   bow: '<path d="M6 3c8 3 8 15 0 18M6 3v18M4 12h15m-3-3 3 3-3 3"/>',
+  staff: '<path d="M6 21 15.5 8.5"/><circle cx="17.5" cy="6.5" r="3"/><path d="M20.5 2.5v2M22 4h-2M13 3.5l1 1"/>',
 };
 export function slotIcon(slot, forHero) {
   const el = h('span', { class: 'slot-icon' });
-  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot;
+  const key = slot === 'weapon' && forHero === 'wren' ? 'bow' : slot === 'weapon' && forHero === 'fizzwick' ? 'staff' : slot;
   el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
   return el;
 }
@@ -36,7 +37,7 @@ function tile(item, { badge = '', onClick, badgeFor = '', delta = null } = {}) {
 }
 
 function slotName(item) {
-  return item.slot === 'weapon' ? (item.for === 'wren' ? 'Bogen' : 'Schwert') : SLOTS[item.slot].name;
+  return item.slot === 'weapon' ? WEAPON_NAMES[item.for || 'bruno'] : SLOTS[item.slot].name;
 }
 
 // ---------- Werte-Vergleich ----------
@@ -174,7 +175,7 @@ export function createLootTab({ getState, actions }) {
     const byHero = {};
     for (const u of ups) byHero[u.hero] = (byHero[u.hero] || 0) + 1;
     seg.update({ selected: sel, visible: s.party, counts: byHero,
-      subs: Object.fromEntries(s.party.map((id) => [id, `Kampfkraft ${fmt(Math.sqrt(heroPower(heroStats(s, id))))}`])) });
+      subs: Object.fromEntries(s.party.map((id) => [id, `${s.party.length >= 3 ? 'Kraft' : 'Kampfkraft'} ${fmt(Math.sqrt(heroPower(heroStats(s, id))))}`])) });
 
     // Nur neu bauen, wenn sich etwas geändert hat (sonst flackern Tipps)
     const eqAll = s.party.map((hid) => SLOT_IDS.map((x) => { const it = inv.equipped[hid][x]; return it && [it.id, it.plus, itemUpgradeStatus(s, it).ok]; }));
@@ -188,7 +189,7 @@ export function createLootTab({ getState, actions }) {
       slotEls[slot].replaceChildren(
         it ? tile(it, { badge: st.ok ? 'plus' : '', onClick: () => showItem(it.id) })
            : h('div', { class: 'tile empty' }, slotIcon(slot, sel)),
-        h('span', { class: 'eq-label' }, slot === 'weapon' ? (sel === 'wren' ? 'Bogen' : 'Schwert') : SLOTS[slot].name));
+        h('span', { class: 'eq-label' }, slot === 'weapon' ? WEAPON_NAMES[sel] : SLOTS[slot].name));
     }
     const sorted = [...inv.bag].sort((a, b) => (isUpgrade(s, b) - isUpgrade(s, a)) || (b.rarity - a.rarity) || (b.ilvl - a.ilvl));
     bagGrid.replaceChildren(...(sorted.length

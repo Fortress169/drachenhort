@@ -20,6 +20,12 @@ const ICONS = {
   gewitter:          ['#B8A1D9', '<path d="M6.5 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 16.8 5a4.5 4.5 0 0 1 .7 9z"/><path d="M12.5 12 9.5 17h3l-1.5 5 4.5-6.5h-3l1.5-3.5z" fill="#F2C14E"/>'],
   schwachstelle:     ['#F2C14E', '<path d="M3 17 4.5 7l4.5 4.5L12 4l3 7.5L19.5 7 21 17z"/><path d="M3.5 20h17" fill="none"/>'],
   sturmauge:         ['#8ECAE6', '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.6" fill="#FBF3E0"/><circle cx="12" cy="12" r="1.6"/>'],
+  pyromant:          ['#F39237', '<path d="M12 2.5c3 3.5 6 6 6 10.5a6 6 0 0 1-12 0c0-2.5 1.3-4 2.5-5 .2 2 1.2 3 2.3 3.3C10.5 8 11 5 12 2.5z" fill="#F2C14E"/><path d="M12 13c1.5 1.5 2.5 2.8 2.5 4.2a2.5 2.5 0 0 1-5 0c0-1.4 1-2.7 2.5-4.2z" fill="#E07A5F"/>'],
+  kryomant:          ['#CDEBF5', '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke-width="2"/>'],
+  kettenmeister:     ['#F2C14E', '<path d="M8 2 3 11h4l-2 6 6-8H7z"/><path d="M17 7l-4 7h3l-1.5 5 5-7h-3z"/>'],
+  arkanschild:       ['#B8A1D9', '<circle cx="12" cy="12" r="9" fill="#E6DDF5"/><path d="M12 5.5 7 7.5v4c0 3 2 5.2 5 6.3 3-1.1 5-3.3 5-6.3v-4z"/>'],
+  elementarfokus:    ['#FBF3E0', '<path d="M12 2 21 12 12 22 3 12z" fill="#F2C14E"/><path d="M12 2v20M3 12h18" fill="none"/><circle cx="12" cy="12" r="2.4" fill="#E07A5F"/>'],
+  zeitkruemmer:      ['#8ECAE6', '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5" fill="none"/><path d="M9.5 19.5h5l-2.5-2.5z"/>'],
   todesschuss:       ['#B8A1D9', '<circle cx="15" cy="9" r="6.5"/><circle cx="15" cy="9" r="2.6" fill="#FBF3E0"/><path d="M2.5 21.5 14 10M2.5 21.5v-4M2.5 21.5h4" fill="none"/>'],
 };
 

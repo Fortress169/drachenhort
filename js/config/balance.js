@@ -29,7 +29,11 @@ export const BALANCE = {
              interval: 1.1, crit: 0.05, critMult: 1.5 },
     wren:  { hp: 44, hpGrowth: 1.11, atk: 6.2, atkGrowth: 1.10, armor: 2, armorPerLevel: 0.7,
              interval: 0.95, crit: 0.10, critMult: 1.6 },
+    fizzwick: { hp: 40, hpGrowth: 1.11, atk: 7.2, atkGrowth: 1.10, armor: 1.5, armorPerLevel: 0.6,
+             interval: 1.3, crit: 0.06, critMult: 1.6 },
   },
+  // Wer nach welchem Boss (Gebiet) dazukommt
+  bossRecruit: { 1: 'fizzwick' },
   hero: {
     skillPointsPerLevel: 1,
     // Wer neu in die Gruppe kommt, startet so viele Stufen unter der stärksten Heldin / dem stärksten Helden
@@ -54,10 +58,11 @@ export const BALANCE = {
     // needsStage: nötiger Fortschritt für Stufe n. Fortschritt = Stufe im Flüsterwald (1–10), 11 = Grunzbart besiegt,
     // 12–21 = Stufe 1–10 in den Goblin-Höhlen, 22 = Brockenbauch besiegt
     dorfplatz: {
-      maxLevel: 7,
+      maxLevel: 9,
       capPerLevel: 3,            // andere Gebäude bis Stufe Dorfplatz × 3
       goldBonus: 0.05,           // +5 % Gold je Stufe über 1
-      needsStage: [0, 0, 3, 5, 8, 11, 15, 19],
+      // 23–32 = Stufe 1–10 im Nebelfriedhof, 33 = Rasselbein besiegt
+      needsStage: [0, 0, 3, 5, 8, 11, 15, 19, 25, 29],
       cost: { gold: [150, 3.0], holz: [40, 2.4] },
     },
     holzfaeller: {
@@ -118,7 +123,8 @@ export const BALANCE = {
     maxPlus: 10,                  // zusätzlich begrenzt durch Schmiede-Stufe
     upgradeCost: { gold: [80, 1.6], staub: [6, 1.55] }, // × (1 + Gegenstandsstufe / 10)
     salvage: [1, 2, 5, 12, 30],   // Sternenstaub je Seltenheit, × (1 + Gegenstandsstufe / 10)
-    kochtopfChance: 0.1,          // Legendär „Grunzbarts Kochtopf“: Angreifer lacht sich kaputt
+    kochtopfChance: 0.1,
+    knochenmantelDodge: 1 / 6,    // Legendär „Rasselbeins Knochenmantel“: Angriff geht hindurch          // Legendär „Grunzbarts Kochtopf“: Angreifer lacht sich kaputt
   },
 
   skills: {
@@ -128,6 +134,9 @@ export const BALANCE = {
     doppelschuss:{ cooldown: 6,  dmg: 0.75, dmgPerRank: 0.15 },
     pfeilregen:  { cooldown: 12, dmg: 0.7, dmgPerRank: 0.2 },
     adlerauge:   { cooldown: 18, crit: 0.15, critPerRank: 0.04, duration: 6 },
+    feuerball:   { cooldown: 7,  dmg: 1.4, dmgPerRank: 0.3, splash: 0.5 },
+    frostnova:   { cooldown: 12, dmg: 0.6, dmgPerRank: 0.15, slow: 0.35, slowTime: 4 },
+    kettenblitz: { cooldown: 9,  dmg: 0.9, dmgPerRank: 0.2, jumps: 3 },
   },
 
   // Spezialisierungen: Wert je Rang (Rang 1–5, 1 Skillpunkt je Rang). fix = unabhängig vom Rang.
@@ -145,5 +154,11 @@ export const BALANCE = {
     schwachstelle:     { bigDmg: 0.08 },
     sturmauge:         { speed: 0.04, buffPlus: 1 },
     todesschuss:       { exec: 0.10, fix: { below: 0.4 } },
+    pyromant:          { firePct: 0.08, fix: { splashFull: 1 } },
+    kryomant:          { icePct: 0.08, fix: { iceBasic: 1, chill: 0.25 } },
+    kettenmeister:     { chainPlus: 0.10, fix: { jumpsPlus: 2 } },
+    arkanschild:       { partyDr: 0.025 },
+    elementarfokus:    { weakDmg: 0.08 },
+    zeitkruemmer:      { cdr: 0.05 },
   },
 };

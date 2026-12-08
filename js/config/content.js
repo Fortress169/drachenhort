@@ -34,6 +34,23 @@ export const AREAS = [
     ],
     boss: 'brockenbauch',
   },
+  {
+    id: 'friedhof',
+    name: 'Nebelfriedhof',
+    graveyard: true,
+    palette: {
+      skyTop: '#5D5A8E', skyBottom: '#C9BEE0',
+      far: '#8A82B4', mid: '#6E6898', near: '#57527E',
+      ground: '#5E5A72', groundTop: '#86B8A4', trunk: '#4A4262',
+      ghost: '#9FE5C8', moon: '#F4F1FF', stone: '#A9A4BC',
+    },
+    pools: [
+      { from: 1, enemies: ['klapperskelett', 'irrlicht'] },
+      { from: 3, enemies: ['klapperskelett', 'irrlicht', 'skelettBogner'] },
+      { from: 5, enemies: ['klapperskelett', 'irrlicht', 'skelettBogner', 'grabwichtel'] },
+    ],
+    boss: 'rasselbein',
+  },
 ];
 
 // hp/atk sind Multiplikatoren auf die Stufenwerte, interval = Sekunden pro Angriff
@@ -54,10 +71,47 @@ export const ENEMIES = {
                    heal: { every: 6, pct: 0.18 } },
   brockenbauch:  { name: 'Brockenbauch', title: 'Höhlentroll', kind: 'riese',
                    hp: 1.0, atk: 1.0, interval: 2.2, boss: true,
+                   tags: ['gepanzert'],
                    stoneskin: { every: 12, duration: 4, reduce: 0.7 } },
+  // Nebelfriedhof. tags: weitere Wesens-Typen (geist = physischer Schaden nur halb)
+  klapperskelett: { name: 'Klapperskelett', kind: 'untot', hp: 1.2, atk: 1.05, interval: 1.25 },
+  skelettBogner:  { name: 'Skelett-Bogner', kind: 'untot', hp: 0.8, atk: 0.95, interval: 1.5, backline: true },
+  irrlicht:       { name: 'Irrlicht-Geist', kind: 'untot', tags: ['geist'], hp: 0.95, atk: 0.9, interval: 1.1, flying: true },
+  grabwichtel:    { name: 'Grabwichtel', kind: 'untot', hp: 0.85, atk: 0.65, interval: 0.7 },
+  rasselbein:     { name: 'Rasselbein', title: 'Der Knochenkönig', kind: 'untot', scale: 1.3,
+                    hp: 1.0, atk: 1.0, interval: 2.0, boss: true,
+                    summon: { enemy: 'klapperskelett', every: 13, max: 2 },
+                    // Knochenpanzer: hält nur physischen Schaden ab, Magie geht durch
+                    stoneskin: { every: 14, duration: 5, reduce: 0.75, physOnly: true, label: 'Knochenpanzer!' } },
 };
 
-export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot', riese: 'Riese' };
+// Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf,
+// solange es die Klerikerin mit Licht noch nicht gibt).
+export const ELEMENTS = {
+  phys:     { name: 'Physisch', color: '#C9D1D9' },
+  feuer:    { name: 'Feuer',    color: '#F39237' },
+  eis:      { name: 'Eis',      color: '#8ECAE6' },
+  blitz:    { name: 'Blitz',    color: '#F2C14E' },
+  licht:    { name: 'Licht',    color: '#FFF3B0' },
+  schatten: { name: 'Schatten', color: '#9B7FD1' },
+};
+export const ELEMENT_CHART = {
+  phys:     { geist: 0.5 },
+  feuer:    { natur: 1.5, frost: 1.5, untot: 1.5, feuerwesen: 0.5, drache: 0.5 },
+  eis:      { feuerwesen: 1.5, drache: 1.5, frost: 0.5 },
+  blitz:    { gepanzert: 1.5, natur: 0.5 },
+  licht:    { untot: 1.5 },
+  schatten: { humanoid: 1.5, untot: 0.5 },
+};
+// Faktor eines Elements gegen einen Gegner (Typ und Zusatz-Typen multipliziert)
+export function elementMult(element, enemyKey) {
+  const def = ENEMIES[enemyKey], chart = ELEMENT_CHART[element] || {};
+  let m = 1;
+  for (const k of [def.kind, ...(def.tags || [])]) m *= chart[k] ?? 1;
+  return m;
+}
+
+export const KIND_NAMES = { humanoid: 'Humanoid', natur: 'Natur', untot: 'Untot', riese: 'Riese', geist: 'Geist', gepanzert: 'Gepanzert' };
 
 export const BUILDINGS = {
   dorfplatz:   { name: 'Dorfplatz',  text: 'Das Herz von Moosbrunn. Erlaubt höhere Stufen für alle anderen Gebäude.' },
@@ -105,6 +159,7 @@ export const BASE_LABELS = {
 export const LEGENDARIES = {
   kochtopf:  { slot: 'helm', boss: 'grunzbart', name: 'Grunzbarts Kochtopf', text: 'Wer die Trägerin oder den Träger angreift, lacht sich manchmal kaputt und ist 2 s betäubt.' },
   steinherz: { slot: 'amulet', boss: 'brockenbauch', name: 'Brockenbauchs Steinherz', text: 'Wer es trägt, steht nach einem Sturz doppelt so schnell wieder auf.' },
+  knochenmantel: { slot: 'armor', boss: 'rasselbein', name: 'Rasselbeins Knochenmantel', text: 'Jeder sechste Angriff rasselt einfach durch die Trägerin oder den Träger hindurch.' },
 };
 
 // Helden. weapon: Geschlecht und Namen der Waffen, die nur dieser Held tragen kann.
@@ -113,8 +168,11 @@ export const HEROES = {
            weapon: { gender: 'n', nouns: ['Holzschwert', 'Kurzschwert', 'Breitschwert', 'Runenklinge'] } },
   wren:  { name: 'Wren', className: 'Bogenschützin', role: 'Schießt aus der zweiten Reihe.',
            weapon: { gender: 'm', nouns: ['Kurzbogen', 'Jagdbogen', 'Langbogen', 'Elfenbogen'] } },
+  fizzwick: { name: 'Fizzwick', className: 'Magier', role: 'Zaubert aus der letzten Reihe: Feuer, Eis und Blitz.',
+           weapon: { gender: 'm', nouns: ['Zauberstab', 'Eichenstab', 'Kristallstab', 'Sternenstab'] } },
 };
-export const HERO_IDS = ['bruno', 'wren'];
+export const HERO_IDS = ['bruno', 'wren', 'fizzwick'];
+export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab' };
 
 export const SKILLS = {
   schildstoss: {
@@ -141,6 +199,18 @@ export const SKILLS = {
     hero: 'wren', name: 'Adlerauge', unlock: 5, maxRank: 5,
     desc: (v) => `Die ganze Gruppe bekommt ${v.duration} s lang +${pct(v.crit)} Krit-Chance.`,
   },
+  feuerball: {
+    hero: 'fizzwick', name: 'Feuerball', unlock: 1, maxRank: 5, element: 'feuer',
+    desc: (v) => `Trifft den vordersten Gegner für ${pct(v.dmg)} Feuerschaden, alle anderen für die Hälfte.`,
+  },
+  frostnova: {
+    hero: 'fizzwick', name: 'Frostnova', unlock: 3, maxRank: 5, element: 'eis',
+    desc: (v) => `${pct(v.dmg)} Eisschaden an allen Gegnern. Sie greifen ${v.slowTime} s lang ${pct(v.slow)} langsamer an.`,
+  },
+  kettenblitz: {
+    hero: 'fizzwick', name: 'Kettenblitz', unlock: 5, maxRank: 5, element: 'blitz',
+    desc: (v) => `Ein Blitz springt durch bis zu ${v.jumps} Gegner, je ${pct(v.dmg)} Blitzschaden.`,
+  }
 };
 
 export function pct(x, d = 0) { return `${(x * 100).toFixed(d).replace('.', ',')} %`; }
@@ -173,4 +243,16 @@ export const TALENTS = {
                        desc: (v) => `+${pct(v.speed)} Angriffstempo. Adlerauge wirkt ${v.buffPlus} s länger.` },
   todesschuss:       { hero: 'wren', tier: 2, name: 'Todesschuss', short: 'Erledigt Angeschlagene',
                        desc: (v) => `+${pct(v.exec)} Schaden gegen Gegner unter ${pct(v.below)} Leben.` },
+  pyromant:          { hero: 'fizzwick', tier: 0, name: 'Pyromant', short: 'Alles brennt',
+                       desc: (v) => `+${pct(v.firePct)} Feuerschaden. Der Feuerball trifft alle Gegner mit voller Wucht.` },
+  kryomant:          { hero: 'fizzwick', tier: 0, name: 'Kryomant', short: 'Eis verlangsamt',
+                       desc: (v) => `Angriffe werden zu Eis und verlangsamen Gegner um ${pct(v.chill)}. +${pct(v.icePct)} Eisschaden.` },
+  kettenmeister:     { hero: 'fizzwick', tier: 1, name: 'Kettenmeister', short: 'Blitz springt weiter',
+                       desc: (v) => `Kettenblitz springt ${v.jumpsPlus} Gegner weiter und macht +${pct(v.chainPlus)} Schaden.` },
+  arkanschild:       { hero: 'fizzwick', tier: 1, name: 'Arkaner Schild', short: 'Schützt die Gruppe',
+                       desc: (v) => `Die ganze Gruppe nimmt ${pct(v.partyDr)} weniger Schaden, solange Fizzwick steht.` },
+  elementarfokus:    { hero: 'fizzwick', tier: 2, name: 'Elementarfokus', short: 'Trifft Schwächen härter',
+                       desc: (v) => `+${pct(v.weakDmg)} Schaden, wenn ein Gegner schwach gegen das Element ist.` },
+  zeitkruemmer:      { hero: 'fizzwick', tier: 2, name: 'Zeitkrümmer', short: 'Kürzere Abklingzeiten',
+                       desc: (v) => `Alle Zauber sind ${pct(v.cdr)} schneller wieder bereit.` },
 };
