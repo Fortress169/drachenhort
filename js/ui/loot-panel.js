@@ -133,7 +133,8 @@ export function createLootTab({ getState, actions }) {
   const bestBtn = h('button', { class: 'btn btn-primary', onClick: () => actions.equipBest() }, 'Bestes anlegen');
   const junkBtn = h('button', { class: 'btn btn-secondary', onClick: () => confirmJunk() });
   const autoRow = h('div', { class: 'auto-row' });
-  const autoBox = h('div', {}, h('p', { class: 'small muted' }, 'Automatisch zerlegen (außer Verbesserungen):'), autoRow);
+  const legHint = h('p', { class: 'small muted' }, 'Achtung: Besondere Effekte legendärer Teile (z. B. Kochtopf, Steinherz) zählen nicht zur Kampfkraft und gehen beim Zerlegen verloren.');
+  const autoBox = h('div', {}, h('p', { class: 'small muted' }, 'Automatisch zerlegen (außer Verbesserungen):'), autoRow, legHint);
 
   const el = h('div', { class: 'tab' },
     h('section', { class: 'card' },
@@ -156,7 +157,7 @@ export function createLootTab({ getState, actions }) {
     const ups = bestUpgrades(s);
     bestBtn.disabled = ups.length === 0;
     setText(bestBtn, ups.length ? `Bestes anlegen (${ups.length})` : inv.bag.length ? 'Alles angelegt ✓' : 'Nichts anzulegen');
-    const j = junk(s);
+    const j = junk(s, true);
     setText(junkBtn, j.length ? `${j.length} Schlechtere zerlegen` : 'Nichts zu zerlegen');
     junkBtn.disabled = j.length === 0;
     autoBox.hidden = level(s, 'schmiede') <= 0;
@@ -189,19 +190,33 @@ export function createLootTab({ getState, actions }) {
         return tile(it, { badge: up ? 'up' : '', badgeFor: forHero, delta: up ? displayDelta(s, it, best) : null, onClick: () => showItem(it.id) });
       })
       : [h('p', { class: 'muted small' }, 'Noch leer. Gegner lassen ab und zu Ausrüstung fallen, Elite-Gegner und Bosse öfter.')]));
-    autoRow.replaceChildren(...[0, 1, 2].map((r) => h('label', { class: 'chip', style: `--rc:${RARITIES[r].color}` },
+    autoRow.replaceChildren(...[0, 1, 2, 3, 4].map((r) => h('label', { class: 'chip', style: `--rc:${RARITIES[r].color}` },
       h('input', { type: 'checkbox', checked: inv.autoSalvage[r] || null, onChange: (e) => actions.setAutoSalvage(r, e.target.checked) }),
       RARITIES[r].name)));
+    legHint.hidden = !inv.autoSalvage[4];
   }
 
   function confirmJunk() {
     const s = getState();
-    const j = junk(s);
-    const staub = j.reduce((a, it) => a + salvageValue(it), 0);
+    const normal = junk(s, false);
+    const legs = junk(s, true).filter((it) => it.rarity >= 4);
+    let withLeg = normal.length === 0; // nur Legendäres übrig → gleich angehakt
+    const text = h('p');
+    const legBox = h('label', { class: 'switch-row leg-toggle' },
+      h('span', {}, `Auch legendäre Teile zerlegen (${legs.length})`, h('br'), h('small', { class: 'muted' }, 'Ihr besonderer Effekt geht verloren.')),
+      h('span', { class: 'switch' },
+        h('input', { type: 'checkbox', checked: withLeg || null, onChange: (e) => { withLeg = e.target.checked; refresh(); } }),
+        h('span', { class: 'slider' })));
+    function refresh() {
+      const list = withLeg ? [...normal, ...legs] : normal;
+      const staub = list.reduce((a, it) => a + salvageValue(it), 0);
+      text.replaceChildren(`${list.length} Teil${list.length === 1 ? '' : 'e'}, die ${s.party.length > 1 ? 'niemanden in der Gruppe' : 'Bruno nicht'} stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub.` + (legs.length && !withLeg ? ' Legendäres bleibt erhalten.' : ''));
+    }
+    refresh();
     openModal({
       title: 'Schlechtere zerlegen?',
-      body: h('p', {}, `${j.length} Teile, die ${s.party.length > 1 ? 'niemanden in der Gruppe' : 'Bruno nicht'} stärker machen, werden zu `, staubIcon(), ` ${fmt(staub)} Sternenstaub. Legendäres bleibt immer erhalten.`),
-      buttons: [{ label: 'Zerlegen', primary: true, onClick: () => actions.salvageJunk() }, { label: 'Abbrechen' }],
+      body: h('div', {}, text, legs.length ? legBox : null),
+      buttons: [{ label: 'Zerlegen', primary: true, onClick: () => actions.salvageJunk(withLeg) }, { label: 'Abbrechen' }],
     });
   }
 

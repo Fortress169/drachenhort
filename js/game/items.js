@@ -133,7 +133,7 @@ export function receive(state, item) {
     // Voller Rucksack: das schlechteste Teil (nie Legendäres) weicht, wenn das neue besser ist
     let worst = null, worstScore = Infinity;
     for (const it of inv.bag) {
-      if (it.rarity >= 4) continue;
+      if (it.rarity >= 4 && !inv.autoSalvage[4]) continue; // Legendäres bleibt, außer Auto-Zerlegen ist dafür an
       const sc = itemScore(state, it);
       if (sc < worstScore) { worst = it; worstScore = sc; }
     }
@@ -249,14 +249,14 @@ export function equipBest(state) {
   return n;
 }
 
-// Alle Teile im Rucksack, die keine Verbesserung sind (Legendäres bleibt)
-export function junk(state) {
-  return state.inventory.bag.filter((it) => it.rarity < 4 && !isUpgrade(state, it));
+// Alle Teile im Rucksack, die keine Verbesserung sind. Legendäres nur, wenn ausdrücklich gewünscht.
+export function junk(state, withLegendary = false) {
+  return state.inventory.bag.filter((it) => (withLegendary || it.rarity < 4) && !isUpgrade(state, it));
 }
 
-export function salvageJunk(state) {
+export function salvageJunk(state, withLegendary = false) {
   let staub = 0;
-  for (const it of junk(state)) staub += salvage(state, it.id);
+  for (const it of junk(state, withLegendary)) staub += salvage(state, it.id);
   return staub;
 }
 

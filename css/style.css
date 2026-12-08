@@ -539,3 +539,4 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .upgrade-box .power-line .avatar { display: none; }
 .effect-row span:last-child { white-space: nowrap; }
 .effect-rows { grid-template-columns: 1fr; }
+.leg-toggle { margin-top: 8px; padding: 8px 10px; border: 2px solid #F39237; border-radius: 12px; background: #FFF0DD; gap: 10px; }

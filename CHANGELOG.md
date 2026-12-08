@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.5 – Legendäres zerlegen
+- Automatisch zerlegen jetzt auch für Episch und Legendär (Verbesserungen bleiben immer erhalten)
+- „Schlechtere zerlegen“ fragt mit Schalter „Auch legendäre Teile zerlegen“
+- Volle Tasche verdrängt Legendäres nur, wenn Auto-Zerlegen für Legendär an ist
+- Hinweis: Spezialeffekte (Kochtopf, Steinherz) zählen nicht zur Kampfkraft
+
 ## 0.5.4
 - Verbessern erhöht jetzt auch alle Zusatzeigenschaften (+5 % je Stufe), nicht nur den Grundwert (+8 %). Jedes Verbessern bringt spürbar etwas, auch bei Amuletten
 - Sehr kleine Änderungen werden mit einer Nachkommastelle mehr angezeigt
