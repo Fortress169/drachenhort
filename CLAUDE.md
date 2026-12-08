@@ -64,4 +64,6 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 7. Langzeit: Prestige-System mit dauerhaften Boni, Erfolge, Statistiken.
 
 ## Projektstatus
-- Aktuelle Phase: 0 (Konzept) – Varianten vorgeschlagen, Wahl ausstehend.
+- Gewählte Variante: A „Das Bilderbuch-Dorf“ (Spieltitel: Drachenhort). Details in GAME_DESIGN.md.
+- Aktuelle Phase: 0 abgeschlossen (GAME_DESIGN.md), wartet auf Feedback. Nächste Phase: 1 (Fundament).
+- Repo: Fortress169/drachenhort. Für GitHub Pages muss es öffentlich sein (aus der Cloud-Sitzung nur privat anlegbar).
