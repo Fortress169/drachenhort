@@ -19,6 +19,7 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
   const fx = {}; // Darstellungszustand je Held
   const hfx = (id = 'bruno') => (fx[id] ||= { lunge: 0, shake: 0, cheer: 0 });
   const shown = {}; // weich nachlaufende Schadensanteile je Held
+  const shownDps = {}; // ruhig gehaltener Schaden/s je Held
 
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect();
@@ -519,10 +520,15 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
 
+  // Schaden/s ruhig darstellen: auf 2–3 gültige Stellen runden, damit die letzte Ziffer nicht zappelt
+  function calmDps(v) {
+    const step = v < 100 ? 1 : v < 1000 ? 10 : Math.pow(10, Math.floor(Math.log10(v)) - 2);
+    return Math.round(v / step) * step;
+  }
   // Schadensanzeige: kleines Schild unter jedem Helden (Anteil der letzten Minute oder Schaden/s)
   function dmgPlates(c, dt) {
     const m = meterSnapshot(c.meter);
-    if (m.time < 3 || m.total <= 0) return;
+    if (m.time < 5 || m.total <= 0) return;
     const party = getState().party;
     const perSec = !!getState().settings.dmgPerSec || party.length === 1;
     const gy = groundY(), y = gy + (H - gy) / 2;
@@ -530,7 +536,11 @@ export function createScene(canvas, bus, getCombat, getState, getTopInset = () =
     for (const id of party) {
       const hm = m.heroes[id] || { share: 0, dps: 0 };
       shown[id] = (shown[id] ?? hm.share) + (hm.share - (shown[id] ?? hm.share)) * Math.min(1, dt * 3);
-      const label = perSec ? fmt(Math.round(hm.dps)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
+      // Schaden/s nur übernehmen, wenn er sich spürbar ändert (≥ 3 %) oder alle 4 Sekunden
+      const sd = (shownDps[id] ||= { v: hm.dps, age: 0 });
+      sd.age += dt;
+      if (Math.abs(hm.dps - sd.v) > sd.v * 0.03 || sd.age > 4) { sd.v = hm.dps; sd.age = 0; }
+      const label = perSec ? fmt(calmDps(sd.v)).replace(' ', '') + '/s' : Math.round(shown[id] * 100) + ' %';
       // Breite nach Text, aber nie breiter als der Abstand zwischen den Helden
       const maxW = (party.length >= 3 ? W * 0.125 : W * 0.17) - 5;
       let fs = 12.5;

@@ -172,7 +172,7 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         blockedFill.style.width = (ratio * 100).toFixed(0) + '%';
       }
       const m = meterSnapshot(c.meter);
-      const ready = m.time >= 3 && m.total > 0;
+      const ready = m.time >= 5 && m.total > 0;
       for (const hid of HERO_IDS) {
         const r = rows[hid], ch = c.heroes.find((x) => x.id === hid);
         r.el.hidden = !ch;

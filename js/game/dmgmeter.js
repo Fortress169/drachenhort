@@ -19,9 +19,11 @@ export function meterTick(m, dt) {
 }
 
 // { time, total, heroes: { id: { sum, dps, share } } }
+// Zählt nur abgeschlossene Sekunden: so ändert sich der Wert höchstens einmal pro Sekunde
+// und nicht bei jedem einzelnen Treffer.
 export function meterSnapshot(m) {
-  let time = m.curT;
-  const sums = { ...m.cur };
+  let time = 0;
+  const sums = {};
   for (const b of m.buckets) {
     time += b.t;
     for (const [id, v] of Object.entries(b.dmg)) sums[id] = (sums[id] || 0) + v;

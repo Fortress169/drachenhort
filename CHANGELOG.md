@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3 – Ruhigere Schadensanzeige
+- Schaden pro Sekunde zählt nur abgeschlossene Sekunden (nicht mehr jeden einzelnen Treffer)
+- Anzeige wird auf 2–3 Stellen gerundet und nur bei spürbarer Änderung (≥ 3 %) oder alle 4 Sekunden aktualisiert
+- Werte erscheinen erst nach 5 Sekunden Kampf (vorher schwanken sie stark)
+
 ## 0.7.2 – Schadensanzeige in der Kampfszene
 - Unter jedem Helden steht jetzt ein kleines Schild mit seinem Schadensanteil (letzte Minute Kampfzeit), Rand und Füllbalken in seiner Farbe
 - Der stärkste Held der Gruppe wird gold hervorgehoben
