@@ -91,7 +91,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.7.2 Schadens-Schilder unter den Helden in der Szene (Tippen auf Boden: % ↔ /s): Umschalten „gute Idee“, aber /s zu hibbelig.
 - v0.7.3 ruhigere Schaden/s-Anzeige: „jetzt zu träge“.
 - v0.7.4 Schaden/s jede Sekunde (gerundet), Fenster 30 s: „flotter“.
-- Aktuell: v0.7.5 Schadensanzeige Fenster 15 s, Takt 0,5 s (balance.js meterWindow/meterStep), wartet auf Feedback. Danach weitere Gebiete bis Frostwyrm (Ork-Steppe, Frostgipfel), Klerikerin Sela, Schurke Nyx.
+- v0.7.5 Schadensanzeige Fenster 15 s, Takt 0,5 s (balance.js meterWindow/meterStep): „weniger Rundung“.
+- Aktuell: v0.7.6 Schaden/s exakt, wartet auf Feedback. Danach weitere Gebiete bis Frostwyrm (Ork-Steppe, Frostgipfel), Klerikerin Sela, Schurke Nyx.
 - Abweichung: Feuer ist auch stark gegen Untote (solange es noch keine Klerikerin mit Licht gibt). Fizzwick kommt nach Brockenbauch, die Klerikerin fehlt noch (Grunzbart befreit vorerst niemanden).
 - Abweichung: Spezialisierungen haben je 5 Ränge (Skillpunkte), damit Punkte nach vollen Skills nicht verpuffen. Wechsel kostenlos, bis es den Magierturm gibt.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.
