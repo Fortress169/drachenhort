@@ -73,12 +73,18 @@ function deltaCell(d, pctStat) {
 function compareTable(item, other, { mode = 'compare', flash = new Set() } = {}) {
   const a = itemStatMap(item), b = itemStatMap(other);
   const rows = STAT_ROWS.filter(([k]) => a[k] || b[k]);
-  const head = !other ? null : h('tr', {}, h('th', {}, ''), h('th', {}, mode === 'upgrade' ? 'jetzt' : 'angelegt'), h('th', {}, mode === 'upgrade' ? 'danach' : 'dieses'), h('th', {}, ''));
+  const up = mode === 'upgrade';
+  const head = !other ? null : up
+    ? h('tr', {}, h('th', {}, ''), h('th', {}, 'jetzt'), h('th', {}, 'Zuwachs'))
+    : h('tr', {}, h('th', {}, ''), h('th', {}, 'angelegt'), h('th', {}, 'dieses'), h('th', {}, ''));
   return h('table', { class: 'cmp' + (other ? '' : ' single') },
     head ? h('thead', {}, head) : null,
     h('tbody', {}, rows.map(([k, label, p]) => {
       const nv = a[k] || 0, ov = b[k] || 0;
       if (!other) return h('tr', {}, h('td', {}, label), h('td', { class: 'v' }, '+' + fmtStat(nv, p)));
+      // Verbessern: nur der Wert jetzt und was dazukommt
+      if (up) return h('tr', { class: flash.has('all') && Math.abs(nv - ov) > 1e-9 ? 'flash' : '' },
+        h('td', {}, label), h('td', { class: 'v' }, '+' + fmtStat(ov, p)), deltaCell(nv - ov, p));
       return h('tr', { class: flash.has('all') && Math.abs(nv - ov) > 1e-9 ? 'flash' : '' },
         h('td', {}, label),
         h('td', { class: 'v old' }, ov ? '+' + fmtStat(ov, p) : '–'),

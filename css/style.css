@@ -538,3 +538,4 @@ table.cmp tr.flash td { animation: rowflash 1s ease; }
 .upgrade-box .power-line { flex-wrap: nowrap; }
 .upgrade-box .power-line .avatar { display: none; }
 .effect-row span:last-child { white-space: nowrap; }
+.effect-rows { grid-template-columns: 1fr; }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.3
+- Verbessern-Vorschau schlanker: nur noch „jetzt“ und „Zuwachs“; Heldenwerte untereinander statt zweispaltig
+
 ## 0.5.2 – Ausrüstung vergleichen & verbessern
 - Detailfenster zeigt eine Vergleichstabelle: angelegt gegen dieses Teil, Wert für Wert mit ▲/▼
 - Darunter die Auswirkung auf die Heldin / den Helden: Kampfkraft vorher → nachher und alle Werte, die sich ändern (grün/rot hinterlegt)

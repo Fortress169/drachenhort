@@ -79,7 +79,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - 4A (Ausrüstung & Beute) als v0.4.1: Feedback „passt“.
 - 4B (Gruppe mit Wren, Taverne, Goblin-Höhlen, Boss Brockenbauch) als v0.5.0: Feedback „ganz okay“, Wunsch nach schönerer Bedienung.
 - v0.5.1 Bedienung & Übersicht (Umschalter mit Porträt + Wischen, Stufen-Leiste, Zahlen-Plaketten).
-- Aktuell: v0.5.2 Ausrüstungs-Vergleich (Tabelle, Auswirkung auf Held, Verbessern-Vorschau), wartet auf Feedback. Danach 4C.
+- Aktuell: v0.5.3 Ausrüstungs-Vergleich (Tabelle, Auswirkung auf Held, Verbessern-Vorschau), wartet auf Feedback. Danach 4C.
 - Abweichung: Wren schon ab Stufe 6 im Flüsterwald (Taverne Stufe 2), damit die Gruppe früh spielbar ist. Simulation (30-Min-Sessions): Wren ~1 h, Grunzbart ~2,5 h, Brockenbauch ~11,5 h.
 - Abweichung vom GAME_DESIGN für den Prototyp: Schmiede ab Stufe 5 statt nach dem Boss (es gibt noch kein Gebiet 2).
 - Live: https://fortress169.github.io/drachenhort/
