@@ -101,6 +101,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.9.0/0.9.1 aufgeräumte Bedienung mit „Zu tun“-Karte: „sollte passen“.
 - v0.10.0 Nyx + Frostgipfel + Glitzerkralle + Gruppenwahl 4 von 5 (4D-2, Wahl „Vorschlag + tauschen“). Damit ist Phase 4 komplett; danach Phase 5 (Idle & Balancing, Kurzziele).
 - Aktuell: v0.11.0 Boss-Prüfungen (Schamanen-Schutz, Wut-Uhr, Kriegshorde, Eispanzer), Boss-Wut ab 90 s, Taverne-Gerüchte nach Niederlagen. Neue Helden starten auf Stufe 1 und holen auf (×6 max). Wartet auf Feedback. Danach geplant: Dorf → Burg (Epochen, begrenzte Bauplätze, zwei Ausbau-Richtungen), dann Sets/Synergien.
+- Neuausrichtung v2 beschlossen (GAME_DESIGN.md Teil A): Hauptstory in rundenbasierten Dungeon-Läufen (pausierbar, Speichern nach jedem Zug), Missionen (idle) für freie Helden/Söldner geben nur Gold + Materialien, XP nur in Läufen, Höchststufe 10, niemand stirbt (Niederlage: Beute/Vorräte weg, Verletzung ~4 h, Tempel heilt). Kein Übungsplatz. Prototypen P1–P4; nächster Schritt P1 (ein Lauf Goblin-Höhlen + Brockenbauch), nach Freigabe des Konzepts.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

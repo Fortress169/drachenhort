@@ -1,7 +1,177 @@
 # Drachenhort – Game Design
 
 > Variante A: „Das Bilderbuch-Dorf“
-> Stand: Phase 0 (Konzept). Alle Zahlen sind Startwerte und werden in Phase 5 feinjustiert.
+> **Stand: Neuausrichtung v2 (nach v0.11.0).** Teil A beschreibt das neue Spielprinzip und ersetzt die alten Abschnitte
+> 2 (Core Loop), 4 (Kampf), die Heldenstufen aus 5, 9 (Idle & Offline) und 11 (Progression).
+> Story, Gebiete, Gegner, Elemente, Ausrüstung und Styleguide aus Teil B gelten weiter.
+> Alle Zahlen sind Startwerte und werden im Prototyp feinjustiert.
+
+---
+
+# Teil A – Neuausrichtung v2: Dungeon-Läufe & Missionen
+
+## A1. Die Idee in einem Satz
+Die **Hauptgeschichte** spielst du selbst in kurzen, **rundenbasierten Dungeon-Läufen** mit deiner Hauptgruppe.
+Alle anderen Helden gehen nebenbei **auf Missionen** und bringen Gold und Materialien, auch wenn die App zu ist.
+
+Vorbild für einige Genre-Mechaniken ist „Darkest Dungeon“ (Läufe, Positionen, austauschbare Helden).
+Drachenhort bleibt aber hell und charmant: kein Stress-System, kein Wahnsinn, **niemand stirbt**.
+
+## A2. Core Loop
+
+```
+ ┌───────────────────────────────────────────────────────────────────┐
+ │  Missionen (idle)  ──►  Gold + Materialien je Gebiet              │
+ │        ▲                              │                           │
+ │        │                              ▼                           │
+ │  freie Helden          Dorf: Ausrüstung schmieden, Vorräte brauen,│
+ │  & Söldner             Verletzte heilen, Söldner anwerben         │
+ │        ▲                              │                           │
+ │        │                              ▼                           │
+ │  neue Gebiete  ◄──  Dungeon-Lauf (rundenbasiert, von Hand):       │
+ │  & Materialien      Hauptgruppe kämpft, sammelt XP & Beute, Boss  │
+ └───────────────────────────────────────────────────────────────────┘
+```
+
+### Die typische Session (1–5 Minuten)
+1. **Öffnen** → „Willkommen zurück“: fertige Missionen, Beute, Materialien.
+2. **Einsammeln, neue Missionen losschicken** (2–3 Tipps).
+3. **Optional 1–2 Räume im laufenden Dungeon spielen.** Der Lauf ist eingefroren, solange die App zu ist,
+   und geht nach jedem Zug gespeichert an exakt derselben Stelle weiter (Handy sperren, App schließen, egal).
+4. **Schließen.**
+
+### Regeln gegen Frust
+- Die Hauptgeschichte ist **nie durch einen Timer gesperrt**: Verletzte lassen sich ersetzen oder sofort heilen.
+- Kein Zeitdruck im Kampf. Ein Zug kann vor dem Bestätigen jederzeit abgebrochen werden.
+- Umkehren nach jedem Raum ist erlaubt und behält alles, was bis dahin gesammelt wurde.
+- Keine Tages-Timer: Das Söldner-Angebot erneuert sich nach jedem Lauf, nicht um Mitternacht.
+
+## A3. Helden & Söldner
+
+- **Story-Helden:** Bruno, Wren, Fizzwick, Sela, Nyx. Sie kommen über die Geschichte dazu und haben je eine
+  feste, besondere Eigenschaft (z. B. Bruno „Dickkopf“: kann nicht betäubt werden).
+- **Söldner:** Die Taverne bietet jeweils 2–3 Söldner zum Anwerben an (Gold). Sie gehören zu denselben 5 Klassen,
+  haben einen zufälligen Namen, ein zufälliges Aussehen (Farben, Hut, Bart …) und **1–2 Eigenschaften**:
+  - positiv, z. B. *Spürnase* (+Materialien auf Missionen), *Frühaufsteher* (handelt in Runde 1 zuerst), *Zäh* (+LP)
+  - leicht negativ, z. B. *Tollpatsch* (verfehlt öfter), *Höhenangst* (schwächer im Frostgipfel)
+- **Alle Helden sind austauschbar.** Jeder kann in den Lauf oder auf Mission. Söldner kann man entlassen.
+- **Kadergröße** wächst mit der Taverne (Start 6, später bis ca. 16).
+
+## A4. Stufen: selten und besonders
+
+- Höchststufe **10** (statt 50). Ein Stufenaufstieg ist ein Ereignis mit eigener Animation und einer **Wahl**.
+- **Erfahrung gibt es nur in Dungeon-Läufen**, für jeden geschafften Raum und viel für den Boss.
+  Missionen geben **keine** Erfahrung.
+- Jedes Gebiet hat einen Stufenbereich (Gebiet 1: Stufe 1–2, Gebiet 2: 3–4, … Gebiet 5: 9–10).
+  Helden über dem Bereich bekommen dort kaum noch Erfahrung. Den Überroll-Effekt aus v0.11 gibt es damit nicht mehr.
+- Jede Stufe: +Werte und **1 Punkt** für einen Skill-Rang (Rang 1–3).
+- Bei Stufe **3, 6 und 9** wählt man wie bisher einen **Weg** (die vorhandenen Spezialisierungen werden übernommen).
+
+## A5. Der Kampf (rundenbasiert)
+
+**Aufstellung:** 4 Plätze je Seite, Platz 1 vorne. Wer wo steht, ist die wichtigste Entscheidung vor dem Kampf.
+- Jeder Skill hat **„von“-Plätze** (Bruno schlägt nur von 1–2, Fizzwick zaubert von 3–4) und **„trifft“-Plätze**
+  (Nyx' Wurfdolch trifft auch Platz 3–4, Brunos Hieb nur 1–2).
+- Gegner stehen genauso. Der Ork-Schamane hinten heilt, der Troll vorne schützt ihn.
+- „Platz tauschen“ ist eine eigene Aktion. Manche Gegner schubsen oder ziehen Helden aus der Position.
+
+**Zugreihenfolge:** nach Tempo, sichtbar als Leiste oben (Porträts). Ein Zug = eine Aktion.
+
+**Jeder Held hat 4 Aktionen im Kampf:** Grundangriff + 3 Skills (aus 5 je Klasse vor dem Lauf gewählt).
+Skills haben Abklingzeiten in Runden statt Sekunden.
+
+**Absichten der Gegner:** Über jedem Gegner zeigt ein Symbol, was er als Nächstes vorhat
+(⚔ Angriff auf Platz X, ✚ Heilung, 🛡 Schutz, ⏳ lädt einen starken Angriff auf …). Darauf reagierst du.
+Die Boss-Prüfungen aus v0.11 werden so zu echten Rätseln (z. B. Rasselbeins Stundenglas zählt in Runden herunter).
+
+**Elemente:** wie bisher (Stärken/Schwächen, Markierungen unter den Gegnern).
+
+**Steuerung (eine Hand):**
+1. Unten erscheinen die großen Aktions-Knöpfe des Helden, der am Zug ist. Nicht nutzbare sind ausgegraut,
+   mit dem Grund (falscher Platz, Abklingzeit).
+2. Aktion antippen → alle gültigen Ziele leuchten auf, inklusive Schadens-Vorschau.
+3. Ziel antippen → Ausführung. Vorher kann man die Aktion durch erneutes Antippen abwählen.
+4. Langes Drücken auf Held, Gegner oder Aktion zeigt die Erklärung.
+Kampfgeschwindigkeit der Animationen einstellbar (1× / 2×).
+
+## A6. Der Dungeon-Lauf
+
+- Jedes Gebiet ist ein Dungeon. Ein Lauf ist eine kleine **Karte mit 5–7 Räumen** bis zum Boss,
+  mit **Weggabelungen** (2 Wege zur Wahl).
+- **Raumtypen:** Kampf · Elite-Kampf (mehr Beute) · Truhe · Rastplatz (heilen *oder* Vorräte auffüllen) ·
+  Ereignis mit Entscheidung (z. B. „Ein verletzter Goblin bittet um Hilfe …“).
+- **Lebenspunkte bleiben von Raum zu Raum.** Heilung gibt es nur durch Skills, Vorräte und Rastplätze.
+- **Vorräte** (max. 6 Plätze) nimmt man vor dem Lauf mit: Heiltrank, Verband (stoppt Gift/Blutung),
+  Feuertrank (Feuer-Wurf), Weihwasser (Licht), Rauchkugel (Flucht aus einem Kampf) … Sie werden im Dorf hergestellt.
+- Nach jedem Raum: **weiter oder umkehren.** Umkehren behält Beute und Erfahrung.
+- Der **Boss-Sieg** öffnet das nächste Gebiet und befreit (wie bisher) einen Story-Helden bzw. Dorfbewohner.
+- Bereits geschaffte Dungeons kann man erneut laufen (Beute, Erfahrung für neue Helden, Materialien).
+
+### Konsequenzen einer Niederlage (niemand stirbt)
+- Fällt ein Held im Kampf, liegt er für den Rest des Laufs am Boden (kann nicht handeln).
+- Fällt die ganze Gruppe: Der Lauf ist verloren, die **Beute dieses Laufs und die verbrauchten Vorräte sind weg**.
+  Erfahrung aus geschafften Räumen bleibt.
+- Jeder gefallene Held ist danach **verletzt** (ca. 4 Stunden): Er kann weder in Läufe noch auf Missionen.
+  Der **Tempel** heilt sofort gegen Kräuter. Alternativ springen Söldner ein.
+
+## A7. Missionen (idle)
+
+- Helden, die nicht im Lauf und nicht verletzt sind, können auf **Missionen**: 1–3 Helden, ein freigeschaltetes Gebiet,
+  eine Dauer (**1 h / 4 h / 8 h**). Länger = mehr Ertrag je Stunde.
+- **Ertrag:** Gold, **Materialien des Gebiets**, selten ein Ausrüstungsteil. **Keine Erfahrung.**
+- Die **Erfolgschance** hängt von Stufe, Ausrüstung, Klassen-Mix und Eigenschaften gegenüber dem Gebiet ab und wird
+  vorher angezeigt. Misserfolg = halber Ertrag, keine Verletzung.
+- Abbrechen geht jederzeit (ohne Ertrag). Die Zahl der Missionsplätze wächst mit einem Gebäude (Wachturm/Missionshaus).
+
+| Gebiet | Material | wofür (Beispiele) |
+|---|---|---|
+| Flüsterwald | Kräuter | Heiltränke, Verbände, Heilung im Tempel |
+| Goblin-Höhlen | Erz | Waffen schmieden und verbessern |
+| Nebelfriedhof | Geisterstaub | Weihwasser, Amulette |
+| Ork-Steppe | Leder, Feuerblüten | Rüstungen, Feuertränke |
+| Frostgipfel | Eiskristalle | Helme, Frostschutz |
+
+## A8. Dorf (angepasst)
+
+| Gebäude | Aufgabe im neuen System |
+|---|---|
+| **Taverne** | Söldner anwerben, Kadergröße |
+| **Schmiede** | Ausrüstung aus Materialien herstellen und verbessern |
+| **Kräuterhütte** (neu) | Vorräte herstellen, Platz für mehr Vorräte |
+| **Tempel** (neu) | Verletzte sofort heilen |
+| **Wachturm** (neu) | Missionsplätze, längere/ertragreichere Missionen |
+| **Holzfäller, Farm** | Holz/Gold im Leerlauf für den Ausbau |
+| **Dorfplatz** | Höchststufe der anderen Gebäude (an Boss-Siege gebunden) |
+
+Der spätere Ausbau zur **Burg** (Epochen, begrenzte Bauplätze, zwei Ausbau-Richtungen) bleibt geplant, kommt aber nach dem Umbau.
+
+## A9. Ausrüstung
+Seltenheiten, Zusatzwerte, Legendäres und Zerlegen bleiben. Neu: Teile entstehen auch in der **Schmiede aus Materialien**.
+Beute fällt in Läufen (Truhen, Elite, Boss) und selten auf Missionen. Weil es nur 10 Stufen gibt, ist die
+Gegenstandsstufe an das Gebiet gebunden (Gebiet 1–5), nicht an die Heldenstufe.
+
+## A10. Übernahme des bisherigen Spielstands
+Nichts geht verloren, aber die Zahlen werden umgerechnet:
+- Besiegte Bosse und offene Gebiete bleiben. Alle 5 Story-Helden bleiben im Kader.
+- Heldenstufe neu = passend zum höchsten besiegten Gebiet (z. B. nach Glitzerkralle Stufe 9–10).
+- Gewählte Wege bleiben, Ausrüstung bekommt die neue Gegenstandsstufe, Gold und Gebäude bleiben.
+- Vor dem Update wird empfohlen, unter „Mehr → Exportieren“ ein Backup zu machen.
+
+## A11. Umsetzung in Prototypen
+
+| Schritt | Inhalt | Ziel des Tests |
+|---|---|---|
+| **P1** | Ein rundenbasierter Lauf: Goblin-Höhlen, 5 Räume + Brockenbauch, 4 Story-Helden mit Positionen, Absichten, Vorräten (fest). Eigener Bereich „Lauf (Test)“, das alte Spiel läuft daneben weiter. | Macht rundenbasiert auf dem iPhone Spaß? Ist die Bedienung mit einer Hand intuitiv? |
+| **P2** | Karte mit Gabelungen, Raumtypen, Niederlage/Verletzung, Stufen 1–10 mit Wahl | Fühlt sich ein Lauf spannend an? Sind Konsequenzen fair? |
+| **P3** | Missionen, Materialien, Söldner, Kräuterhütte/Tempel/Wachturm, Herstellung | Lohnt sich jede kurze Session? |
+| **P4** | Alle 5 Gebiete als Dungeons, Übernahme des Spielstands, alter Auto-Kampf entfällt | Gesamter Ablauf, Balancing |
+
+---
+
+# Teil B – Ursprüngliches Konzept (Phase 0)
+
+> Gilt weiter für Story, Gebiete, Gegner, Elemente, Ausrüstung, Dorf-Optik und Styleguide.
+> Die in Teil A genannten Abschnitte sind ersetzt.
 
 ---
 
