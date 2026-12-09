@@ -259,11 +259,17 @@ export const HEROES = {
            weapon: { gender: 'm', nouns: ['Holzkolben', 'Streitkolben', 'Sonnenkolben', 'Lichtkolben'] } },
   nyx: { name: 'Nyx', className: 'Schurkin', role: 'Schleicht zur hinteren Reihe: Gift und Schatten.',
            weapon: { gender: 'p', nouns: ['Holzdolche', 'Wurfdolche', 'Schattendolche', 'Nachtdolche'] } },
+  theo: { name: 'Theo', className: 'Paladin', role: 'Steht vorne, schützt andere mit Lichtschilden.',
+           weapon: { gender: 'm', nouns: ['Holzhammer', 'Streithammer', 'Sonnenhammer', 'Himmelshammer'] } },
+  linde: { name: 'Linde', className: 'Druidin', role: 'Ranken, Sporen und heilende Kräuter.',
+           weapon: { gender: 'm', nouns: ['Zweigstab', 'Wurzelstab', 'Blütenstab', 'Weltenstab'] } },
+  pip: { name: 'Pip', className: 'Barde', role: 'Lieder, die Gegner einlullen und Freunde stärken.',
+           weapon: { gender: 'f', nouns: ['Holzflöte', 'Laute', 'Silberlaute', 'Sternenharfe'] } },
 };
 export const HERO_IDS = ['bruno', 'wren', 'fizzwick', 'sela', 'nyx'];
 // Aufstellung im Kampf (vorne → hinten)
 export const FORMATION = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela'];
-export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab', sela: 'Kolben', nyx: 'Dolche' };
+export const WEAPON_NAMES = { bruno: 'Schwert', wren: 'Bogen', fizzwick: 'Stab', sela: 'Kolben', nyx: 'Dolche', theo: 'Hammer', linde: 'Stab', pip: 'Instrument' };
 
 export const SKILLS = {
   schildstoss: {

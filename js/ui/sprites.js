@@ -36,6 +36,9 @@ export function drawHero(ctx, id, x, y, o) {
   if (id === 'fizzwick') return drawFizzwick(ctx, x, y, o);
   if (id === 'sela') return drawSela(ctx, x, y, o);
   if (id === 'nyx') return drawNyx(ctx, x, y, o);
+  if (id === 'theo') return drawTheo(ctx, x, y, o);
+  if (id === 'linde') return drawLinde(ctx, x, y, o);
+  if (id === 'pip') return drawPip(ctx, x, y, o);
   return drawBruno(ctx, x, y, o);
 }
 
@@ -287,6 +290,141 @@ function drawNyx(ctx, x, y, o) {
   rr(ctx, -1.6, -9, 3.2, 7, 1.5); fillStroke(ctx, '#5A4636');
   ctx.beginPath(); ctx.moveTo(-2.4, -9); ctx.lineTo(0, -22); ctx.lineTo(2.4, -9); ctx.closePath(); fillStroke(ctx, '#D9E2EA');
   ctx.strokeStyle = '#4FB3A9'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -18); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+
+// Gemeinsamer Anfang: Schatten, Umfallen, Beine, Wippen
+function heroBase(ctx, x, y, o, { lungeK = 12, shadow = 18, phase = 0, leg = '#6B4F3A', legH = 12 } = {}) {
+  const { t = 0, walking = false, lunge = 0, shake = 0, down = false, cheer = 0 } = o;
+  ctx.save();
+  ctx.translate(x + lunge * lungeK + (Math.random() - 0.5) * 6 * shake, y);
+  groundShadow(ctx, 0, 0, shadow);
+  if (down) { ctx.translate(-4, -6); ctx.rotate(-Math.PI / 2 * 0.92); ctx.translate(0, 8); }
+  ink(ctx);
+  const step = walking ? Math.sin(t * 10 + phase) * 4 : 0;
+  const bob = walking ? -Math.abs(Math.sin(t * 10 + phase)) * 3 : Math.sin(t * 2.4 + phase) * 1 - cheer * 10;
+  rr(ctx, -10 + step, -legH, 8, legH, 3); fillStroke(ctx, leg);
+  rr(ctx, 2 - step, -legH, 8, legH, 3); fillStroke(ctx, leg);
+  ctx.translate(0, bob);
+  return { t, lunge, cheer };
+}
+
+// Theo, der Paladin: Plattenrüstung, roter Umhang, Turmschild mit Sonne, Streithammer
+function drawTheo(ctx, x, y, o) {
+  const { t, lunge, cheer } = heroBase(ctx, x, y, o, { lungeK: 14, shadow: 20, phase: 2, leg: '#8E9AA8', legH: 14 });
+  // Umhang hinten
+  const fl = Math.sin(t * 3) * 2;
+  ctx.beginPath(); ctx.moveTo(-8, -38); ctx.quadraticCurveTo(-20, -24, -19 + fl, -9); ctx.lineTo(-6, -10); ctx.closePath(); fillStroke(ctx, '#D46A5A');
+  // Streithammer
+  ctx.save(); ctx.translate(13, -22); ctx.rotate(0.3 + lunge * 1.1 - cheer * 0.5);
+  rr(ctx, -2, -28, 4, 32, 2); fillStroke(ctx, '#7A5A40');
+  rr(ctx, -8, -36, 16, 10, 3); fillStroke(ctx, '#C9D3DD');
+  ctx.fillStyle = '#F2C14E'; rr(ctx, -2.5, -36, 5, 10, 1); ctx.fill(); ctx.stroke();
+  circle(ctx, 0, 0, 3.8); fillStroke(ctx, '#E8B98F');
+  ctx.restore();
+  // Rumpf: Rüstung + Wappenrock
+  rr(ctx, -12, -38, 24, 28, 7); fillStroke(ctx, '#C9D3DD');
+  ctx.beginPath(); ctx.moveTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(8, -12); ctx.lineTo(0, -8); ctx.lineTo(-8, -12); ctx.closePath(); fillStroke(ctx, '#FBF6EA');
+  ctx.fillStyle = '#F2C14E'; star(ctx, 0, -24, 5); ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke(); ink(ctx);
+  rr(ctx, -12, -20, 24, 4, 2); fillStroke(ctx, '#7A5A40');
+  // Schulterplatten
+  ellipse(ctx, -10, -36, 6, 4.5); fillStroke(ctx, '#DDE5EC');
+  ellipse(ctx, 10, -36, 6, 4.5); fillStroke(ctx, '#DDE5EC');
+  // Kopf: blonde Locken, kurzer Bart
+  circle(ctx, 1, -46, 10.5); fillStroke(ctx, '#E8B98F');
+  ctx.beginPath(); ctx.moveTo(-9, -42); ctx.quadraticCurveTo(-1, -31, 11, -41); ctx.quadraticCurveTo(10, -37, 4, -35); ctx.quadraticCurveTo(-4, -34, -9, -42); ctx.closePath(); fillStroke(ctx, '#E0B252');
+  ctx.beginPath(); ctx.moveTo(-10, -46); ctx.quadraticCurveTo(-12, -58, 0, -58); ctx.quadraticCurveTo(12, -59, 12, -50);
+  ctx.quadraticCurveTo(6, -54, 0, -52); ctx.quadraticCurveTo(-5, -51, -7, -44); ctx.closePath(); fillStroke(ctx, '#E0B252');
+  dot(ctx, 5, -47, 1.9); dot(ctx, 10, -47, 1.7);
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(3, -51.5); ctx.lineTo(7, -51); ctx.moveTo(9, -51); ctx.lineTo(12, -51.5); ctx.stroke(); ink(ctx);
+  ctx.fillStyle = 'rgba(224,122,95,.35)'; circle(ctx, 7, -42.5, 2.4); ctx.fill();
+  // Turmschild vorne (links vor dem Körper)
+  ctx.save(); ctx.translate(-3, -22); ctx.rotate(-0.05 - cheer * 0.3);
+  ctx.beginPath(); ctx.moveTo(-9, -14); ctx.lineTo(9, -14); ctx.lineTo(9, 4); ctx.quadraticCurveTo(0, 14, -9, 4); ctx.closePath(); fillStroke(ctx, '#FBF6EA');
+  ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -11); ctx.lineTo(6, -11); ctx.lineTo(6, 3); ctx.quadraticCurveTo(0, 10, -6, 3); ctx.closePath(); ctx.stroke(); ink(ctx);
+  ctx.fillStyle = '#F2C14E'; star(ctx, 0, -3, 5); ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke(); ink(ctx);
+  ctx.restore();
+  ctx.restore();
+}
+
+// Linde, die Druidin: Moosrobe, Blütenkranz, langer Kastanienzopf, Wurzelstab mit Blättern
+function drawLinde(ctx, x, y, o) {
+  const { t, lunge, cheer } = heroBase(ctx, x, y, o, { lungeK: 8, shadow: 17, phase: 4, leg: '#7A5A40', legH: 10 });
+  // Zopf hinten
+  const sw = Math.sin(t * 2.6) * 1.5;
+  ctx.beginPath(); ctx.moveTo(-8, -48); ctx.quadraticCurveTo(-17 + sw, -36, -13 + sw, -22); ctx.quadraticCurveTo(-9, -24, -8, -30); ctx.quadraticCurveTo(-6, -40, -3, -46); ctx.closePath(); fillStroke(ctx, '#9A5632');
+  // Stab
+  ctx.save(); ctx.translate(13, -21); ctx.rotate(0.2 + lunge * 0.9 - cheer * 0.4);
+  ctx.beginPath(); ctx.moveTo(-1.5, 4); ctx.quadraticCurveTo(-3, -14, 0, -28); ctx.quadraticCurveTo(3, -32, 1, -36); ctx.lineTo(3, -36); ctx.quadraticCurveTo(6, -30, 2.5, -27); ctx.quadraticCurveTo(0, -14, 2, 4); ctx.closePath(); fillStroke(ctx, '#7A5A40');
+  const glow = 0.5 + Math.sin(t * 3) * 0.15 + lunge * 0.4;
+  const g = ctx.createRadialGradient(1, -36, 1, 1, -36, 13); g.addColorStop(0, 'rgba(190,240,150,.9)'); g.addColorStop(1, 'rgba(190,240,150,0)');
+  ctx.globalAlpha = Math.min(1, glow); ctx.fillStyle = g; circle(ctx, 1, -36, 13); ctx.fill(); ctx.globalAlpha = 1;
+  ellipse(ctx, -5, -34, 5, 2.6, -0.6); fillStroke(ctx, '#7FB069');
+  ellipse(ctx, 7, -38, 5, 2.6, 0.7); fillStroke(ctx, '#8FC078');
+  ellipse(ctx, 1, -42, 2.6, 5, 0); fillStroke(ctx, '#7FB069');
+  circle(ctx, 0, 0, 3.4); fillStroke(ctx, '#E8B98F');
+  ctx.restore();
+  // Robe
+  ctx.beginPath(); ctx.moveTo(-9, -36); ctx.quadraticCurveTo(-14, -18, -15, -8); ctx.lineTo(14, -8); ctx.quadraticCurveTo(12, -20, 9, -36); ctx.closePath(); fillStroke(ctx, '#6E8B4E');
+  ctx.fillStyle = '#5A7540';
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-14 + i * 7.5, -8); ctx.lineTo(-10.5 + i * 7.5, -13); ctx.lineTo(-7 + i * 7.5, -8); ctx.closePath(); ctx.fill(); }
+  rr(ctx, -11, -24, 22, 4, 2); fillStroke(ctx, '#A87B50');
+  ellipse(ctx, 4, -21, 3, 1.8, 0.5); fillStroke(ctx, '#8FC078');
+  // Gesicht
+  circle(ctx, 1, -44, 10.5); fillStroke(ctx, '#E8B98F');
+  ctx.fillStyle = '#B9734A'; for (const [a, b] of [[5, -40], [8, -41], [9.5, -39]]) { circle(ctx, a, b, 0.7); ctx.fill(); }
+  dot(ctx, 5, -45, 1.9); dot(ctx, 10.5, -45, 1.7);
+  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(8, -40.5, 2.2, 0.3, Math.PI - 0.3); ctx.stroke(); ink(ctx);
+  // Haare vorne (Pony)
+  ctx.beginPath(); ctx.moveTo(-10, -44); ctx.quadraticCurveTo(-11, -57, 1, -56); ctx.quadraticCurveTo(11, -56, 12, -48);
+  ctx.quadraticCurveTo(5, -52, -1, -50); ctx.quadraticCurveTo(-5, -48, -7, -42); ctx.closePath(); fillStroke(ctx, '#9A5632');
+  // Blütenkranz
+  const bl = [[-8, -52, '#F2A1C7'], [-3, -55.5, '#FBF6EA'], [3, -56, '#F2A1C7'], [8.5, -54, '#F2C14E'], [12, -50, '#F2A1C7']];
+  for (const [a, b] of [[-6, -54], [5.5, -56], [10.5, -52.5]]) { ellipse(ctx, a, b, 2.8, 1.5, 0.4); fillStroke(ctx, '#7FB069'); }
+  ctx.lineWidth = 1.6;
+  for (const [a, b, c] of bl) { circle(ctx, a, b, 2.6); fillStroke(ctx, c); dot(ctx, a, b, 0.9, '#E2B33C'); }
+  ink(ctx);
+  ctx.restore();
+}
+
+// Pip, der Barde: Federhut, gestreiftes Wams, Laute
+function drawPip(ctx, x, y, o) {
+  const { t, lunge, cheer } = heroBase(ctx, x, y, o, { lungeK: 8, shadow: 16, phase: 5, leg: '#3E7C78', legH: 11 });
+  // Körper: Wams in Orange mit Streifen
+  rr(ctx, -10, -36, 20, 26, 6); fillStroke(ctx, '#F39237');
+  ctx.save(); ctx.beginPath(); ctx.roundRect(-10, -36, 20, 26, 6); ctx.clip();
+  ctx.fillStyle = '#F7C27A'; for (let i = 0; i < 3; i++) { ctx.fillRect(-6 + i * 6, -36, 2.6, 26); }
+  ctx.restore(); ink(ctx); rr(ctx, -10, -36, 20, 26, 6); ctx.stroke();
+  // Kragen
+  ctx.beginPath(); ctx.moveTo(-8, -36); ctx.lineTo(0, -31); ctx.lineTo(8, -36); ctx.lineTo(0, -38); ctx.closePath(); fillStroke(ctx, '#FBF6EA');
+  rr(ctx, -10, -20, 20, 4, 2); fillStroke(ctx, '#6B4F3A');
+  // Laute vor dem Bauch
+  const strum = Math.sin(t * 6) * (cheer ? 2 : 0.6) + lunge * 2;
+  ctx.save(); ctx.translate(2, -22); ctx.rotate(-0.55 - lunge * 0.2);
+  rr(ctx, 6, -2.5, 20, 5, 2); fillStroke(ctx, '#7A5A40');
+  rr(ctx, 24, -3.5, 6, 7, 2); fillStroke(ctx, '#5A4636');
+  ellipse(ctx, 0, 0, 9, 8); fillStroke(ctx, '#C98A4B');
+  circle(ctx, 1, 0, 2.6); ctx.fillStyle = '#5A4636'; ctx.fill();
+  ctx.strokeStyle = '#FBF6EA'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-5, -1); ctx.lineTo(27, -1); ctx.moveTo(-5, 1); ctx.lineTo(27, 1); ctx.stroke(); ink(ctx);
+  ctx.restore();
+  circle(ctx, 4 + strum, -18, 3.4); fillStroke(ctx, '#F0C9A0');
+  circle(ctx, 14, -31, 3.4); fillStroke(ctx, '#F0C9A0');
+  // Noten, wenn er jubelt oder spielt
+  if (lunge > 0.1 || cheer > 0.1) { ctx.fillStyle = INK; ctx.font = 'bold 10px sans-serif'; ctx.fillText('♪', 16, -46 - lunge * 8); ctx.fillText('♫', 22, -38 - cheer * 6); }
+  // Kopf
+  circle(ctx, 1, -45, 10); fillStroke(ctx, '#F0C9A0');
+  ctx.beginPath(); ctx.moveTo(-9, -42); ctx.quadraticCurveTo(-12, -50, -7, -52); ctx.lineTo(-4, -44); ctx.closePath(); fillStroke(ctx, '#6B3E2A');
+  dot(ctx, 5, -46, 1.8); dot(ctx, 10.5, -46, 1.6);
+  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(7.5, -41.5, 2.6, 0.2, Math.PI - 0.2); ctx.stroke(); ink(ctx);
+  ctx.fillStyle = 'rgba(224,122,95,.4)'; circle(ctx, 8, -40.5, 2.2); ctx.fill();
+  // Federhut
+  ctx.beginPath(); ctx.moveTo(-12, -51); ctx.quadraticCurveTo(0, -48, 14, -52); ctx.quadraticCurveTo(10, -55, 8, -55); ctx.quadraticCurveTo(4, -64, -6, -60); ctx.quadraticCurveTo(-9, -57, -9, -54); ctx.closePath(); fillStroke(ctx, '#3E7C78');
+  rr(ctx, -9, -56, 17, 3, 1.5); fillStroke(ctx, '#F2C14E');
+  const fw = Math.sin(t * 3) * 0.08;
+  ctx.save(); ctx.translate(-6, -57); ctx.rotate(-0.9 + fw);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-4, -10, 0, -20); ctx.quadraticCurveTo(5, -10, 0, 0); ctx.closePath(); fillStroke(ctx, '#E07A5F');
+  ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -18); ctx.stroke(); ink(ctx);
   ctx.restore();
   ctx.restore();
 }

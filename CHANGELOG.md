@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0 – Drei neue Helden
+- **Theo, Paladin:** vorne, Lichthieb, Lichtschild für einen Verbündeten, Richtspruch, Weihe (heilt alle ein wenig).
+- **Linde, Druidin:** Dornenpeitsche, Ranken (verlangsamen), Giftsporen, Heilkräuter.
+- **Pip, Barde:** Spottvers (markiert), Schlaflied (betäubt jeden Platz), Kriegslied (+Schaden für alle), Mutmacher.
+- Anwerben in der Taverne: Theo nach Brockenbauch (Taverne 2, 100 Gold, Stufe 3), Linde nach Rasselbein (Taverne 3, 220 Gold, Stufe 5), Pip nach Grimmzahn (Taverne 4, 380 Gold, Stufe 6). Noch nicht angeworbene Helden erscheinen als „?“ im Helden-Raster.
+- Neue Kombos: Gottesurteil (Theo), Dornengrab (Linde), Zugabe! (Pip). Bestehende Kombos haben jetzt mehrere mögliche Vorbereiter.
+- Sieben neue Duos (z. B. Eisenwall Bruno + Theo, Giftgarten Nyx + Linde, Heldenlied Theo + Pip).
+
 ## 0.20.1 – Duos & Kombos kompakt
 - Vor dem Kampf statt Textliste eine Reihe kleiner Knöpfe: goldene Duos (aktiv), gestrichelte (nicht nebeneinander), Kombos der Gruppe. Antippen erklärt.
 

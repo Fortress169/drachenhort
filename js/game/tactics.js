@@ -455,7 +455,7 @@ export function targetsFor(run, hero, id) {
   const inReach = () => b.enemies.filter((e, i) => (a.reach || [1, 2, 3, 4]).includes(i + 1)).map(eref);
   switch (a.target) {
     case 'enemy': case 'enemies': return inReach();
-    case 'ally': return run.heroes.filter((h) => !(a.cleanse && h.down)).map(href);
+    case 'ally': return run.heroes.filter((h) => !((a.cleanse || (a.guard && !a.heal)) && h.down)).map(href);
     case 'allies': return run.heroes.filter((h) => !h.down).map(href);
     case 'self': return [href(hero)];
     case 'swap': { const i = heroSlot(run, hero.id) - 1; return [run.heroes[i - 1], run.heroes[i + 1]].filter(Boolean).map(href); }
@@ -522,9 +522,11 @@ export function heroAct(run, id, targetRef) {
     if (a.guard || a.taunt) ev.push({ t: 'status', ref: href(hero), text: a.name });
   } else if (a.target === 'allies') {
     for (const h of run.heroes) if (!h.down && a.buff) { h.st.buff = a.turns; h.st.buffV = a.buff; ev.push({ t: 'status', ref: href(h), text: '+Schaden' }); }
+    if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down) healUnit(h, Math.round(roll(a.heal) * H), ev); }
   } else if (a.target === 'ally' && target) {
     if ((a.cleanse || a.purify) && (target.st.poison || target.st.slow)) { delete target.st.slow; delete target.st.poison; ev.push({ t: 'status', ref: href(target), text: 'gereinigt' }); }
-    if (!(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal)), ev); // Verband weckt niemanden auf
+    if (a.guard && !target.down) { target.st.guard = a.turns; target.st.guardV = a.guard; ev.push({ t: 'status', ref: href(target), text: a.name }); }
+    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal)), ev); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;

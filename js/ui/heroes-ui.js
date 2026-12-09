@@ -11,7 +11,7 @@ import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { openModal, toast } from './modal.js';
 
-const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits' };
+const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Gift', pip: 'Barde · Lieder' };
 const pct = (v) => `${Math.round(v * 100)} %`;
 const hoursLeft = (s, id) => Math.max(1, Math.ceil(((s.heroes[id].injuredUntil || 0) - Date.now()) / 60000));
 const restText = (min) => (min >= 60 ? `${Math.floor(min / 60)} Std. ${min % 60} Min.` : `${min} Min.`);
@@ -45,7 +45,7 @@ export function createHeroUI({ getState, persist, rerender }) {
   // ---------- Raster ----------
   function grid() {
     const s = getState();
-    return [h('div', { class: 'hero-grid' }, TAC_ROSTER.map((id) => {
+    return [h('div', { class: 'hero-grid' }, H.roster(s).map((id) => {
       const x = s.heroes[id], slot = s.party.indexOf(id), up = H.canLevel(s, id) || x.points > 0, inj = H.injured(s, id);
       return h('button', { class: 'hero-tile', style: `--hc:${HERO_COLORS[id]}`, onClick: () => { open = id; rerender(); } },
         h('span', { class: 'hero-lvl' }, String(x.level)),
@@ -54,13 +54,16 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
         h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
-    })), h('p', { class: 'muted small center' }, 'Tippe einen Helden an: Werte, Ausrüstung, Fähigkeiten und Aufsteigen.')];
+    }), ...TAC_ROSTER.filter((id) => !H.owned(s, id)).map((id) => h('button', { class: 'hero-tile locked',
+      onClick: () => toast(H.recruitInfo(s, id).seen ? `${HEROES[id].name} wartet in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
+      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, '🍺 Taverne')))),
+      h('p', { class: 'muted small center' }, 'Tippe einen Helden an: Werte, Ausrüstung, Fähigkeiten und Aufsteigen.')];
   }
 
   // ---------- Heldenseite ----------
   function page(id) {
     const s = getState(), x = s.heroes[id], st = H.stats(s, id), need = H.xpNeed(x.level), cost = H.levelCost(x.level);
-    const i = TAC_ROSTER.indexOf(id), go = (d) => { open = TAC_ROSTER[(i + d + TAC_ROSTER.length) % TAC_ROSTER.length]; rerender(); };
+    const R = H.roster(s), i = R.indexOf(id), go = (d) => { open = R[(i + d + R.length) % R.length]; rerender(); };
     const max = H.isMax(s, id), ready = H.canLevel(s, id);
     const upBtn = h('button', { class: 'btn ' + (ready && s.gold >= cost ? 'btn-primary' : 'btn-secondary'), disabled: max || !ready || s.gold < cost, onClick: () => levelUp(id) },
       max ? 'Höchststufe erreicht' : ready ? `⬆ Aufsteigen · ${cost} Gold` : `Aufsteigen ab ${need} EP`);
@@ -176,7 +179,7 @@ export function createHeroUI({ getState, persist, rerender }) {
   function itemInfo(it) {
     const s = getState(), w = H.wearer(s, it.id), R = TAC_ITEMS.rarities[it.rarity];
     const defensive = !!(it.stats.hp || it.stats.armor);
-    const rows = TAC_ROSTER.filter((id) => fits(it, id))
+    const rows = H.roster(getState()).filter((id) => fits(it, id))
       .map((id) => ({ id, g: gain(s, id, it), cur: H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(it.slot)] }))
       .map((r) => ({ ...r, front: defensive && s.party.indexOf(r.id) >= 0 && s.party.indexOf(r.id) < 2 }))
       .sort((a, b) => (b.id === w) - (a.id === w) || b.g - a.g || b.front - a.front);

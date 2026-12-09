@@ -148,9 +148,9 @@ function openDebug() {
       h('div', { class: 'btn-grid' },
       btn('+100 Gold', () => { state.gold += 100; toast('+100 Gold'); }),
       btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
-      btn('+100 EP für alle', () => { HS.grantXp(state, Object.keys(state.heroes), 100, 99); toast('+100 EP – Aufsteigen auf der Heldenseite'); }),
-      btn('Alle +1 Stufe', () => { for (const id of Object.keys(state.heroes)) HS.debugLevel(state, id); toast('Alle eine Stufe höher (Punkte für Fähigkeiten auf der Heldenseite)'); }),
-      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i })); toast('4 Teile in der Tasche'); })),
+      btn('+100 EP für alle', () => { HS.grantXp(state, HS.roster(state), 100, 99); toast('+100 EP – Aufsteigen auf der Heldenseite'); }),
+      btn('Alle +1 Stufe', () => { for (const id of HS.roster(state)) HS.debugLevel(state, id); toast('Alle eine Stufe höher (Punkte für Fähigkeiten auf der Heldenseite)'); }),
+      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i, heroIds: HS.roster(state) })); toast('4 Teile in der Tasche'); })),
       h('p', { class: 'sub' }, 'Zeit'),
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
@@ -215,7 +215,7 @@ function welcomeBack(awayMs) {
   if (awayMs < AWAY_MIN || document.querySelector('#modal-root .overlay')) return;
   const c = VL.chestContent(state), now = Date.now();
   const done = state.village.missions.active.filter((a) => VL.missionDone(a, now));
-  const healed = Object.keys(state.heroes).filter((id) => { const u = state.heroes[id].injuredUntil; return u && u <= now && u > now - awayMs; });
+  const healed = HS.roster(state).filter((id) => { const u = state.heroes[id].injuredUntil; return u && u <= now && u > now - awayMs; });
   const rows = [h('p', { class: 'center' }, `Ihr wart ${fmtTime(awayMs)} weg.`),
     h('p', {}, `🧰 Schatztruhe: ${c.gold} Gold · ${c.xp} EP · ${c.herbs} Kräuter${c.full ? ' (voll!)' : ''}`)];
   if (done.length) rows.push(h('p', {}, `🍺 ${done.length} ${done.length > 1 ? 'Missionen sind' : 'Mission ist'} zurück.`));

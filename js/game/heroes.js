@@ -1,8 +1,25 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
-import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC } from '../config/tactics.js';
+import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT } from '../config/tactics.js';
 import { fits, sellValue } from './items.js';
 
 export const hero = (s, id) => s.heroes[id];
+// Wer gehört zur Truppe? (Grundhelden + in der Taverne angeworbene)
+export const owned = (s, id) => TAC_BASE_HEROES.includes(id) || (s.recruited || []).includes(id);
+export const roster = (s) => TAC_ROSTER.filter((id) => owned(s, id));
+// Anwerben: Boss besiegt, Taverne-Stufe, Gold. Gibt { ok, seen, reason } zurück (seen = schon sichtbar als Gerücht).
+export function recruitInfo(s, id) {
+  const r = TAC_RECRUIT[id], boss = (s.progress.cleared?.[r.boss] || 0) > 0, tav = (s.village?.levels?.taverne || 1) >= r.taverne;
+  const reason = !boss ? `Erst den Boss von Gebiet ${r.boss} besiegen` : !tav ? `Taverne Stufe ${r.taverne} nötig` : s.gold < r.gold ? `${r.gold} Gold nötig` : '';
+  return { ok: !reason && !owned(s, id), seen: boss, reason, gold: r.gold, level: r.level };
+}
+export function recruit(s, id) {
+  const r = TAC_RECRUIT[id];
+  if (!r || !recruitInfo(s, id).ok) return false;
+  s.gold -= r.gold; (s.recruited ||= []).push(id);
+  const h = s.heroes[id];
+  if (h.level < r.level) { h.points = (h.points || 0) + (r.level - h.level); h.level = r.level; h.xp = 0; }
+  return true;
+}
 export const xpNeed = (level) => G.xpNeed[level] || Infinity;
 export const levelCost = (level) => G.goldCost[level] || 0;
 export const isMax = (s, id) => s.heroes[id].level >= TAC.maxLevel;
@@ -97,4 +114,4 @@ export function sell(s, itemId) {
   return g;
 }
 // Stärke eines Helden (zum Vergleichen), mit Stufe und Ausrüstung
-export const levelReady = (s) => Object.keys(s.heroes).filter((id) => canLevel(s, id) || s.heroes[id].points > 0);
+export const levelReady = (s) => roster(s).filter((id) => canLevel(s, id) || s.heroes[id].points > 0);

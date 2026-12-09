@@ -122,6 +122,8 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Feedback v0.19.0: Erstsieg passt; Frostgipfel fühlt sich nur optisch anders an; Eispanzer „okay, könnte verständlicher sein“; Verkaufen-Knopf noch nicht nötig. → v0.19.1 Weltkarte: 1. Tipp = hinlaufen, 2. Tipp = betreten; Eis-Hülle + Tipps. Danach Synergien.
 - v0.20.0 Synergien (Wahl „A + Mix B/C“): Kombos (TAC_COMBOS: Vorbereiter setzt Zustand, Auslöser nutzt ihn) + Duos nur nebeneinander (TAC_DUOS, halbierte Werte), TAC.enemyDmg 1.68. Simulation klug mit/ohne Synergien: Höhlen L2 91/80 %, Friedhof L4 74/56 %, Steppe L6 70/53 %, Frost L8 63/35 %. Wartet auf Feedback.
 - Feedback v0.20.0: Duo/Kombo-Liste vor dem Kampf „ein Batzen Text“ → v0.20.1 kompakte Knöpfe (.tac-syn), Antippen erklärt.
+- Wahl „mehr Helden“ (statt Gebiets-Regeln/Wege zuerst), Reihenfolge danach: Dorf → Stadt → Burg (Bedingung: alle Gebäude Stufe X UND Boss), dann Sets.
+- v0.21.0 Theo (Paladin), Linde (Druidin), Pip (Barde): TAC_RECRUIT (Boss + Taverne-Stufe + Gold, Startstufe), s.recruited, HS.owned/roster/recruit; Kombos mit from-Liste. Simulation Ausr. ungewöhnlich (Friedhof L4 / Steppe L6 / Frost L8): Standard 76/69/47 %, Bruno+Theo+Linde+Sela 97/13/63 %, Bruno+Nyx+Linde+Sela 13/77/52 % → Gruppenwahl je Gebiet zählt. Wartet auf Feedback.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

@@ -15,9 +15,12 @@ export function createNewState(now = Date.now()) {
       fizzwick: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
       sela: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
       nyx: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      theo: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      linde: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      pip: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
     },
     items: [],            // Ausrüstung in der Tasche (auch die angelegte)
-    equip: { bruno: {}, wren: {}, fizzwick: {}, sela: {}, nyx: {} }, // Held → Platz → Teil-id
+    equip: { bruno: {}, wren: {}, fizzwick: {}, sela: {}, nyx: {}, theo: {}, linde: {}, pip: {} }, // Held → Platz → Teil-id
     herbs: 8,             // Kräuter (für die Kräuterhütte)
     stock: { heiltrank: 3, feuertrank: 1, verband: 2 }, // Vorräte-Lager (der Rucksack wird daraus gepackt)
     village: {
@@ -27,6 +30,7 @@ export function createNewState(now = Date.now()) {
       mercs: [],
       freeHealDay: '',
     },
+    recruited: [],        // in der Taverne angeworbene Helden (Theo, Linde, Pip)
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst
     progress: { area: 1, unlocked: 1, cleared: {}, runs: 0, wins: 0, bossKills: 0 },
     tactics: null,        // laufender Dungeon-Lauf, wird nach jedem Zug gespeichert

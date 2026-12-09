@@ -265,7 +265,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const out = [];
     for (const c of Object.values(TAC_COMBOS)) {
       if (c.by === cur.id && a.dmg && (!c.actions || c.actions.includes(id))) out.push(`⚡ Kombo ${c.icon} ${c.name}: ${c.text}`);
-      if (c.from === cur.id && a[PREP[c.needs]]) out.push(`⚡ Bereitet ${c.icon} ${c.name} für ${HEROES[c.by].name} vor.`);
+      if ([].concat(c.from).includes(cur.id) && a[PREP[c.needs]]) out.push(`⚡ Bereitet ${c.icon} ${c.name} für ${HEROES[c.by].name} vor.`);
     }
     return out.length ? '\n' + out.join('\n') : '';
   }
@@ -273,7 +273,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function teamBox(ids) {
     const act = T.activeDuos(ids.map((id) => ({ id })));
     const could = TAC_DUOS.filter((d) => ids.includes(d.a) && ids.includes(d.b) && !act.some((x) => x.id === d.id));
-    const combos = Object.values(TAC_COMBOS).filter((c) => ids.includes(c.by) && ids.includes(c.from));
+    const combos = Object.values(TAC_COMBOS).filter((c) => ids.includes(c.by) && [].concat(c.from).some((f) => ids.includes(f)));
     if (!act.length && !could.length && !combos.length) return null;
     const info = (title, text) => openModal({ title, body: h('p', {}, text), buttons: [{ label: 'OK', primary: true }] });
     const duoChip = (d, on) => h('button', { class: 'tac-syn' + (on ? ' on' : ''), onClick: () => info(`${d.icon} ${d.name}`,
@@ -580,7 +580,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const slotsRow = h('div', { class: 'tac-slots' }, prepIds.map((id, i) =>
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
         h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
-    const reserve = TAC_ROSTER.filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
+    const reserve = HS.roster(getState()).filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
     const resRow = h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve:'), reserve.map((id) =>
       h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {

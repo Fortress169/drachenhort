@@ -28,8 +28,18 @@ export const TAC_HEROES = {
   fizzwick: { hp: 24, speed: 4, actions: ['funke', 'feuerball', 'frostnova', 'kettenblitz'] },
   sela:     { hp: 32, speed: 2, actions: ['kolben', 'heillicht', 'segen', 'laeuterung'] },
   nyx:      { hp: 28, speed: 7, actions: ['stich', 'giftklinge', 'schattenschritt', 'rauchbombe'] },
+  theo:     { hp: 40, speed: 3, actions: ['lichthieb', 'schutzschild', 'richtspruch', 'weihe'] },
+  linde:    { hp: 28, speed: 4, actions: ['dornen', 'ranken', 'sporen', 'kraeuter'] },
+  pip:      { hp: 26, speed: 5, actions: ['spottvers', 'schlaflied', 'kriegslied', 'mutmacher'] },
 };
-export const TAC_ROSTER = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela'];
+export const TAC_ROSTER = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela', 'theo', 'linde', 'pip'];
+export const TAC_BASE_HEROES = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela'];
+// Anwerben in der Taverne: nach dem Boss von Gebiet `boss`, ab Taverne-Stufe `taverne`, für Gold. Startet auf Stufe `level`.
+export const TAC_RECRUIT = {
+  theo:  { boss: 1, taverne: 2, gold: 100, level: 3, line: 'Ich hab gehört, ihr habt den Brockenbauch verjagt. Braucht ihr noch ein Schild?' },
+  linde: { boss: 2, taverne: 3, gold: 220, level: 5, line: 'Die Toten ruhen wieder. Der Wald hat mich geschickt, euch zu helfen.' },
+  pip:   { boss: 3, taverne: 4, gold: 380, level: 6, line: 'Ein Lied über den Sieg über Grimmzahn? Nur, wenn ich mitkommen darf!' },
+};
 export const TAC_PARTY = ['bruno', 'wren', 'fizzwick', 'sela']; // Vorschlag für die Aufstellung, Platz 1–4
 
 // Aktionen. from: erlaubte eigene Plätze. target: enemy | enemies (alle in reach) | ally | allies | self
@@ -81,6 +91,33 @@ export const TAC_ACTIONS = {
                  desc: 'Taucht hinter die Reihe und trifft garantiert kritisch. Nur Platz 3–4 der Gegner.' },
   rauchbombe:  { name: 'Rauchbombe', icon: '💨', from: ALL, target: 'enemies', reach: ALL, blind: 2, cd: 3,
                  desc: 'Alle Gegner machen 2 Runden lang 30 % weniger Schaden.' },
+  // Theo
+  lichthieb:   { name: 'Lichthieb', icon: '🔨', from: [1, 2], target: 'enemy', reach: [1, 2], dmg: [6, 9], element: 'licht',
+                 desc: 'Hammerschlag mit Licht gegen die vorderen Gegner. Stark gegen Untote.' },
+  schutzschild:{ name: 'Lichtschild', icon: '🛡️', from: ALL, target: 'ally', guard: 0.5, turns: 2, cd: 3,
+                 desc: 'Ein Verbündeter (oder Theo selbst) nimmt 2 Runden lang 50 % weniger Schaden.' },
+  richtspruch: { name: 'Richtspruch', icon: '⚖️', from: [1, 2], target: 'enemy', reach: [1, 2, 3], dmg: [9, 12], element: 'licht', cd: 2,
+                 desc: 'Schwerer Lichtschlag bis Platz 3.' },
+  weihe:       { name: 'Weihe', icon: '🕯️', from: ALL, target: 'allies', heal: [3, 5], cd: 3,
+                 desc: 'Heilt alle stehenden Verbündeten ein wenig.' },
+  // Linde
+  dornen:      { name: 'Dornenpeitsche', icon: '🌹', from: [2, 3, 4], target: 'enemy', reach: ALL, dmg: [5, 8],
+                 desc: 'Eine Dornenranke schnellt zu jedem Platz.' },
+  ranken:      { name: 'Ranken', icon: '🌿', from: [2, 3, 4], target: 'enemies', reach: [1, 2], dmg: [3, 5], slow: 2, cd: 2,
+                 desc: 'Ranken halten die Gegner auf Platz 1 und 2 fest: 2 Runden verlangsamt.' },
+  sporen:      { name: 'Giftsporen', icon: '🍄', from: [2, 3, 4], target: 'enemy', reach: ALL, dmg: [2, 3], poison: 4, turns: 3, cd: 2,
+                 desc: 'Vergiftet ein Ziel: 3 Runden lang 4 Schaden am Rundenende. Wirkt durch Panzer.' },
+  kraeuter:    { name: 'Heilkräuter', icon: '🌱', from: ALL, target: 'ally', heal: [7, 9], purify: true,
+                 desc: 'Heilt einen Verbündeten und entfernt Gift. Weckt auch Gefallene auf.' },
+  // Pip
+  spottvers:   { name: 'Spottvers', icon: '🎭', from: [2, 3, 4], target: 'enemy', reach: ALL, dmg: [4, 6], mark: 2, cd: 2,
+                 desc: 'Ein frecher Reim: Das Ziel nimmt 2 Runden lang 50 % mehr Schaden.' },
+  schlaflied:  { name: 'Schlaflied', icon: '💤', from: [2, 3, 4], target: 'enemy', reach: ALL, dmg: [1, 2], stun: 1, cd: 3,
+                 desc: 'Lullt einen beliebigen Gegner ein: Er setzt seinen nächsten Zug aus. Unterbricht Ausholen.' },
+  kriegslied:  { name: 'Kriegslied', icon: '🥁', from: ALL, target: 'allies', buff: 0.25, turns: 2, cd: 3,
+                 desc: 'Alle Verbündeten machen 2 Runden lang 25 % mehr Schaden.' },
+  mutmacher:   { name: 'Mutmacher', icon: '🎶', from: ALL, target: 'ally', heal: [5, 7], purify: true,
+                 desc: 'Ein Lied, das Mut macht: heilt etwas und vertreibt Gift.' },
   // für alle
   tauschen:    { name: 'Tauschen', icon: '⇄', from: ALL, target: 'swap',
                  desc: 'Mit einem Nachbarn den Platz tauschen. Kostet den Zug.' },
@@ -92,16 +129,22 @@ export const TAC_ACTIONS = {
 // by = wer auslöst, actions = nur diese Aktionen (sonst alle mit Schaden), needs = Zustand am Ziel, from = wer vorbereitet.
 // mult = Schaden ×, sureCrit = sicher kritisch, breakArmor = Panzer brechen, burst = Gift wirkt sofort ganz, fullSplash = Nachbarn voll
 export const TAC_COMBOS = {
-  hinterhalt:    { name: 'Hinterhalt', icon: '🗡️', by: 'nyx', needs: 'stun', from: 'bruno', mult: 2,
-                   text: 'Nyx trifft betäubte Gegner doppelt. Bruno betäubt mit dem Schildstoß.' },
-  zielfeuer:     { name: 'Zielfeuer', icon: '🎯', by: 'fizzwick', actions: ['feuerball'], needs: 'mark', from: 'wren', mult: 1.25, fullSplash: true,
-                   text: 'Feuerball auf ein markiertes Ziel: +25 %, und die Nachbarn bekommen den vollen Schaden. Wren markiert mit dem Adlerauge.' },
-  zerschmettern: { name: 'Zerschmettern', icon: '💥', by: 'bruno', needs: 'slow', from: 'fizzwick', mult: 1.5, breakArmor: true,
-                   text: 'Bruno trifft verlangsamte Gegner mit +50 % und bricht ihren Panzer. Fizzwick verlangsamt mit der Frostnova.' },
-  giftbrand:     { name: 'Giftbrand', icon: '☀️', by: 'sela', actions: ['laeuterung', 'kolben'], needs: 'poison', from: 'nyx', burst: true,
-                   text: 'Selas Licht lässt Gift sofort ganz wirken (alle restlichen Runden auf einmal). Nyx vergiftet mit der Giftklinge.' },
-  imrauch:       { name: 'Aus dem Rauch', icon: '💨', by: 'wren', needs: 'blind', from: 'nyx', sureCrit: true,
+  hinterhalt:    { name: 'Hinterhalt', icon: '🗡️', by: 'nyx', needs: 'stun', from: ['bruno', 'pip'], mult: 2,
+                   text: 'Nyx trifft betäubte Gegner doppelt. Betäuben: Bruno (Schildstoß) oder Pip (Schlaflied).' },
+  zielfeuer:     { name: 'Zielfeuer', icon: '🎯', by: 'fizzwick', actions: ['feuerball'], needs: 'mark', from: ['wren', 'pip'], mult: 1.25, fullSplash: true,
+                   text: 'Feuerball auf ein markiertes Ziel: +25 %, und die Nachbarn bekommen den vollen Schaden. Markieren: Wren (Adlerauge) oder Pip (Spottvers).' },
+  zerschmettern: { name: 'Zerschmettern', icon: '💥', by: 'bruno', needs: 'slow', from: ['fizzwick', 'linde'], mult: 1.5, breakArmor: true,
+                   text: 'Bruno trifft verlangsamte Gegner mit +50 % und bricht ihren Panzer. Verlangsamen: Fizzwick (Frostnova) oder Linde (Ranken).' },
+  giftbrand:     { name: 'Giftbrand', icon: '☀️', by: 'sela', actions: ['laeuterung', 'kolben'], needs: 'poison', from: ['nyx', 'linde'], burst: true,
+                   text: 'Selas Licht lässt Gift sofort ganz wirken (alle restlichen Runden auf einmal). Vergiften: Nyx (Giftklinge) oder Linde (Giftsporen).' },
+  imrauch:       { name: 'Aus dem Rauch', icon: '💨', by: 'wren', needs: 'blind', from: ['nyx'], sureCrit: true,
                    text: 'Wren trifft geblendete Gegner immer kritisch. Nyx blendet mit der Rauchbombe.' },
+  urteil:        { name: 'Gottesurteil', icon: '⚖️', by: 'theo', actions: ['richtspruch'], needs: 'mark', from: ['wren', 'pip'], mult: 1.6,
+                   text: 'Theos Richtspruch auf ein markiertes Ziel: +60 %. Markieren: Wren (Adlerauge) oder Pip (Spottvers).' },
+  dornengrab:    { name: 'Dornengrab', icon: '🌹', by: 'linde', actions: ['dornen'], needs: 'stun', from: ['bruno', 'pip'], mult: 1.75,
+                   text: 'Lindes Dornen umschlingen betäubte Gegner: +75 %. Betäuben: Bruno (Schildstoß) oder Pip (Schlaflied).' },
+  fluchtlied:    { name: 'Zugabe!', icon: '🎭', by: 'pip', actions: ['spottvers'], needs: 'poison', from: ['nyx', 'linde'], sureCrit: true,
+                   text: 'Pips Spottvers trifft vergiftete Gegner immer kritisch. Vergiften: Nyx oder Linde.' },
 };
 // Duos: stehen diese zwei Helden direkt nebeneinander, bekommen sie einen Bonus.
 // dmg/crit/heal = mehr Schaden/Krit/Heilung, armor = weniger erlittener Schaden
@@ -118,6 +161,20 @@ export const TAC_DUOS = [
     text: 'Beide machen 5 % mehr Schaden.' },
   { id: 'lichtflamme', a: 'fizzwick', b: 'sela', name: 'Licht & Flamme', icon: '✨', bonus: { fizzwick: { dmg: 0.05 }, sela: { heal: 0.1, dmg: 0.05 } },
     text: 'Fizzwick +5 % Schaden, Sela +10 % Heilung und +5 % Schaden.' },
+  { id: 'eisenwall', a: 'bruno', b: 'theo', name: 'Eisenwall', icon: '🧱', bonus: { bruno: { armor: 0.05 }, theo: { armor: 0.05 } },
+    text: 'Beide nehmen 5 % weniger Schaden.' },
+  { id: 'heiligeklinge', a: 'theo', b: 'sela', name: 'Heilige Klinge', icon: '☀️', bonus: { theo: { dmg: 0.06 }, sela: { heal: 0.1 } },
+    text: 'Theo +6 % Schaden, Sela heilt 10 % mehr.' },
+  { id: 'heldenlied', a: 'theo', b: 'pip', name: 'Heldenlied', icon: '🎺', bonus: { theo: { armor: 0.06 }, pip: { dmg: 0.05 } },
+    text: 'Theo nimmt 6 % weniger Schaden, Pip macht 5 % mehr.' },
+  { id: 'waldlaeufer', a: 'wren', b: 'linde', name: 'Waldläuferinnen', icon: '🍃', bonus: { wren: { crit: 0.05 }, linde: { crit: 0.05 } },
+    text: 'Beide +5 % Chance auf kritische Treffer.' },
+  { id: 'giftgarten', a: 'nyx', b: 'linde', name: 'Giftgarten', icon: '🍄', bonus: { nyx: { dmg: 0.05 }, linde: { dmg: 0.05 } },
+    text: 'Beide machen 5 % mehr Schaden.' },
+  { id: 'kreislauf', a: 'linde', b: 'sela', name: 'Kreislauf', icon: '🌱', bonus: { linde: { heal: 0.12 }, sela: { heal: 0.08 } },
+    text: 'Linde heilt 12 % mehr, Sela 8 % mehr.' },
+  { id: 'buehnenzauber', a: 'fizzwick', b: 'pip', name: 'Bühnenzauber', icon: '🎆', bonus: { fizzwick: { dmg: 0.06 }, pip: { dmg: 0.04 } },
+    text: 'Fizzwick +6 %, Pip +4 % Schaden.' },
 ];
 
 // Vorräte (zählen als Aktion des Helden, der am Zug ist)
@@ -577,7 +634,8 @@ export const TAC_ITEMS = {
   slotOrder: ['waffe', 'helm', 'ruestung', 'amulett'],
   // Waffen passen nur zu einem Helden, der Rest zu allen
   weapons: { bruno: ['Kurzschwert', 'Breitschwert'], wren: ['Jagdbogen', 'Langbogen'], fizzwick: ['Zauberstab', 'Kristallstab'],
-    sela: ['Streitkolben', 'Lichtkolben'], nyx: ['Dolche', 'Schattenklingen'] },
+    sela: ['Streitkolben', 'Lichtkolben'], nyx: ['Dolche', 'Schattenklingen'], theo: ['Streithammer', 'Sonnenhammer'],
+    linde: ['Wurzelstab', 'Blütenstab'], pip: ['Laute', 'Silberlaute'] },
   names: { helm: ['Lederkappe', 'Eisenhelm', 'Hörnerhelm'], ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer'], amulett: ['Glücksbringer', 'Amulett', 'Talisman'] },
   rarities: [
     { name: 'Gewöhnlich',   color: '#8E8A86', mult: 1,   extras: 0, sell: 4 },
@@ -613,6 +671,14 @@ export const TAC_RANKS = {
   rauchbombe:  { 2: { blind: 3 }, 3: { blind: 3, cd: 2 } },
   pfeilregen:  { 3: { cd: 2 } },
   doppelschuss:{ 3: { hits: 3 } },
+  schutzschild:{ 2: { guard: 0.6 }, 3: { guard: 0.6, turns: 3 } },
+  richtspruch: {},
+  weihe:       { 3: { cd: 2 } },
+  ranken:      { 3: { slow: 3, reach: [1, 2, 3] } },
+  sporen:      { 2: { poison: 4 }, 3: { poison: 5, turns: 4 } },
+  spottvers:   { 3: { mark: 3 } },
+  schlaflied:  { 3: { cd: 2 } },
+  kriegslied:  { 2: { buff: 0.3 }, 3: { buff: 0.35, turns: 3 } },
 };
 
 // ---------- Schritt 3: Dorf (Schatztruhe, Taverne mit Missionen/Söldnern, Tempel, Kräuterhütte) ----------

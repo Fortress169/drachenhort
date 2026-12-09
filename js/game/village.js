@@ -51,7 +51,7 @@ export function ensureOffers(s) {
 // Wer kann auf Mission? Helden außerhalb der Gruppe (und nicht im laufenden Lauf) plus Söldner, jeweils nicht schon unterwegs.
 export function busy(s, who) { return s.village.missions.active.some((a) => a.who === who); }
 export function freeWorkers(s) {
-  const heroes = Object.keys(TAC_HEROES).filter((id) => !s.party.includes(id) && !busy(s, id));
+  const heroes = H.roster(s).filter((id) => !s.party.includes(id) && !busy(s, id));
   const mercs = s.village.mercs.filter((m) => !busy(s, m.id)).map((m) => m.id);
   return [...heroes, ...mercs];
 }
@@ -76,7 +76,7 @@ export function collectMission(s, id, now = Date.now()) {
   m.active = m.active.filter((x) => x !== a);
   s.gold += a.reward.gold; s.stats.goldEarned += a.reward.gold; s.herbs += a.reward.herbs;
   let item = null;
-  if (Math.random() < a.reward.itemChance) { item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), heroIds: Object.keys(TAC_HEROES) }); s.items.push(item); }
+  if (Math.random() < a.reward.itemChance) { item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), heroIds: H.roster(s) }); s.items.push(item); }
   return { ...a.reward, item };
 }
 export function cancelMission(s, id) { const m = s.village.missions; m.active = m.active.filter((x) => x.id !== id); }

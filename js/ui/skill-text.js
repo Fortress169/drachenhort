@@ -8,7 +8,7 @@ export function effects(id, rank, dmgMult = 1) {
   const a = actionAt(id, rank), P = dmgMult * (1 + TAC_GROWTH.rankBonus * (rank - 1)), out = [];
   const span = (r) => { const lo = Math.round(r[0] * P), hi = Math.round(r[1] * P); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
   if (a.dmg) out.push(['dmg', `Schaden ${a.hits ? a.hits + '× ' : ''}${span(a.dmg)}`]);
-  if (a.heal) out.push(['heal', `Heilung ${span(a.heal)}`]);
+  if (a.heal) out.push(['heal', `Heilung ${span(a.heal)}${a.target === 'allies' ? ' für alle' : ''}`]);
   if (a.guard) out.push(['guard', `nimmt ${pc(a.guard)} weniger Schaden`]);
   if (a.buff) out.push(['buff', `+${pc(a.buff)} Schaden für alle`]);
   if (a.stun) out.push(['stun', `betäubt ${a.stun} Runde${a.stun > 1 ? 'n' : ''}`]);
