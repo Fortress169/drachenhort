@@ -331,6 +331,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function picCard(art, title, text, cls = '') {
     return h('div', { class: 'tac-pic ' + cls }, h('div', { class: 'tac-pic-art' }, art), h('div', { class: 'tac-pic-body' }, h('b', {}, title), text ? h('p', {}, text) : null));
   }
+  // Was ein Raum einbringt (Gold geht bei einer Niederlage mit der restlichen Beute verloren)
+  function rewardText(type) {
+    const g = TAC_RUN.gold[type];
+    if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${TAC_RUN.eliteReward} Vorräte`;
+    if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${TAC_RUN.chest[0]}–${TAC_RUN.chest[1]} Vorräte`;
+    if (g) return `💰 ${g[0]}–${g[1]} Gold`;
+    return '';
+  }
   const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
   const goldLine = (n) => h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `+${n} Gold`), h('small', {}, 'zur Beute des Laufs'));
 
@@ -386,7 +394,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         const room = TAC_ROOMS[n.type];
         const foes = n.enemies && n.type !== 'boss' ? [...new Set(n.enemies)].map((k) => ENEMIES[k].name).join(', ') : room.desc;
         return h('button', { class: 'tac-way' + (n.type === 'boss' ? ' boss' : ''), onClick: () => play(T.choosePath(r, i)) },
-          h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes));
+          h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes), rewardText(n.type) ? h('small', { class: 'tac-reward' }, 'Belohnung: ' + rewardText(n.type)) : null);
       });
       return h('div', { class: 'tac-panel' },
         h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${getState().progress.area}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
@@ -452,6 +460,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('div', {}, h('small', {}, 'Gegner'), h('b', {}, String(theirs))),
         h('p', {}, verdict[1])),
       foes,
+      h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
       h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.'),
       slotsRow,
       speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),

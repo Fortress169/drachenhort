@@ -909,3 +909,7 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-vs p { grid-column: 1 / -1; margin: 0 !important; font-size: 13px; font-weight: 700; }
 .tac-vs.gut { background: #E4F2D8; } .tac-vs.mittel { background: #FBF0CF; } .tac-vs.schwer { background: #F6D6CB; }
 .tac-slot.down { opacity: .55; }
+/* v0.15.1: Belohnung sichtbar */
+.tac-way .tac-ico { grid-row: 1 / span 3; }
+.tac-way small.tac-reward { opacity: 1; font-weight: 800; color: #8A5A10; }
+.tac-reward-line { margin: 0 0 8px !important; font-size: 14px; color: #8A5A10; font-weight: 700; }

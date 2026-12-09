@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.15.1 – Belohnung sichtbar
+- Die Weg-Knöpfe und „Vor dem Kampf“ zeigen jetzt die Belohnung: Kampf 8–12 Gold, Elite 18–24 Gold + 2 Vorräte, Truhe 6–10 Gold + 1–2 Vorräte, Boss 45–55 Gold.
+
 ## 0.15.0 – Neuer Aufbau, Schritt 1: Abenteuer-Startseite
 - **Neustart:** Das alte Idle-Spiel und der alte Spielstand sind entfernt (wie besprochen; eine Sicherung liegt intern noch bereit). Drachenhort ist jetzt ganz das rundenbasierte Abenteuer.
 - **Untere Leiste:** 🏘️ Dorf · 🗺️ Karte · ⚔️ Abenteuer (Mitte, Startseite) · 🛡️ Helden · 🎒 Tasche. Oben stehen Gold, Stärke der Gruppe und ⚙️ Einstellungen (Export, Import, Zurücksetzen; 5× auf die Version tippen öffnet das Debug-Menü).
