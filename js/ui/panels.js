@@ -204,7 +204,14 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
         : [h('p', { class: 'muted small todo-empty' }, '✓ Alles erledigt. Die Gruppe kämpft von allein weiter.')]));
     }
 
+    // Prototyp P1: Einstieg in den rundenbasierten Dungeon-Lauf
+    const tacBtn = h('button', { class: 'btn btn-primary btn-small', onClick: () => actions.openTactics() }, 'Spielen');
+    const tacSub = h('small', {});
+    const tacCard = h('section', { class: 'card tac-entry' },
+      h('div', { class: 'tac-entry-row' }, h('span', { class: 'tac-entry-ico' }, '🗡️'),
+        h('div', { class: 'todo-text' }, h('b', {}, 'Dungeon-Lauf (Prototyp)'), tacSub), tacBtn));
     const el = h('div', { class: 'tab' },
+      tacCard,
       todoCard,
       h('section', { class: 'card' },
         areaSeg.el,
@@ -218,6 +225,9 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     let lastWaves = -1;
     function update() {
       const s = getState(), c = getCombat(), p = s.progress;
+      const tr = s.tactics, going = tr && ['battle', 'chest', 'rest', 'cleared'].includes(tr.phase) && tr.room >= 0;
+      setText(tacBtn, going ? 'Weiter' : 'Spielen');
+      setText(tacSub, going ? `Läuft: Raum ${tr.room + 1} von ${tr.rooms}` : 'Rundenbasiert durch die Goblin-Höhlen');
       if (!c) return;
       areaSeg.update({ selected: p.area, visible: p.highest.map((_, i) => i) });
       const boss = p.stage === B.combat.stagesPerArea;

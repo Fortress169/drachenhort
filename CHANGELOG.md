@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 – Prototyp P1: rundenbasierter Dungeon-Lauf
+- Neu im Kampf-Tab ganz oben: **Dungeon-Lauf (Prototyp)**, eine eigene Vollbild-Ansicht. Das bisherige Spiel läuft daneben unverändert weiter.
+- Ein Lauf durch die Goblin-Höhlen: 6 Räume (2 Kämpfe, Truhe, Elite-Kampf, Lagerfeuer, Boss Brockenbauch). Lebenspunkte und Vorräte bleiben von Raum zu Raum. Nach jedem Raum: weiter oder umkehren.
+- Rundenbasierter Kampf mit 4 Plätzen je Seite:
+  - Jede Aktion geht nur von bestimmten Plätzen aus und trifft nur bestimmte Plätze.
+  - Die Zugreihenfolge steht oben als Leiste.
+  - Gegner zeigen ihr Vorhaben als Sprechblase, rote Pfeile markieren, wen sie treffen wollen.
+- Je Held 4 Aktionen plus Tauschen, Abwarten und Vorräte (Heiltrank, Feuertrank).
+- Bedienung: Aktion antippen → Ziele leuchten mit Schadens-Vorschau → Ziel antippen. Nochmal antippen wählt ab. Lange drücken erklärt. Gegner antippen zeigt ihr Vorhaben.
+- Brockenbauch: Ein Schamane schützt ihn (−70 % Schaden, grünes Band). Er holt zu einem Felsschlag aus, den Schildstoß unterbrechen kann. Er ruft neue Schamanen.
+- Der Lauf wird nach jedem Zug gespeichert und geht nach dem Schließen der App an derselben Stelle weiter. Tempo der Gegnerzüge 1×/2×.
+
 ## 0.11.0 – Boss-Prüfungen
 - Jeder Boss außer Grunzbart hat jetzt eine **Prüfung**, die man mit roher Stärke kaum schafft:
   - **Brockenbauch:** Ein Schamane heilt ihn laufend (grünes Band), nach seinem Tod kommt er wieder.

@@ -7,6 +7,7 @@ import * as Save from './core/save.js';
 import { createCombat, update as updateCombat, refreshHero, retryBlocked, selectStage, selectArea, startStage, isBossStage } from './game/combat.js';
 import { learnSkill, xpToNext, gainXp, chooseSpec, learnTalent, specUnlocked, recruit, setParty, roster } from './game/hero.js';
 import { openPartyChooser } from './ui/party-ui.js';
+import { createTactics } from './ui/tactics-ui.js';
 import { openSpecChooser } from './ui/spec-ui.js';
 import { SPEC_LEVELS } from './config/content.js';
 import { collect, upgrade, upgradeStatus } from './game/village.js';
@@ -91,7 +92,11 @@ function showWelcome(sum) {
 }
 
 // ---------- Aktionen aus der Bedienung ----------
+// Prototyp P1: rundenbasierter Dungeon-Lauf (eigene Vollbild-Ansicht)
+const tactics = createTactics({ getState: () => state, persist: () => persist() });
+
 const actions = {
+  openTactics: () => tactics.open(),
   learn(id) { if (learnSkill(state, id)) { persist(); } },
   chooseSpec(heroId, tier, tid) { if (chooseSpec(state, heroId, tier, tid)) { refreshHero(combat, state); persist(); } },
   learnTalent(heroId, tier) { if (learnTalent(state, heroId, tier)) { refreshHero(combat, state); persist(); } },
@@ -500,7 +505,8 @@ function frame(now) {
   acc += Math.min(dt, 0.25) * speed;
   const step = B.combat.step;
   while (acc >= step) { updateCombat(combat, state, step); acc -= step; }
-  if (mode === 'village') { scene.render(dt, false); village.render(dt); }
+  if (tactics.isOpen()) scene.render(dt, false);
+  else if (mode === 'village') { scene.render(dt, false); village.render(dt); }
   else scene.render(dt);
   updateTopbar(dt);
   uiTimer -= dt;

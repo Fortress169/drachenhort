@@ -45,5 +45,6 @@ export function createNewState(now = Date.now()) {
     },
     stats: { kills: 0, goldEarned: 0, playTime: 0, bossKills: 0 },
     settings: {},
+    tactics: null,        // laufender Dungeon-Lauf (Prototyp P1), wird nach jedem Zug gespeichert
   };
 }
