@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2 – Debug „Zur Boss-Stufe“ repariert
+- Funktioniert jetzt auch vor dem Start eines Laufs und nach einem beendeten Lauf (vorher nur zwischen zwei Räumen). Danach öffnet sich direkt das Abenteuer; START führt zum Boss.
+- Erfahrung aus einem Lauf zählt immer für das Gebiet des Laufs.
+
 ## 0.18.1 – Aufgeladene Angriffe deutlich sichtbar
 - Holt ein Boss zu einem schweren Angriff aus (Felsschlag, Knochensturm), erscheint ein großes rotes Banner „… holt aus!“.
 - Solange er auflädt: rotes Glühen hinter dem Gegner, ein rotes Schild mit dem Namen des Angriffs, rote Gefahrenzonen und ein „!“ unter bzw. über allen Helden, die es treffen wird.

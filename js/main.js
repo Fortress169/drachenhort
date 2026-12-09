@@ -141,7 +141,7 @@ function confirmReset() {
 function openDebug() {
   const btn = (label, fn) => h('button', { class: 'btn btn-secondary', onClick: () => { fn(); persist(); render(); } }, label);
   const run = () => (T.isCurrentRun(state.tactics) ? state.tactics : null);
-  openModal({
+  const m = openModal({
     title: '🛠 Debug',
     body: h('div', { class: 'dbg' },
       h('p', { class: 'sub' }, 'Ressourcen'),
@@ -162,9 +162,15 @@ function openDebug() {
         toast('Alle Steckbriefe aufgedeckt');
       }),
       btn('Zur Boss-Stufe', () => {
-        const r = run(); if (!r || r.phase !== 'map') { toast('Nur während eines Laufs auf der Karte'); return; }
-        while (r.layer < r.map.length - 2) { const c = T.nextChoices(r)[0]; r.layer++; r.node = c.i; r.path.push(c.i); }
-        r.result = null; toast('Nächste Stufe: Boss');
+        // Geht vor dem Start (Vorbereitung) und zwischen den Räumen. Im Raum selbst erst den Raum beenden.
+        let r = run();
+        if (!r || ['won', 'lost', 'retreat'].includes(r.phase)) { state.tactics = r = T.newRun(state.progress.area || 1); }
+        if (!['prep', 'map'].includes(r.phase)) { toast('Erst den aktuellen Raum beenden, dann noch einmal.'); return; }
+        while (r.layer < r.map.length - 2) {
+          const c = r.layer < 0 ? { i: 0 } : T.nextChoices(r)[0];
+          r.layer++; r.node = c.i; r.path.push(c.i);
+        }
+        r.result = null; m.close(); persist(); show('abenteuer'); toast('Nächste Stufe: Boss – START drücken');
       }),
       btn('Lauf abbrechen', () => { state.tactics = null; toast('Lauf gelöscht'); })),
     ),

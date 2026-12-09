@@ -165,7 +165,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'swap': dur = Math.max(dur, 0.4); break;
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
         case 'room': pos.clear(); break;
-        case 'win': if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
+        case 'win': if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp, r.area || 1); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
           banner = { text: ev.boss ? `${ENEMIES[T.bossKey(r)].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
         case 'lose': banner = { text: 'Die Gruppe ist erschöpft …', life: 2, max: 2, color: '#F08A70' }; dur = Math.max(dur, 1.2); break;
         case 'chest': floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
