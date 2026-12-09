@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.23.1
+- Epochen-Liste: Mauern als „neues Aussehen“ gekennzeichnet (sie wirken nur optisch).
+
 ## 0.23.0 – Dorf → Stadt → Burg
 - Epochen: Das Dorf wächst zur Stadt (alle Gebäude Stufe 3 + Rasselbein + 300 Gold) und zur Burg (alle Gebäude Stufe 5 + Glitzerkralle + 1000 Gold).
 - Im Dorf gehen die Gebäude nur bis Stufe 3, ab der Stadt bis 5. Ältere höhere Stufen bleiben erhalten.
