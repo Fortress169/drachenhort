@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0 – Dungeon-Lauf P2a+: Routen, Boss-Geheimnisse, Helden mit Aufgaben
+- **Karte mit 3 Bahnen:** Jeder Raum führt nur geradeaus weiter, manchmal zusätzlich in eine Nachbarbahn. Du siehst die ganze Karte und planst deine Route. Nicht erreichbare Räume werden blass.
+- Die Weg-Knöpfe zeigen die Gegner im Raum (z. B. „Steingolem, Goblin-Krieger, Goblin-Späher“).
+- **Neue Gegner, die bestimmte Helden verlangen:**
+  - **Steingolem** (gepanzert): nimmt 60 % weniger Schaden – außer durch Blitz (Fizzwick) und Gift (Nyx). Schildstoß (Bruno) bricht den Panzer.
+  - **Goblin-Späher:** schießt mit der Schleuder auf die hintere Reihe (Platz 3–4). Fernkämpfer erreichen ihn, Brunos Eiserner Wille lenkt ab.
+  - **Pilzling:** vergiftet mit Sporen die ganze Gruppe. Selas Heillicht entfernt jetzt Gift.
+- **Boss-Geheimnisse statt „erst nach dem Sieg“:** Werte und einfache Angriffe von Brockenbauch stehen sofort im Steckbrief. Seine 4 Geheimnisse (Schamanen-Schutz, Verstärkung, Felsschlag, Wut) lernst du, sobald sie im Kampf passieren, durch Ereignisse unterwegs (neu: Goblin-Kritzeleien; der gefesselte Goblin plaudert) – oder alle nach dem ersten Sieg.
+- Brockenbauch ist stärker: mehr LP und **Wut** unter der Hälfte seiner LP (+30 % Schaden).
+- **Schwerer insgesamt:** Gegner machen mehr Schaden, Elite-Kämpfe geben 2 Vorräte. Simulation: kluges Spiel gewinnt je nach Route und Gruppe 50–85 %, unbedachtes fast nie.
+- In der Vorbereitung siehst du alle Gegner der Höhlen und kannst ihre Steckbriefe öffnen. Auf der Karte öffnet „📖 Brockenbauch“ den Boss-Steckbrief.
+- Ein noch laufender Lauf wird durch einen neuen ersetzt.
+
 ## 0.13.0 – Prototyp P2a: Vorbereitung, Karte, Ereignisse, Steckbrief
 - **Vorbereitung** vor jedem Lauf: 4 von 5 Helden wählen (Nyx ist jetzt dabei), Aufstellung auf Platz 1–4 festlegen, Rucksack mit bis zu 4 Vorräten packen.
 - **Karte mit Weggabelungen:** Nach dem Eingang gabelt sich der Weg 4×, du wählst jeweils zwischen 2 Räumen (Kampf, Elite, Truhe, Lagerfeuer, Ereignis). Vor dem Boss ist immer ein Lagerfeuer zur Wahl. Jeder Lauf hat eine neue Karte.

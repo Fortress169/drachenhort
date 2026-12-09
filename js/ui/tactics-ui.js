@@ -12,9 +12,9 @@ const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
-const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨' };
+const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', rage: '😡' };
 const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard: 'geschützt', taunt: 'zieht Angriffe auf sich', buff: 'gesegnet (+30 % Schaden)', slow: 'verlangsamt',
-  poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)' };
+  poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)' };
 
 export function createTactics({ getState, persist }) {
   // ---------- DOM ----------
@@ -127,6 +127,7 @@ export function createTactics({ getState, persist }) {
           floatText(x, headY(ev.ref, r) - 6, (ev.ref.s === 'h' ? '-' : '') + ev.amount + (ev.crit ? '!' : ''), color, ev.crit ? 24 : poison ? 15 : 19, 0.9);
           if (ev.eff > 1) floatText(x, headY(ev.ref, r) - 30, 'Schwachstelle!', elColor(ev.element), 11, 0.9);
           if (ev.shield) floatText(x + 14, headY(ev.ref, r) - 30, 'geschützt', '#8BD17A', 11, 0.9);
+          if (ev.armor) floatText(x - 14, headY(ev.ref, r) - 30, '🛡️ Panzer', '#C9D1D9', 11, 0.9);
           if (poison) dur = Math.max(dur, 0.4);
           if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId) });
           break;
@@ -138,6 +139,8 @@ export function createTactics({ getState, persist }) {
         case 'kill': dying.push({ key: ev.key, x, life: 0.7, max: 0.7, scale: 0.8 }); pos.delete(key(ev.ref)); dur = Math.max(dur, 0.7);
           T.noteKill(bestiary(), ev.key); break;
         case 'seen': T.noteSeen(bestiary(), ev.keys); break;
+        case 'enrage': floatText(x, headY(ev.ref, r) - 34, '😡 Wütend!', '#F08A70', 16, 1.4); dur = Math.max(dur, 0.6); break;
+        case 'secret': if (learnSecret(r, ev)) { floatText(W / 2, H * 0.3, '📖 Neu im Steckbrief!', '#F2C14E', 16, 1.8); dur = Math.max(dur, 0.5); } break;
         case 'down': floatText(x, headY(ev.ref, r) - 30, HEROES[ev.ref.id].name + ' fällt!', '#F08A70', 13, 1.3); dur = Math.max(dur, 0.8); break;
         case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0); break;
         case 'stunned': floatText(x, headY(ev.ref, r) - 20, '💫 setzt aus', '#F2C14E', 14, 1.1); dur = Math.max(dur, 0.7); break;
@@ -156,6 +159,20 @@ export function createTactics({ getState, persist }) {
     busy = Math.max(busy, dur / speed());
     selected = null; itemsOpen = false; info = null; ctrlKey = '';
     persist();
+  }
+  // Geheimnis eines Bosses ins Bestiarium eintragen; id = null: ein zufälliges noch unbekanntes (Ereignis)
+  function learnSecret(r, ev) {
+    const lore = TAC_BOSS_LORE[ev.key]; if (!lore) return false;
+    const b = (bestiary()[ev.key] ||= { kills: 0 }), known = (b.known ||= []);
+    let id = ev.id;
+    if (!id) {
+      const free = b.kills ? [] : lore.secrets.filter((x) => !known.includes(x.id));
+      id = free.length ? free[Math.floor(Math.random() * free.length)].id : null;
+      if (r.eventResult) r.eventResult.secretText = id ? lore.secrets.find((x) => x.id === id).text : `Über ${ENEMIES[ev.key].name} wisst ihr schon alles.`;
+    }
+    if (!id || b.kills || known.includes(id)) return false;
+    known.push(id);
+    return true;
   }
   let actor = null, actId = null;
   const isMelee = (id) => ['hieb', 'schildstoss', 'wirbelhieb', 'kolben', 'keule', 'felsschlag', 'klatsch', 'biss'].includes(id);
@@ -196,7 +213,8 @@ export function createTactics({ getState, persist }) {
       intent = `Vorhaben: ${m.icon} ${m.name}${tg ? ' → ' + tg : ''}${m.heal ? ' (heilt einen Verbündeten)' : ''}${m.charge ? ' (nächste Runde ein schwerer Schlag auf Platz 1–2!)' : ''}`;
     } else if (u.acted) intent = 'Hat in dieser Runde schon gehandelt.';
     const kind = KIND_DE[ENEMIES[u.key].kind] || ENEMIES[u.key].kind;
-    const shield = d.shieldBy && r.battle.enemies.some((e) => e.key === d.shieldBy) ? ' · 🟢 durch den Schamanen geschützt (−70 % Schaden)' : '';
+    const shield = (d.shieldBy && r.battle.enemies.some((e) => e.key === d.shieldBy) ? ' · 🟢 durch den Schamanen geschützt (−70 % Schaden)' : '')
+      + (d.armor && !u.st.broken ? ` · 🛡️ Panzer (−${Math.round(d.armor * 100)} %, außer Blitz/Gift)` : '');
     return { title: `${name} · Platz ${T.enemySlot(r, u.uid)}`, lore: u.key, text: `LP ${u.hp}/${u.maxHp} · Tempo ${d.speed} · ${kind}${shield}${st ? ' · ' + st : ''}\n${intent}` };
   }
 
@@ -302,18 +320,21 @@ export function createTactics({ getState, persist }) {
     if (r.phase === 'prep') return prepPanel(r, big);
     if (r.phase === 'map') {
       const choices = T.nextChoices(r);
-      const road = choices.map((n, i) => {
+      const lane = (i) => (r.map[r.layer + 1].length < 3 ? '' : ['oben', 'Mitte', 'unten'][i] + ' · ');
+      const road = choices.map(({ i, node: n }) => {
         const room = TAC_ROOMS[n.type];
+        const foes = n.enemies && n.type !== 'boss' ? [...new Set(n.enemies)].map((k) => ENEMIES[k].name).join(', ') : room.desc;
         return h('button', { class: 'tac-way' + (n.type === 'boss' ? ' boss' : ''), onClick: () => play(T.choosePath(r, i)) },
-          h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, room.desc));
+          h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes));
       });
       const party = h('div', { class: 'tac-party' }, r.heroes.map((x) => h('span', { class: 'tac-hp' + (x.down ? ' down' : x.hp < x.maxHp * 0.4 ? ' low' : '') },
         avatar(x.id, 24), x.down ? '💤' : `${x.hp}/${x.maxHp}`)));
       const sup = Object.entries(r.supplies).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'leer';
       return h('div', { class: 'tac-panel' },
-        h('p', { class: 'tac-lead' }, r.layer < 0 ? 'Der Eingang der Höhlen. Wohin?' : choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Vor euch liegt nur noch ein Weg …'),
+        h('p', { class: 'tac-lead' }, r.layer < 0 ? 'Der Eingang der Höhlen.' : choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : choices[0]?.node.type === 'boss' ? 'Vor euch liegt nur noch ein Weg …' : 'Von hier geht es nur in eine Richtung weiter.'),
         h('div', { class: 'tac-ways' }, road), party,
-        h('div', { class: 'tac-row' }, h('span', { class: 'tac-bag' }, '🎒 ' + sup),
+        h('div', { class: 'tac-row wrap' }, h('span', { class: 'tac-bag' }, '🎒 ' + sup),
+          smallBtn('📖 ' + ENEMIES[T.bossKey()].name, () => openLore(T.bossKey())),
           r.layer >= 0 ? smallBtn('↩ Umkehren', () => { T.retreat(r); refresh(); }) : null));
     }
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
@@ -326,6 +347,7 @@ export function createTactics({ getState, persist }) {
       const ev = T.eventDef(r);
       if (r.eventResult) return h('div', { class: 'tac-panel' },
         h('p', {}, h('b', {}, `${ev.title}: ${r.eventResult.option}. `), r.eventResult.text),
+        r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey()].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => { T.leaveEvent(r); refresh(); })));
       return h('div', { class: 'tac-panel' },
         h('p', {}, h('b', {}, `❓ ${ev.title}. `), ev.text),
@@ -380,32 +402,43 @@ export function createTactics({ getState, persist }) {
       slotsRow, resRow,
       h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
       bag,
+      h('p', { class: 'tac-lead' }, h('b', {}, 'In den Höhlen lauern: '), 'Antippen öffnet den Steckbrief.'),
+      h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
+        enemyMini(k), h('span', {}, ENEMIES[k].name)))),
       h('div', { class: 'btn-row' }, big('Los geht\'s', () => { prepPick = -1; pos.clear(); play(T.beginRun(r, prepIds, prepSup)); headKey = ''; })));
   }
 
+  // Alle Gegnerarten des Gebiets (Boss zuerst)
+  function areaFoes() {
+    const ks = new Set([...TAC_RUN.boss.slice(0, 1), ...TAC_RUN.entry, ...TAC_RUN.fights.flat(), ...TAC_RUN.elites.flatMap((e) => e.enemies), ...TAC_RUN.boss]);
+    return [...ks];
+  }
   // ---------- Steckbrief (wächst mit dem Wissen) ----------
   function openLore(k) {
     const d = TAC_ENEMIES[k], e = ENEMIES[k], kills = bestiary()[k]?.kills || 0;
     const c = h('canvas', { class: 'tac-lore-pic' });
-    const cw = 200, ch = 150, s = Math.min(devicePixelRatio || 1, 3);
+    const cw = 200, ch = d.boss ? 120 : 140, s = Math.min(devicePixelRatio || 1, 3);
     c.width = cw * s; c.height = ch * s; c.style.width = cw + 'px'; c.style.height = ch + 'px';
     const g = c.getContext('2d'); g.scale(s, s);
-    drawEnemy(g, k, cw / 2, ch - 14, { scale: d.boss ? 1.15 : 1.5 });
+    drawEnemy(g, k, cw / 2, ch - 12, { scale: d.boss ? 0.95 : 1.4 });
     const kind = KIND_DE[e.kind] || e.kind;
     const rows = [h('p', { class: 'tac-lore-stats' }, `${kind} · LP ${d.hp} · Tempo ${d.speed}${d.dodge ? ` · weicht ${Math.round(d.dodge * 100)} % aus` : ''}`),
       h('p', { class: 'muted small' }, kills ? `${kills}× besiegt` : 'Noch nie besiegt')];
     const sec = (title, kids) => rows.push(h('div', { class: 'tac-lore-sec' }, h('b', {}, title), ...kids));
     const locked = (n) => h('p', { class: 'muted small' }, `🔒 Erfährst du nach ${n} ${n === 1 ? 'Sieg' : 'Siegen'} gegen diesen Gegner.`);
+    const moveText = (m) => `${m.icon} ${m.name}: ${m.dmg ? `${m.dmg[0]}–${m.dmg[1]} Schaden` : m.heal ? `heilt ${m.heal[0]}–${m.heal[1]}` : m.charge ? 'kündigt einen schweren Schlag an' : m.summon ? 'holt Verstärkung' : ''}${m.reach ? ` auf Platz ${slots(m.reach)}${m.all ? ' (alle)' : ''}` : ''}${m.slow ? ', verlangsamt' : ''}${m.poison ? `, vergiftet (${m.poison} je Runde)` : ''}`;
+    if (d.armor) sec('Panzer', [h('p', {}, `🛡️ Nimmt ${Math.round(d.armor * 100)} % weniger Schaden – außer durch Blitz und Gift. Betäuben (Schildstoß) bricht den Panzer für ${TAC.brokenTurns} Runden.`)]);
     if (d.boss) {
       const lore = TAC_BOSS_LORE[k];
-      sec('Was man sich erzählt', [h('p', {}, kills ? lore.full : lore.hint)]);
-      if (!kills) sec('Angriffe', [locked(1)]);
-    }
-    if (!d.boss || kills) {
-      if (kills >= TAC.lore.moves) {
-        const moves = [...d.moves, ...Object.values(d.special || {})];
-        sec('Angriffe', moves.map((m) => h('p', {}, `${m.icon} ${m.name}: ${m.dmg ? `${m.dmg[0]}–${m.dmg[1]} Schaden` : m.heal ? `heilt ${m.heal[0]}–${m.heal[1]}` : m.charge ? 'kündigt einen schweren Schlag an' : m.summon ? 'holt Verstärkung' : ''}${m.reach ? ` auf Platz ${slots(m.reach)}${m.all ? ' (alle)' : ''}` : ''}${m.slow ? ', verlangsamt' : ''}`)));
-      } else sec('Angriffe', [locked(TAC.lore.moves)]);
+      const known = kills ? lore.secrets.map((x) => x.id) : (bestiary()[k]?.known || []);
+      sec('Was man sich erzählt', [h('p', {}, lore.hint)]);
+      sec('Angriffe', d.moves.filter((m) => m.dmg).map((m) => h('p', {}, moveText(m))));
+      sec(`Geheimnisse (${known.length}/${lore.secrets.length})`, [
+        ...lore.secrets.map((x) => (known.includes(x.id) ? h('p', {}, x.text) : h('p', { class: 'muted small' }, '❓ Noch unbekannt'))),
+        known.length < lore.secrets.length ? h('p', { class: 'muted small tac-lore-note' }, 'Geheimnisse lernst du, sobald sie im Kampf passieren, durch Ereignisse unterwegs – oder alle auf einmal nach dem ersten Sieg.') : null]);
+    } else {
+      if (kills >= TAC.lore.moves) sec('Angriffe', d.moves.map((m) => h('p', {}, moveText(m))));
+      else sec('Angriffe', [locked(TAC.lore.moves)]);
       if (kills >= TAC.lore.weak) {
         const strong = [], weak = [];
         for (const el of Object.keys(ELEMENTS)) { const m = elementMult(el, k); if (m > 1) weak.push(ELEMENTS[el].name); if (m < 1) strong.push(ELEMENTS[el].name); }
@@ -413,7 +446,6 @@ export function createTactics({ getState, persist }) {
           strong.length ? h('p', {}, `Widersteht ${strong.join(', ')}.`) : null]);
       } else sec('Schwächen', [locked(TAC.lore.weak)]);
     }
-    if (d.shieldBy && kills) sec('Schutz', [h('p', {}, `Solange ein ${ENEMIES[d.shieldBy].name} steht, nimmt er ${Math.round(TAC.shamanShield * 100)} % weniger Schaden.`)]);
     openModal({ title: e.name, className: 'tac-lore', body: h('div', {}, c, ...rows), buttons: [{ label: 'Schließen' }] });
   }
 
@@ -677,26 +709,30 @@ export function createTactics({ getState, persist }) {
   }
   // ---------- Karte ----------
   const mapX = (r, i) => W * (i + 0.5) / r.map.length;
-  const mapY = (n, j) => (n === 1 ? H * 0.5 : H * (j === 0 ? 0.33 : 0.67));
+  const mapY = (n, j) => (n === 1 ? H * 0.52 : H * (0.24 + 0.56 * j / (n - 1)));
   const mapR = (r) => Math.min(22, W / r.map.length * 0.36);
   function mapHit(r, px, py) {
     const i = r.layer + 1, nodes = r.map[i] || [];
     let best = -1, bd = mapR(r) + 16;
-    nodes.forEach((n, j) => { const d = Math.hypot(px - mapX(r, i), py - mapY(nodes.length, j)); if (d < bd) { bd = d; best = j; } });
+    for (const { i: j } of T.nextChoices(r)) { const d = Math.hypot(px - mapX(r, i), py - mapY(nodes.length, j)); if (d < bd) { bd = d; best = j; } }
     return best;
   }
   function drawMap(r) {
     ctx.fillStyle = 'rgba(20,14,24,.55)'; ctx.fillRect(0, 0, W, H);
-    const R = mapR(r), next = r.layer + 1;
+    const R = mapR(r), next = r.layer + 1, can = T.nextChoices(r).map((c) => c.i);
+    // erreichbar = vom aktuellen Raum aus noch über die Wege zu erreichen
+    const reach = r.map.map(() => new Set());
+    if (r.layer >= 0) reach[r.layer].add(r.path[r.layer]); else reach[0].add(0);
+    for (let i = Math.max(0, r.layer); i < r.map.length - 1; i++) for (const j of reach[i]) for (const k of r.map[i][j].links) reach[i + 1].add(k);
     ctx.font = '800 15px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#FBF3E0'; ctx.fillText(next === 0 ? 'Betritt die Höhlen' : 'Wähle deinen Weg', W / 2, H * 0.1);
     // Wege
     for (let i = 0; i < r.map.length - 1; i++) {
       const A = r.map[i], B = r.map[i + 1];
-      A.forEach((_, a) => B.forEach((_, bIdx) => {
+      A.forEach((na, a) => na.links.forEach((bIdx) => {
         const walked = i < r.layer && r.path[i] === a && r.path[i + 1] === bIdx;
         const open2 = i === r.layer && r.path[i] === a;
-        const gone = i < r.layer + 1 && i <= r.layer && r.path[i] !== a;
+        const gone = !walked && !(reach[i].has(a) && i >= Math.max(0, r.layer));
         ctx.save();
         ctx.strokeStyle = walked ? '#F2C14E' : open2 ? 'rgba(251,243,224,.85)' : 'rgba(251,243,224,' + (gone ? 0.08 : 0.22) + ')';
         ctx.lineWidth = walked ? 4 : open2 ? 3 : 2;
@@ -708,8 +744,8 @@ export function createTactics({ getState, persist }) {
     // Knoten
     r.map.forEach((nodes, i) => nodes.forEach((n, j) => {
       const x = mapX(r, i), y = mapY(nodes.length, j);
-      const walked = i <= r.layer && r.path[i] === j, here = i === r.layer && walked, pickable = i === next;
-      const skipped = i <= r.layer && !walked;
+      const walked = i <= r.layer && r.path[i] === j, here = i === r.layer && walked, pickable = i === next && can.includes(j);
+      const skipped = !walked && !reach[i].has(j);
       const rr = R * (pickable ? 1.08 + Math.sin(t * 5) * 0.08 : n.type === 'boss' ? 1.15 : 1);
       ctx.globalAlpha = skipped ? 0.35 : 1;
       if (pickable) { ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.arc(x, y, rr + 8, 0, Math.PI * 2); ctx.fill(); }

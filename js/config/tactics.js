@@ -10,9 +10,11 @@ export const TAC = {
   shamanShield: 0.7,     // Brockenbauch nimmt so viel weniger Schaden, solange ein Schamane steht
   restHeal: 0.4,         // Rastplatz: Anteil der max. LP
   eliteHp: 1.5, eliteDmg: 1.3,
-  enemyDmg: 1.4,        // globaler Regler für Gegnerschaden
+  enemyDmg: 1.55,       // globaler Regler für Gegnerschaden
   enemyDelay: 0.85,      // Sekunden zwischen Gegner-Zügen (Darstellung)
   blindMult: 0.7,        // Geblendete Gegner (Rauchbombe) machen so viel Schaden
+  brokenTurns: 2,        // Betäuben bricht einen Panzer für so viele Runden
+  rageAt: 0.5, rageMult: 1.3, // Boss-Wut: unter diesem LP-Anteil macht er mehr Schaden
   supplySlots: 4,        // so viele Vorräte passen in den Rucksack
   partySize: 4,
   // Bestiarium: ab wie vielen Siegen über einen Gegnertyp mehr im Steckbrief steht
@@ -38,7 +40,7 @@ export const TAC_ACTIONS = {
   hieb:        { name: 'Hieb', icon: '⚔️', from: [1, 2], target: 'enemy', reach: [1, 2], dmg: [6, 9],
                  desc: 'Kräftiger Schwerthieb gegen die vorderen Gegner.' },
   schildstoss: { name: 'Schildstoß', icon: '🛡️', from: [1, 2], target: 'enemy', reach: [1], dmg: [3, 5], stun: 1, cd: 2,
-                 desc: 'Betäubt den vordersten Gegner: Er setzt seinen nächsten Zug aus. Unterbricht auch Ausholen.' },
+                 desc: 'Betäubt den vordersten Gegner: Er setzt seinen nächsten Zug aus. Unterbricht Ausholen und bricht Panzer.' },
   wirbelhieb:  { name: 'Wirbelhieb', icon: '🌀', from: [1], target: 'enemies', reach: [1, 2], dmg: [4, 6], cd: 2,
                  desc: 'Trifft die Gegner auf Platz 1 und 2 gleichzeitig. Nur von Platz 1.' },
   eiserner:    { name: 'Eiserner Wille', icon: '🪨', from: ALL, target: 'self', guard: 0.4, taunt: true, turns: 2, cd: 3,
@@ -54,7 +56,7 @@ export const TAC_ACTIONS = {
                  desc: 'Markiert ein Ziel: 2 Runden lang nimmt es 50 % mehr Schaden.' },
   // Fizzwick
   funke:       { name: 'Funke', icon: '⚡', from: [3, 4], target: 'enemy', reach: ALL, dmg: [4, 6], element: 'blitz',
-                 desc: 'Kleiner Blitz. Stark gegen Gepanzerte.' },
+                 desc: 'Kleiner Blitz. Geht durch jeden Panzer.' },
   feuerball:   { name: 'Feuerball', icon: '🔥', from: [3, 4], target: 'enemy', reach: ALL, dmg: [6, 9], element: 'feuer', splash: 0.5, cd: 2,
                  desc: 'Feuer auf ein Ziel, die Nachbarn bekommen die Hälfte ab. Stark gegen Natur.' },
   frostnova:   { name: 'Frostnova', icon: '❄️', from: [2, 3, 4], target: 'enemies', reach: ALL, dmg: [2, 3], element: 'eis', slow: 2, cd: 3,
@@ -64,8 +66,8 @@ export const TAC_ACTIONS = {
   // Sela
   kolben:      { name: 'Kolbenschlag', icon: '🔨', from: [1, 2, 3], target: 'enemy', reach: [1, 2], dmg: [3, 5], element: 'licht',
                  desc: 'Schlag mit dem Sonnenkolben gegen die vorderen Gegner.' },
-  heillicht:   { name: 'Heillicht', icon: '✨', from: ALL, target: 'ally', heal: [9, 12],
-                 desc: 'Heilt einen Verbündeten. Weckt auch Gefallene auf (mit wenig LP).' },
+  heillicht:   { name: 'Heillicht', icon: '✨', from: ALL, target: 'ally', heal: [9, 12], purify: true,
+                 desc: 'Heilt einen Verbündeten und entfernt Gift. Weckt auch Gefallene auf (mit wenig LP).' },
   segen:       { name: 'Segen', icon: '🌟', from: ALL, target: 'allies', buff: 0.3, turns: 2, cd: 3,
                  desc: 'Alle Verbündeten machen 2 Runden lang 30 % mehr Schaden.' },
   laeuterung:  { name: 'Läuterung', icon: '☀️', from: [2, 3, 4], target: 'enemies', reach: ALL, dmg: [2, 4], element: 'licht', cd: 2,
@@ -74,7 +76,7 @@ export const TAC_ACTIONS = {
   stich:       { name: 'Dolchstich', icon: '🗡️', from: [1, 2, 3], target: 'enemy', reach: [1, 2, 3], dmg: [5, 7], element: 'schatten',
                  desc: 'Schneller Stich mit Schatten. Stark gegen Humanoide.' },
   giftklinge:  { name: 'Giftklinge', icon: '🧪', from: [1, 2, 3], target: 'enemy', reach: [1, 2, 3], dmg: [2, 3], poison: 3, turns: 3, cd: 2,
-                 desc: 'Vergiftet das Ziel: 3 Runden lang 3 Schaden am Rundenende.' },
+                 desc: 'Vergiftet das Ziel: 3 Runden lang 3 Schaden am Rundenende. Gift wirkt auch durch Panzer.' },
   schattenschritt: { name: 'Schattenschritt', icon: '🌑', from: [2, 3, 4], target: 'enemy', reach: [3, 4], dmg: [6, 8], element: 'schatten', sureCrit: true, cd: 2,
                  desc: 'Taucht hinter die Reihe und trifft garantiert kritisch. Nur Platz 3–4 der Gegner.' },
   rauchbombe:  { name: 'Rauchbombe', icon: '💨', from: ALL, target: 'enemies', reach: ALL, blind: 2, cd: 3,
@@ -104,10 +106,18 @@ export const TAC_ENEMIES = {
     { id: 'biss', name: 'Biss', icon: '🦇', reach: [1, 2, 3, 4], dmg: [4, 5], weight: 1 } ] },
   schleim: { hp: 26, speed: 1, moves: [
     { id: 'klatsch', name: 'Glibberklatscher', icon: '🟢', reach: [1, 2], dmg: [5, 7], slow: 2, weight: 1 } ] },
+  goblin: { hp: 12, speed: 5, moves: [
+    { id: 'schleuder', name: 'Steinschleuder', icon: '🪨', reach: [3, 4], dmg: [6, 8], weight: 3 },
+    { id: 'messer', name: 'Messerstich', icon: '🔪', reach: [1, 2], dmg: [3, 4], weight: 1 } ] },
+  steingolem: { hp: 30, speed: 1, armor: 0.6, moves: [
+    { id: 'steinfaust', name: 'Steinfaust', icon: '👊', reach: [1, 2], dmg: [7, 9], weight: 1 } ] },
+  pilzling: { hp: 16, speed: 3, moves: [
+    { id: 'sporen', name: 'Giftsporen', icon: '🍄', reach: [1, 2, 3, 4], dmg: [2, 3], poison: 3, turns: 3, weight: 2 },
+    { id: 'ranke', name: 'Rankenpeitsche', icon: '🌿', reach: [1, 2], dmg: [4, 5], weight: 1 } ] },
   schamane: { hp: 13, speed: 3, moves: [
     { id: 'heilung', name: 'Heilzauber', icon: '✚', heal: [9, 12], weight: 3, needsHurt: 0.75 },
     { id: 'feuerblitz', name: 'Feuerblitz', icon: '🔥', reach: [2, 3, 4], dmg: [5, 7], weight: 1 } ] },
-  brockenbauch: { hp: 130, speed: 2, boss: true, shieldBy: 'schamane', moves: [
+  brockenbauch: { hp: 150, speed: 2, boss: true, shieldBy: 'schamane', rage: true, moves: [
     { id: 'keule', name: 'Keulenhieb', icon: '⚔️', reach: [1, 2], dmg: [9, 12], weight: 3 },
     { id: 'ausholen', name: 'Holt aus …', icon: '⏳', charge: 'felsschlag', weight: 2, every: 3 },
     { id: 'rufen', name: 'Ruft einen Schamanen', icon: '📣', summon: 'schamane', weight: 9, needsNo: 'schamane', cooldown: 3 } ],
@@ -124,40 +134,58 @@ export const TAC_ROOMS = {
   boss:  { icon: '👑', name: 'Boss', desc: 'Der Herr dieses Gebiets.' },
 };
 
-// Der Lauf: Karte mit Gabelungen. Ebene 0 = Eingang (Kampf), dann je 2 Wege zur Wahl, am Ende der Boss.
+// Der Lauf: Karte mit 3 Bahnen. Ebene 0 = Eingang (Kampf), dann `forks` Ebenen mit je 3 Räumen, am Ende der Boss.
+// Jeder Raum führt geradeaus weiter und manchmal zusätzlich in eine Nachbarbahn – man plant also eine Route.
 export const TAC_RUN = {
   area: 1,
   name: 'Goblin-Höhlen',
-  forks: 4,                                        // so viele Gabelungen zwischen Eingang und Boss
-  weights: { fight: 34, elite: 16, chest: 14, rest: 14, event: 22 },
-  restBeforeBoss: true,                            // an der letzten Gabelung ist immer ein Lagerfeuer dabei
+  forks: 4,                                        // Ebenen zwischen Eingang und Boss
+  lanes: 3,
+  crossChance: 0.55,                               // Chance auf einen zusätzlichen Weg in eine Nachbarbahn
+  weights: { fight: 34, elite: 14, chest: 12, rest: 12, event: 22 },
+  noRestFirst: true,                               // auf der ersten Ebene noch kein Lagerfeuer
+  restBeforeBoss: true,                            // auf der letzten Ebene liegt mindestens ein Lagerfeuer
+  entry: ['goblinKrieger', 'goblinKrieger', 'fledermaus'],
   fights: [
-    ['goblinKrieger', 'goblinKrieger', 'fledermaus'],
+    ['goblinKrieger', 'goblinKrieger', 'goblin'],
+    ['steingolem', 'goblinKrieger', 'goblin'],
+    ['goblinKrieger', 'pilzling', 'goblin'],
     ['schleim', 'goblinKrieger', 'schamane'],
-    ['goblinKrieger', 'fledermaus', 'fledermaus'],
-    ['goblinKrieger', 'schleim', 'fledermaus'],
+    ['pilzling', 'fledermaus', 'goblin'],
+    ['steingolem', 'fledermaus', 'schamane'],
   ],
   elites: [
-    { enemies: ['goblinKrieger', 'schleim', 'fledermaus', 'schamane'], elite: 0 },
-    { enemies: ['schleim', 'goblinKrieger', 'goblinKrieger', 'schamane'], elite: 0 },
+    { enemies: ['steingolem', 'goblinKrieger', 'goblin', 'schamane'], elite: 0 },
+    { enemies: ['goblinKrieger', 'pilzling', 'goblin', 'goblin'], elite: 0 },
+    { enemies: ['schleim', 'steingolem', 'pilzling', 'schamane'], elite: 1 },
   ],
-  eliteReward: 1,                                  // zufällige Vorräte nach einem Elite-Sieg
+  eliteReward: 2,                                  // zufällige Vorräte nach einem Elite-Sieg
   chest: [1, 2],                                   // Anzahl Vorräte in einer Truhe
   boss: ['brockenbauch', 'goblinKrieger', 'schamane'],
-  names: { fight: ['Tropfsteinhalle', 'Schmaler Gang', 'Pilzgrotte', 'Goblin-Wachstube'], elite: ['Wachposten', 'Waffenkammer'],
-           chest: ['Vergessene Truhe', 'Goblin-Versteck'], rest: ['Lagerfeuer', 'Stille Nische'], event: ['Seltsamer Ort', 'Weggabelung'],
+  names: { fight: ['Tropfsteinhalle', 'Schmaler Gang', 'Pilzgrotte', 'Goblin-Wachstube', 'Steinbruch'], elite: ['Wachposten', 'Waffenkammer', 'Golemhalle'],
+           chest: ['Vergessene Truhe', 'Goblin-Versteck'], rest: ['Lagerfeuer', 'Stille Nische'], event: ['Seltsamer Ort', 'Dunkle Ecke'],
            boss: ['Brockenbauchs Höhle'] },
 };
 
 // Ereignisse: Text, dann 2 Möglichkeiten. Ergebnisse werden ausgewürfelt (p = Wahrscheinlichkeit).
 // Wirkungen: heal/dmg (je Held, Anteil der max. LP), supply, maxHp (je Held, bleibt für diesen Lauf), buff (nächster Kampf, Runden)
 export const TAC_EVENTS = {
+  kritzeleien: {
+    title: 'Goblin-Kritzeleien',
+    text: 'An der Wand: krakelige Bilder eines riesigen Trolls. Darunter steht eine verstaubte Kiste.',
+    options: [
+      { label: 'Bilder studieren', outcomes: [{ p: 1, text: 'Ihr rätselt eine Weile – und versteht plötzlich, was da gezeichnet ist.', secret: true }] },
+      { label: 'Kiste öffnen', outcomes: [
+        { p: 0.7, text: 'Zwei Fläschchen, gut verkorkt.', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.3, text: 'Nur alte Socken. Igitt.' } ] },
+    ],
+  },
   goblin: {
     title: 'Ein gefesselter Goblin',
     text: 'In einer Nische zappelt ein Goblin in Seilen. „Psst! Bindet mich los, und ich zeig euch was Feines!“',
     options: [
       { label: 'Losbinden', outcomes: [
-        { p: 0.6, text: 'Er führt euch zu einem Vorratslager und verschwindet kichernd.', supply: { feuertrank: 1, heiltrank: 1 } },
+        { p: 0.6, text: 'Er führt euch zu einem Vorratslager und plaudert dabei über seinen Boss.', supply: { heiltrank: 1 }, secret: true },
         { p: 0.4, text: 'Kaum frei, schlägt er Alarm! Steine prasseln auf euch herab.', dmg: 0.15 } ] },
       { label: 'Weitergehen', outcomes: [{ p: 1, text: 'Ihr lasst ihn zappeln. Sein Schimpfen hallt noch lange durch die Gänge.' }] },
     ],
@@ -194,10 +222,16 @@ export const TAC_EVENTS = {
   },
 };
 
-// Boss-Steckbrief: Hinweis, solange der Boss nie besiegt wurde; danach die Erklärung
+// Boss-Steckbrief: Werte und einfache Angriffe sind sofort bekannt, die Geheimnisse lernt man
+// im Kampf (sobald sie passieren), durch Ereignisse unterwegs – oder alle nach dem ersten Sieg.
 export const TAC_BOSS_LORE = {
   brockenbauch: {
-    hint: 'Man sagt, Brockenbauch steht nie allein. Und wenn er ausholt, sollte man nicht in der ersten Reihe stehen … oder ihn vorher aus dem Takt bringen.',
-    full: 'Solange ein Goblin-Schamane steht, nimmt Brockenbauch 70 % weniger Schaden. Ist keiner da, ruft er einen neuen. „Holt aus“ kündigt einen Felsschlag auf Platz 1 und 2 an – Betäuben unterbricht ihn.',
+    hint: 'Man sagt, Brockenbauch steht nie allein. Und wenn er ausholt, sollte man nicht in der ersten Reihe stehen …',
+    secrets: [
+      { id: 'schutz', text: '🟢 Solange ein Goblin-Schamane steht, nimmt er 70 % weniger Schaden. Der Schamane steht hinten – nur Fernkämpfer erreichen ihn gut.' },
+      { id: 'rufen', text: '📣 Steht kein Schamane mehr, ruft er alle paar Runden einen neuen herbei.' },
+      { id: 'felsschlag', text: '⏳ „Holt aus“ kündigt einen Felsschlag auf Platz 1 und 2 an (sehr viel Schaden). Betäuben unterbricht ihn, Eiserner Wille fängt ihn ab.' },
+      { id: 'wut', text: '😡 Unter der Hälfte seiner LP wird er wütend und macht 30 % mehr Schaden. Dann schnell sein.' },
+    ],
   },
 };

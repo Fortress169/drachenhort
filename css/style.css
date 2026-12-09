@@ -800,3 +800,16 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-lore-sec { margin-top: 10px; }
 .tac-lore-sec > b { display: block; color: var(--ember, #C0573E); font-size: 14px; margin-bottom: 2px; }
 .tac-lore-sec p, .tac-lore-sec .muted.small { text-align: left; margin: 2px 0; font-size: 14px; line-height: 1.35; }
+
+/* ---------- v0.14.0: Bahnen-Karte, Gegnerliste, Boss-Geheimnisse ---------- */
+.tac-row.wrap { flex-wrap: wrap; }
+.tac-row.wrap .tac-bag { flex: 1 0 100%; }
+.tac-foes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.tac-foe {
+  min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); background: var(--parchment-2); color: var(--ink);
+  display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; font-weight: 700; font-size: 13px; text-align: left;
+}
+.tac-foe .avatar { flex: 0 0 auto; border-radius: 50%; background: rgba(59,42,47,.12); }
+.tac-foe.boss { grid-column: 1 / -1; background: #F3C9B8; }
+.tac-secret { background: rgba(242,193,78,.25); border-radius: 10px; padding: 6px 8px; font-size: 14px; line-height: 1.35; }
+.tac-lore-note { margin-top: 6px !important; font-style: italic; }
