@@ -37,42 +37,20 @@
   </div>
 
   <div id="app">
-    <section class="battle">
-      <canvas id="scene"></canvas>
-      <header class="topbar">
-        <div class="res">
-          <span class="coin" aria-hidden="true"></span><b id="gold">0</b>
-          <span class="wood" aria-hidden="true"></span><b id="holz">0</b>
-        </div>
-        <div class="hero-chip" id="hero-chip">
-          <div class="chip-row"><span>Bruno</span><b>1</b><div class="xp-track"><div class="xp-fill"></div></div></div>
-        </div>
-      </header>
-    </section>
+    <header class="hud">
+      <button class="hud-res" id="hud-gold" aria-label="Gold"><span class="coin" aria-hidden="true"></span><b id="gold">0</b></button>
+      <div class="hud-power" id="hud-power">⚔️ <b id="power">0</b></div>
+      <button class="hud-gear" id="hud-gear" aria-label="Einstellungen">⚙️</button>
+    </header>
 
     <main id="panel" class="panel"></main>
 
     <nav id="tabbar" class="tabbar">
-      <button data-tab="kampf">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M15 5h4v4M7 13l4 4M5 17l2 2"/></svg>
-        <span>Kampf</span>
-      </button>
-      <button data-tab="held">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-        <span>Held</span>
-      </button>
-      <button data-tab="beute">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/></svg>
-        <span>Beute</span>
-      </button>
-      <button data-tab="dorf">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>
-        <span>Dorf</span>
-      </button>
-      <button data-tab="mehr">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-        <span>Mehr</span>
-      </button>
+      <button data-tab="dorf"><span class="tab-ico">🏘️</span><span>Dorf</span></button>
+      <button data-tab="karte"><span class="tab-ico">🗺️</span><span>Karte</span></button>
+      <button data-tab="abenteuer" class="tab-main"><span class="tab-ico">⚔️</span><span>Abenteuer</span></button>
+      <button data-tab="helden"><span class="tab-ico">🛡️</span><span>Helden</span></button>
+      <button data-tab="tasche"><span class="tab-ico">🎒</span><span>Tasche</span></button>
     </nav>
   </div>
 

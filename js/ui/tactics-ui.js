@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS } from '../config/tactics.js';
 import { AREAS, ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
@@ -16,9 +16,9 @@ const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤
 const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard: 'geschützt', taunt: 'zieht Angriffe auf sich', buff: 'gesegnet (+30 % Schaden)', slow: 'verlangsamt',
   poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)' };
 
-export function createTactics({ getState, persist }) {
+export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- DOM ----------
-  const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Dorf');
+  const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Zurück');
   const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = s.tacSpeed === 2 ? 1 : 2; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
   const roomsEl = h('div', { class: 'tac-rooms' });
   const orderEl = h('div', { class: 'tac-order' });
@@ -45,7 +45,8 @@ export function createTactics({ getState, persist }) {
   const fx = new Map();    // Einheit → { lunge, shake }
   let texts = [], bolts = [], dying = [], rings = [], banner = null;
   // Vorbereitung: Aufstellung (Platz 1–4), gewählter Platz zum Tauschen, Rucksack
-  let prepIds = T.suggestedParty(), prepPick = -1, prepSup = T.suggestedSupplies();
+  let prepIds = [...(getState().party || T.suggestedParty())], prepPick = -1, prepSup = T.suggestedSupplies();
+  let readyPick = -1;      // Vor dem Kampf: gewählter Platz zum Tauschen
 
   const run = () => getState().tactics;
   const bestiary = () => (getState().bestiary ||= {});
@@ -62,13 +63,14 @@ export function createTactics({ getState, persist }) {
   function openView() {
     if (!T.isCurrentRun(getState().tactics)) { getState().tactics = T.newRun(); persist(); } // Läufe aus P1 werden neu begonnen
     setText(speedBtn, speed() + '×');
+    prepIds = [...(getState().party || T.suggestedParty())].filter((id) => TAC_HEROES[id]); prepPick = -1; readyPick = -1;
     root.hidden = false; open = true; selected = null; itemsOpen = false; info = null; ctrlKey = '';
     pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3;
     resize();
     last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
-  function close() { open = false; root.hidden = true; cancelAnimationFrame(raf); persist(); }
+  function close() { open = false; root.hidden = true; cancelAnimationFrame(raf); persist(); onClose(); }
   addEventListener('resize', () => open && resize());
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 3);
@@ -188,6 +190,11 @@ export function createTactics({ getState, persist }) {
     if (r.phase === 'map') { const i = mapHit(r, px, py); if (i >= 0) play(T.choosePath(r, i)); return; }
     const ref = unitAt(r, px, py);
     if (r.phase === 'prep') { if (ref && ref.s === 'h') prepTap(heroIdx(r, ref.id) - 1); return; }
+    if (r.phase === 'ready') {
+      if (ref && ref.s === 'h') readyTap(heroIdx(r, ref.id) - 1);
+      else if (px > W / 2) { const foes = T.roomDef(r).enemies, i = Math.round((px - enemyX(1)) / gap()); if (foes[i]) openLore(foes[i]); }
+      return;
+    }
     if (!ref) { if (selected) { selected = null; info = null; ctrlKey = ''; } return; }
     const cur = r.phase === 'battle' ? T.current(r) : null;
     if (selected && cur && !cur.key && busy <= 0 && T.targetsFor(r, cur, selected).some((x) => key(x) === key(ref))) {
@@ -257,7 +264,7 @@ export function createTactics({ getState, persist }) {
     const r = run();
     const cur = r && r.phase === 'battle' ? T.current(r) : null;
     const heroTurn = cur && !cur.key;
-    const k = JSON.stringify([r?.phase, r?.layer, r?.eventResult, r?.phase === 'map' && r.heroes.map((x) => x.hp), r?.phase === 'prep' && [prepIds, prepPick, prepSup], r?.battle?.round, r?.battle?.turn, selected, itemsOpen, busy > 0, heroTurn && T.heroSlot(r, cur.id), r?.supplies, info?.title, info?.text]);
+    const k = JSON.stringify([r?.phase, r?.layer, r?.eventResult, r?.phase === 'map' && r.heroes.map((x) => x.hp), r?.phase === 'prep' && [prepIds, prepPick, prepSup], r?.result, readyPick, r?.phase === 'ready' && r.heroes.map((x) => x.id), r?.battle?.round, r?.battle?.turn, selected, itemsOpen, busy > 0, heroTurn && T.heroSlot(r, cur.id), r?.supplies, info?.title, info?.text]);
     if (k === ctrlKey) return;
     ctrlKey = k;
     // Info-Zeile
@@ -308,16 +315,70 @@ export function createTactics({ getState, persist }) {
     if (onTap) pressable(b, onTap, onLong || (() => {}));
     return b;
   }
+  // ---------- Bildkarten mit Sprecher ----------
+  const stage = (r) => `${getState().progress.area}-${r.layer + 1}`;
+  // Ein Held der Gruppe kommentiert (fester Sprecher je Raum, damit nichts flackert)
+  function speaker(r, lines) {
+    if (!lines) return null;
+    const list = Array.isArray(lines) ? lines : [lines];
+    const here = (id) => r.heroes.some((x) => x.id === id && !x.down);
+    const ok = list.filter((l) => here(l.hero));
+    const pickL = (ok.length ? ok : list)[(r.layer + 1 + r.path.reduce((a, b) => a + b, 0)) % (ok.length || list.length)];
+    const who = here(pickL.hero) ? pickL.hero : (r.heroes.find((x) => !x.down) || r.heroes[0])?.id;
+    if (!who) return null;
+    return h('div', { class: 'tac-say' }, avatar(who, 40), h('div', { class: 'tac-bubble' }, h('b', {}, HEROES[who].name), h('span', {}, pickL.text)));
+  }
+  function picCard(art, title, text, cls = '') {
+    return h('div', { class: 'tac-pic ' + cls }, h('div', { class: 'tac-pic-art' }, art), h('div', { class: 'tac-pic-body' }, h('b', {}, title), text ? h('p', {}, text) : null));
+  }
+  const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
+  const goldLine = (n) => h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `+${n} Gold`), h('small', {}, 'zur Beute des Laufs'));
+
+  // Lauf abrechnen (einmal): Gold heim, Fortschritt zählen
+  function settleRun(r) {
+    if (r.settled) return;
+    const s = getState(), gold = T.settle(r);
+    s.gold += gold; s.stats.goldEarned += gold;
+    if (r.phase === 'won') { s.progress.wins++; s.progress.bossKills++; }
+    persist();
+  }
+  function finishRun() { getState().tactics = null; close(); }
+  function leaveRoom(r) { r.result = null; if (r.phase === 'event') T.leaveEvent(r); persist(); close(); }
+
+  function readyTap(i) {
+    const r = run();
+    if (i < 0) return;
+    if (readyPick < 0) readyPick = i;
+    else if (readyPick === i) readyPick = -1;
+    else {
+      const ids = r.heroes.map((x) => x.id);
+      [ids[readyPick], ids[i]] = [ids[i], ids[readyPick]];
+      T.setOrder(r, ids); getState().party = ids; readyPick = -1; persist();
+    }
+    ctrlKey = '';
+  }
+
   function phasePanel(r) {
     const btns = (...bs) => h('div', { class: 'btn-row' }, ...bs);
     const big = (label, fn, cls = 'btn-primary', dis = false) => h('button', { class: 'btn ' + cls, onClick: fn, disabled: dis }, label);
     const refresh = () => { ctrlKey = ''; headKey = ''; persist(); };
-    const startNew = () => { getState().tactics = T.newRun(); prepPick = -1; pos.clear(); refresh(); };
     const s = r.stats;
-    const summary = `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`;
     const def = T.roomDef(r);
 
     if (r.phase === 'prep') return prepPanel(r, big);
+    if (r.phase === 'map' && r.result) {
+      if (busy > 0) return h('div');
+      const res = r.result;
+      if (res.kind === 'rest') return h('div', { class: 'tac-panel' },
+        picCard('🔥', 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
+        btns(big('Weiter', () => leaveRoom(r))));
+      if (res.kind === 'chest') return h('div', { class: 'tac-panel' },
+        picCard('🎁', 'Truhe geöffnet', supText(res.supplies) || 'Nur Gold.', 'chest'), goldLine(res.gold), speaker(r, TAC_LINES.chest),
+        btns(big('Weiter', () => leaveRoom(r))));
+      return h('div', { class: 'tac-panel' },
+        picCard('⚔️', `Stufe ${stage(r)} geschafft!`, supText(res.supplies) ? 'Beute: ' + supText(res.supplies) : '', 'win'), goldLine(res.gold), speaker(r, TAC_LINES.win),
+        btns(big('Weiter', () => leaveRoom(r))));
+    }
     if (r.phase === 'map') {
       const choices = T.nextChoices(r);
       const lane = (i) => (r.map[r.layer + 1].length < 3 ? '' : ['oben', 'Mitte', 'unten'][i] + ' · ');
@@ -327,46 +388,74 @@ export function createTactics({ getState, persist }) {
         return h('button', { class: 'tac-way' + (n.type === 'boss' ? ' boss' : ''), onClick: () => play(T.choosePath(r, i)) },
           h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes));
       });
-      const party = h('div', { class: 'tac-party' }, r.heroes.map((x) => h('span', { class: 'tac-hp' + (x.down ? ' down' : x.hp < x.maxHp * 0.4 ? ' low' : '') },
-        avatar(x.id, 24), x.down ? '💤' : `${x.hp}/${x.maxHp}`)));
-      const sup = Object.entries(r.supplies).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'leer';
       return h('div', { class: 'tac-panel' },
-        h('p', { class: 'tac-lead' }, r.layer < 0 ? 'Der Eingang der Höhlen.' : choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : choices[0]?.node.type === 'boss' ? 'Vor euch liegt nur noch ein Weg …' : 'Von hier geht es nur in eine Richtung weiter.'),
-        h('div', { class: 'tac-ways' }, road), party,
-        h('div', { class: 'tac-row wrap' }, h('span', { class: 'tac-bag' }, '🎒 ' + sup),
-          smallBtn('📖 ' + ENEMIES[T.bossKey()].name, () => openLore(T.bossKey())),
-          r.layer >= 0 ? smallBtn('↩ Umkehren', () => { T.retreat(r); refresh(); }) : null));
+        h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${getState().progress.area}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
+        h('div', { class: 'tac-ways' }, road),
+        h('div', { class: 'tac-row wrap' }, smallBtn('📖 ' + ENEMIES[T.bossKey()].name, () => openLore(T.bossKey()))));
     }
+    if (r.phase === 'ready') return readyPanel(r, big);
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
-      h('p', {}, h('b', {}, `🎁 ${def.name}. `), 'Es klappert verdächtig nach Fläschchen.'),
+      picCard('🎁', def.name, 'Eine alte Truhe. Es klappert verdächtig nach Fläschchen.', 'chest'), speaker(r, TAC_LINES.chest),
       btns(big('Truhe öffnen', () => play(T.claimChest(r)))));
     if (r.phase === 'rest') return h('div', { class: 'tac-panel' },
-      h('p', {}, h('b', {}, `🔥 ${def.name}. `), `Rasten heilt alle um ${Math.round(TAC.restHeal * 100)} % und weckt Gefallene auf.`),
+      picCard('🔥', def.name, `Rasten heilt alle um ${Math.round(TAC.restHeal * 100)} % und weckt Gefallene auf.`, 'rest'), speaker(r, TAC_LINES.rest),
       btns(big('Rasten', () => play(T.rest(r)))));
     if (r.phase === 'event') {
-      const ev = T.eventDef(r);
+      const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
-        h('p', {}, h('b', {}, `${ev.title}: ${r.eventResult.option}. `), r.eventResult.text),
+        picCard('❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event'),
         r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey()].name}: `), r.eventResult.secretText) : null,
-        btns(big('Weiter', () => { T.leaveEvent(r); refresh(); })));
+        btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        h('p', {}, h('b', {}, `❓ ${ev.title}. `), ev.text),
+        picCard('❓', ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
         h('div', { class: 'tac-ways' }, ev.options.map((o, i) => {
           const ok = T.optionOk(r, o);
           return h('button', { class: 'btn ' + (ok ? 'btn-primary' : 'btn-secondary'), disabled: !ok, onClick: () => play(T.resolveEvent(r, i)) },
             o.label + (ok ? '' : ` (kein ${TAC_SUPPLIES[o.needs].name})`));
         })));
     }
-    if (r.phase === 'won') return h('div', { class: 'tac-panel' },
-      h('p', {}, h('b', {}, `👑 ${ENEMIES[TAC_RUN.boss[0]].name} ist besiegt! `), 'Der Lauf ist geschafft.'), h('p', { class: 'muted small' }, summary),
-      btns(big('Schließen', close, 'btn-secondary'), big('Neuer Lauf', startNew)));
-    if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
-      h('p', {}, h('b', {}, 'Niederlage. '), 'Im fertigen Spiel wären jetzt die Beute des Laufs und die Vorräte weg und die Gefallenen ein paar Stunden verletzt.'),
-      h('p', { class: 'muted small' }, summary), btns(big('Schließen', close, 'btn-secondary'), big('Neuer Lauf', startNew)));
-    if (r.phase === 'retreat') return h('div', { class: 'tac-panel' },
-      h('p', {}, h('b', {}, 'Umgekehrt. '), 'Die Gruppe kehrt mit allem Gesammelten heim.'), h('p', { class: 'muted small' }, summary),
-      btns(big('Schließen', close, 'btn-secondary'), big('Neuer Lauf', startNew)));
+    if (['won', 'lost', 'retreat'].includes(r.phase)) {
+      if (busy > 0) return h('div');
+      settleRun(r);
+      const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
+      if (r.phase === 'won') return h('div', { class: 'tac-panel' },
+        picCard('👑', 'Sieg!', `${ENEMIES[T.bossKey()].name} ist besiegt, die Goblin-Höhlen sind frei.`, 'victory'),
+        h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold`), h('small', {}, 'kommen mit nach Hause')),
+        summary, speaker(r, TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
+      if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
+        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold) bleibt in den Höhlen.`, 'lost'),
+        summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));
+      return h('div', { class: 'tac-panel' },
+        picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
+        h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold`), h('small', {}, 'kommen mit nach Hause')),
+        summary, btns(big('Heimkehren', finishRun)));
+    }
     return h('div');
+  }
+
+  // ---------- Vor dem Kampf ----------
+  function readyPanel(r, big) {
+    const def = T.roomDef(r), boss = def.type === 'boss';
+    const ours = T.partyPower(r), theirs = T.roomPower(def);
+    const ratio = ours / Math.max(1, theirs);
+    const verdict = ratio >= 1.4 ? ['gut', 'Ihr seid klar im Vorteil.'] : ratio >= 1 ? ['mittel', 'Ein fairer Kampf.'] : ['schwer', 'Das wird hart – nutzt die Schwächen der Gegner.'];
+    const foes = h('div', { class: 'tac-foes' }, def.enemies.map((k, i) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
+      enemyMini(k), h('span', {}, ENEMIES[k].name + (def.type === 'elite' && i === def.elite ? ' ★' : '')))));
+    const slotsRow = h('div', { class: 'tac-slots' }, r.heroes.map((x, i) =>
+      h('button', { class: 'tac-slot' + (readyPick === i ? ' sel' : '') + (x.down ? ' down' : ''), onClick: () => readyTap(i) },
+        h('small', {}, `Platz ${i + 1}`), avatar(x.id, 30), h('span', {}, x.down ? '💤' : `${x.hp}/${x.maxHp}`))));
+    return h('div', { class: 'tac-panel' },
+      h('p', { class: 'tac-lead' }, h('b', {}, `Vor dem Kampf · Stufe ${stage(r)}${boss ? ' · Boss' : def.type === 'elite' ? ' · Elite' : ''}`)),
+      h('div', { class: 'tac-vs ' + verdict[0] },
+        h('div', {}, h('small', {}, 'Eure Stärke'), h('b', {}, String(ours))),
+        h('span', { class: 'tac-vs-mid' }, 'VS'),
+        h('div', {}, h('small', {}, 'Gegner'), h('b', {}, String(theirs))),
+        h('p', {}, verdict[1])),
+      foes,
+      h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.'),
+      slotsRow,
+      speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),
+      h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })));
   }
 
   // ---------- Vorbereitung ----------
@@ -405,7 +494,13 @@ export function createTactics({ getState, persist }) {
       h('p', { class: 'tac-lead' }, h('b', {}, 'In den Höhlen lauern: '), 'Antippen öffnet den Steckbrief.'),
       h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
         enemyMini(k), h('span', {}, ENEMIES[k].name)))),
-      h('div', { class: 'btn-row' }, big('Los geht\'s', () => { prepPick = -1; pos.clear(); play(T.beginRun(r, prepIds, prepSup)); headKey = ''; })));
+      h('div', { class: 'btn-row' }, big('Los geht\'s', () => {
+        prepPick = -1; pos.clear();
+        const s = getState(); s.party = [...prepIds]; s.progress.runs++;
+        const ev = T.beginRun(r, prepIds, prepSup);
+        const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
+        play(ev); headKey = '';
+      })));
   }
 
   // Alle Gegnerarten des Gebiets (Boss zuerst)
@@ -470,7 +565,7 @@ export function createTactics({ getState, persist }) {
     const hk = r.layer + r.phase + r.path.join('');
     if (hk !== headKey) {
       headKey = hk;
-      const inside = ['battle', 'chest', 'rest', 'event'].includes(r.phase);
+      const inside = ['ready', 'battle', 'chest', 'rest', 'event'].includes(r.phase);
       roomsEl.replaceChildren(...r.map.map((nodes, i) => {
         const walked = i < r.layer || (i === r.layer && !inside);
         const n = i <= r.layer ? nodes[r.path[i]] : nodes.length === 1 ? nodes[0] : null;
@@ -519,7 +614,7 @@ export function createTactics({ getState, persist }) {
   function draw(r, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBg();
-    if (r.phase === 'map' && busy <= 0) { drawMap(r); drawTexts(dt); return; }
+    if (r.phase === 'map' && !r.result && busy <= 0) { drawMap(r); drawTexts(dt); return; }
     const G = gy();
     const b = r.battle;
     const cur = b ? T.currentRef(r) : null;
@@ -555,6 +650,7 @@ export function createTactics({ getState, persist }) {
       const k = key(ref), x = pos.get(k);
       if (cur && key(cur) === k) groundRing(x, G, '#F2C14E', 1);
       if (r.phase === 'prep' && prepPick >= 0 && ref.s === 'h' && prepIds[prepPick] === ref.id) groundRing(x, G, '#F2C14E', 0.7 + Math.sin(t * 6) * 0.3);
+      if (r.phase === 'ready' && readyPick >= 0 && ref.s === 'h' && r.heroes[readyPick]?.id === ref.id) groundRing(x, G, '#F2C14E', 0.7 + Math.sin(t * 6) * 0.3);
       if (valid.includes(k)) {
         const heal = ['heillicht', 'item:heiltrank', 'segen', 'eiserner', 'tauschen', 'passen'].includes(selected);
         groundRing(x, G, heal ? '#8BD17A' : '#F08A70', 0.7 + Math.sin(t * 6) * 0.3);
@@ -612,8 +708,17 @@ export function createTactics({ getState, persist }) {
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = rg.color; ctx.lineWidth = 4 * (1 - k) + 1;
       ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r + (rg.max - rg.r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     }
+    // Vor dem Kampf: Gegner stehen schon da
+    if (r.phase === 'ready') T.roomDef(r).enemies.forEach((k, i) => {
+      const elite = T.roomDef(r).type === 'elite' && i === T.roomDef(r).elite, e = { key: k, elite };
+      const x = enemyX(i + 1) + (TAC_ENEMIES[k].boss ? gap() * 0.25 : 0);
+      drawEnemy(ctx, k, x, G, { t: t + i, scale: enemyScale(e), elite });
+      const hp = Math.round(TAC_ENEMIES[k].hp * (elite ? TAC.eliteHp : 1));
+      hpBar(x, G + 8, hp, hp, '#E07A5F');
+      slotLabel(x, G + 30, i + 1);
+    });
     // Raum ohne Kampf: Truhe / Feuer
-    if (!b) roomProp(r, G);
+    if (!b && r.phase !== 'ready') roomProp(r, G);
     drawTexts(dt);
   }
   function drawTexts(dt) {
@@ -793,5 +898,5 @@ export function createTactics({ getState, persist }) {
     }
   }
 
-  return { open: openView, close, isOpen: () => open };
+  return { open: openView, close, isOpen: () => open, lore: openLore };
 }

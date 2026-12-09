@@ -161,6 +161,7 @@ export const TAC_RUN = {
   ],
   eliteReward: 2,                                  // zufällige Vorräte nach einem Elite-Sieg
   chest: [1, 2],                                   // Anzahl Vorräte in einer Truhe
+  gold: { fight: [8, 12], elite: [18, 24], boss: [45, 55], chest: [6, 10] }, // Beute-Gold je Raum (geht bei Niederlage verloren)
   boss: ['brockenbauch', 'goblinKrieger', 'schamane'],
   names: { fight: ['Tropfsteinhalle', 'Schmaler Gang', 'Pilzgrotte', 'Goblin-Wachstube', 'Steinbruch'], elite: ['Wachposten', 'Waffenkammer', 'Golemhalle'],
            chest: ['Vergessene Truhe', 'Goblin-Versteck'], rest: ['Lagerfeuer', 'Stille Nische'], event: ['Seltsamer Ort', 'Dunkle Ecke'],
@@ -233,5 +234,24 @@ export const TAC_BOSS_LORE = {
       { id: 'felsschlag', text: '⏳ „Holt aus“ kündigt einen Felsschlag auf Platz 1 und 2 an (sehr viel Schaden). Betäuben unterbricht ihn, Eiserner Wille fängt ihn ab.' },
       { id: 'wut', text: '😡 Unter der Hälfte seiner LP wird er wütend und macht 30 % mehr Schaden. Dann schnell sein.' },
     ],
+  },
+};
+
+// Wer kommentiert was (Bildkarten). hero: bevorzugter Sprecher, sonst jemand aus der Gruppe.
+export const TAC_LINES = {
+  chest:  [{ hero: 'nyx', text: 'Eine Truhe! Lasst mich das Schloss machen …' }, { hero: 'bruno', text: 'Schauen wir mal, was da drin ist.' }],
+  rest:   [{ hero: 'sela', text: 'Ruht euch aus. Ich kümmere mich um die Wunden.' }, { hero: 'bruno', text: 'Endlich ein Feuer. Meine Füße danken es euch.' }],
+  win:    [{ hero: 'bruno', text: 'Das wäre geschafft. Weiter!' }, { hero: 'wren', text: 'Sauber getroffen. Wer ist der Nächste?' },
+           { hero: 'fizzwick', text: 'Hab ich das angezündet? Hab ich das angezündet!' }, { hero: 'nyx', text: 'Leise rein, leise raus.' }],
+  boss:   [{ hero: 'bruno', text: 'Brockenbauch liegt am Boden. Die Höhlen sind frei!' }],
+  ready:  [{ hero: 'bruno', text: 'Aufstellung prüfen, dann los!' }, { hero: 'wren', text: 'Ich hab sie im Blick.' }],
+  bossReady: [{ hero: 'bruno', text: 'Da ist er. Denkt an das, was wir über ihn wissen.' }],
+  lost:   [{ hero: 'sela', text: 'Wir müssen zurück … das nächste Mal schaffen wir es.' }],
+  events: {
+    kritzeleien: { hero: 'fizzwick', text: 'Faszinierend! Ein Troll mit … ist das ein Schamane auf seiner Schulter?' },
+    goblin: { hero: 'wren', text: 'Dem trau ich nicht weiter, als ich ihn werfen kann.' },
+    pilze: { hero: 'sela', text: 'Die riechen heilsam. Glaube ich. Hoffe ich.' },
+    schrein: { hero: 'sela', text: 'Ein Ort des Lichts. Hier dürfen wir um Segen bitten.' },
+    bruecke: { hero: 'bruno', text: 'Die hält. Bestimmt. Ziemlich sicher.' },
   },
 };

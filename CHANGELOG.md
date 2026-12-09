@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 – Neuer Aufbau, Schritt 1: Abenteuer-Startseite
+- **Neustart:** Das alte Idle-Spiel und der alte Spielstand sind entfernt (wie besprochen; eine Sicherung liegt intern noch bereit). Drachenhort ist jetzt ganz das rundenbasierte Abenteuer.
+- **Untere Leiste:** 🏘️ Dorf · 🗺️ Karte · ⚔️ Abenteuer (Mitte, Startseite) · 🛡️ Helden · 🎒 Tasche. Oben stehen Gold, Stärke der Gruppe und ⚙️ Einstellungen (Export, Import, Zurücksetzen; 5× auf die Version tippen öffnet das Debug-Menü).
+- **Abenteuer-Startseite:** Höhlenszene mit dem Stufen-Weg 1-1 bis 1-6 (Boss), davor die Gruppe, darunter LP und ein großer START-Knopf. Jede Stufe ist ein Abschnitt des Laufs; an Gabelungen wählst du nach START den Weg. Nach jeder Stufe geht es zurück zur Startseite.
+- **Vor dem Kampf:** Gegner stehen schon in der Szene, Stärke gegen Stärke mit Einschätzung, Gegnerliste mit Steckbrief, Aufstellung tauschen, dann „Kampf beginnen“.
+- **Bildkarten mit Sprecher** für Truhe, Lagerfeuer, Ereignis und Ergebnis: ein Held aus der Gruppe kommentiert mit Porträt und Sprechblase.
+- **Beute als Gold:** Kämpfe, Truhen und der Boss geben Gold in die Beute des Laufs. Bei Sieg oder Umkehren kommt sie heim, bei einer Niederlage bleibt sie in den Höhlen. „Umkehren und Beute sichern“ gibt es auf der Startseite.
+- **Sieg-Bildschirm** nach dem Boss, eigene Karten für Niederlage und Umkehren.
+- Platzhalter-Tabs: Karte (Gebiete, nur die Höhlen offen), Helden (Werte und Aktionen), Tasche (Gold, Steckbriefe), Dorf (kommt in Schritt 3).
+
 ## 0.14.0 – Dungeon-Lauf P2a+: Routen, Boss-Geheimnisse, Helden mit Aufgaben
 - **Karte mit 3 Bahnen:** Jeder Raum führt nur geradeaus weiter, manchmal zusätzlich in eine Nachbarbahn. Du siehst die ganze Karte und planst deine Route. Nicht erreichbare Räume werden blass.
 - Die Weg-Knöpfe zeigen die Gegner im Raum (z. B. „Steingolem, Goblin-Krieger, Goblin-Späher“).

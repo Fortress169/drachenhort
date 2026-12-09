@@ -1,6 +1,6 @@
 // Service Worker: speichert alle Dateien für den Offline-Betrieb.
 // Bei jeder Veröffentlichung VERSION erhöhen (muss zu js/config/version.js passen).
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const CACHE = 'drachenhort-' + VERSION;
 const FILES = [
   './',
@@ -12,33 +12,19 @@ const FILES = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './js/main.js',
-  './js/config/balance.js',
   './js/config/content.js',
+  './js/config/tactics.js',
   './js/config/version.js',
-  './js/core/events.js',
   './js/core/save.js',
   './js/core/state.js',
-  './js/game/combat.js',
-  './js/game/hero.js',
-  './js/game/items.js',
-  './js/game/offline.js',
-  './js/game/village.js',
+  './js/game/tactics.js',
   './js/ui/dom.js',
   './js/ui/format.js',
-  './js/ui/loot-panel.js',
+  './js/ui/home.js',
   './js/ui/modal.js',
-  './js/ui/panels.js',
-  './js/ui/scene.js',
   './js/ui/sprites.js',
-  './js/ui/village-scene.js',
-  './js/ui/widgets.js',
-  './js/ui/spec-ui.js',
-  './js/game/dmgmeter.js',
-  './js/core/roster.js',
-  './js/ui/party-ui.js',
   './js/ui/tactics-ui.js',
-  './js/game/tactics.js',
-  './js/config/tactics.js',
+  './js/ui/widgets.js',
 ];
 
 self.addEventListener('install', (event) => {

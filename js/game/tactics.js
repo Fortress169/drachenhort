@@ -5,7 +5,7 @@
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_EVENTS, TAC_BOSS_LORE } from '../config/tactics.js';
 import { elementMult } from '../config/content.js';
 
-export const RUN_VERSION = 3;
+export const RUN_VERSION = 4;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const roll = ([a, b]) => rnd(a, b);
 const pick = (list) => list[rnd(0, list.length - 1)];
@@ -68,6 +68,7 @@ export function newRun() {
   return {
     v: RUN_VERSION, phase: 'prep', layer: -1, node: 0, map: makeMap(), path: [],
     heroes: [], supplies: {}, battle: null, buffNext: 0, eventResult: null,
+    loot: { gold: 0 }, result: null, settled: false,
     stats: { rounds: 0, kills: 0, falls: 0 },
   };
 }
@@ -97,9 +98,9 @@ export const suggestedSupplies = () => ({ ...TAC_START_SUPPLIES });
 // Einen der angebotenen Wege nehmen
 export function choosePath(run, idx) {
   if (run.phase !== 'map' || !nextChoices(run).some((c) => c.i === idx)) return [];
-  run.layer++; run.node = idx; run.path.push(idx); run.eventResult = null;
+  run.layer++; run.node = idx; run.path.push(idx); run.eventResult = null; run.result = null;
   const r = roomDef(run);
-  if (['fight', 'elite', 'boss'].includes(r.type)) return startBattle(run, r);
+  if (['fight', 'elite', 'boss'].includes(r.type)) { run.phase = 'ready'; return [{ t: 'room' }]; } // erst „Vor dem Kampf“
   run.phase = r.type; // chest | rest | event
   return [{ t: 'room' }];
 }
@@ -114,9 +115,43 @@ function randomSupplies(run, n) {
 }
 export function claimChest(run) {
   const gained = randomSupplies(run, roll(TAC_RUN.chest));
+  const gold = roll(TAC_RUN.gold.chest);
+  run.loot.gold += gold;
   run.phase = 'map';
+  run.result = { kind: 'chest', gold, supplies: gained };
   return [{ t: 'chest', supplies: gained }];
 }
+// Kampf beginnen (nach „Vor dem Kampf“)
+export function startFight(run) {
+  if (run.phase !== 'ready') return [];
+  return startBattle(run, roomDef(run));
+}
+// Aufstellung ändern (nur außerhalb des Kampfes): ids = neue Reihenfolge, Platz 1 zuerst
+export function setOrder(run, ids) {
+  if (run.phase === 'battle' || ids.length !== run.heroes.length) return false;
+  const byId = Object.fromEntries(run.heroes.map((h) => [h.id, h]));
+  if (!ids.every((id) => byId[id])) return false;
+  run.heroes = ids.map((id) => byId[id]);
+  return true;
+}
+// Lauf abrechnen: Beute kommt nur bei Sieg oder Umkehren heim. Gibt das Gold zurück.
+export function settle(run) {
+  if (run.settled || !['won', 'retreat', 'lost'].includes(run.phase)) return 0;
+  run.settled = true;
+  return run.phase === 'lost' ? 0 : run.loot.gold;
+}
+// Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
+const avg = (r) => (r[0] + r[1]) / 2;
+export function heroPower(id, hp) {
+  const d = TAC_HEROES[id], best = Math.max(0, ...d.actions.map((a) => (TAC_ACTIONS[a].dmg ? avg(TAC_ACTIONS[a].dmg) * (TAC_ACTIONS[a].hits || 1) : 0)));
+  return Math.round((hp ?? d.hp) + best * 6);
+}
+export function enemyPower(key, elite = false) {
+  const d = TAC_ENEMIES[key], dmg = Math.max(0, ...d.moves.map((m) => (m.dmg ? avg(m.dmg) : 0)));
+  return Math.round(d.hp * (elite ? TAC.eliteHp : 1) + dmg * TAC.enemyDmg * (elite ? TAC.eliteDmg : 1) * 6);
+}
+export const partyPower = (run) => run.heroes.reduce((s, h) => s + (h.down ? 0 : heroPower(h.id, h.hp)), 0);
+export const roomPower = (node) => (node.enemies || []).reduce((s, k, i) => s + enemyPower(k, node.type === 'elite' && i === node.elite), 0);
 export function rest(run) {
   const ev = [];
   for (const h of run.heroes) {
@@ -126,6 +161,7 @@ export function rest(run) {
     ev.push({ t: 'heal', ref: href(h), amount });
   }
   run.phase = 'map';
+  run.result = { kind: 'rest' };
   return ev;
 }
 export function retreat(run) { run.phase = 'retreat'; return []; }
@@ -255,8 +291,12 @@ function winBattle(run) {
   run.battle = null;
   for (const h of run.heroes) h.st = {};
   run.phase = boss ? 'won' : 'map';
+  const gold = roll(TAC_RUN.gold[type]);
+  run.loot.gold += gold;
   const ev = [{ t: 'win', boss }];
-  if (type === 'elite') ev.push({ t: 'chest', supplies: randomSupplies(run, TAC_RUN.eliteReward) });
+  let supplies = {};
+  if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
+  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills };
   return ev;
 }
 
