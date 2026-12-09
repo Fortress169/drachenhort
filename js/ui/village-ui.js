@@ -1,11 +1,12 @@
 // Dorf-Tab: Schatztruhe, Taverne (Missionen, Söldner), Tempel, Kräuterhütte. Logik in game/village.js.
-import { TAC_VILLAGE as V, TAC_SUPPLIES, TAC_RECRUIT } from '../config/tactics.js';
+import { TAC_VILLAGE as V, TAC_SUPPLIES, TAC_RECRUIT, TAC_EPOCHS, TAC_SPECIAL as SP, TAC_AREAS, TAC_ITEMS } from '../config/tactics.js';
+import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
-import { drawBuilding, drawVillageGround, SPOTS } from './village-scene.js';
+import { drawBuilding, drawVillageGround, SPOTS, HORIZON } from './village-scene.js';
 import { openModal, toast } from './modal.js';
 
 export const fmtTime = (ms) => {
@@ -16,12 +17,15 @@ const num = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
 
 export function createVillageUI({ getState, persist, rerender }) {
   const done = () => { persist(); rerender(); };
-  const B = (k) => V.buildings[k];
+  const B = (k) => V.buildings[k] || SP.buildings[k];
 
   function building(k, body, upgradeNote) {
-    const s = getState(), lvl = VL.level(s, k), cost = VL.upgradeCost(s, k);
-    const stars = h('span', { class: 'bld-stars' }, Array.from({ length: V.maxLevel }, (_, i) => h('i', { class: i < lvl ? 'on' : '' }, '★')));
-    const up = cost != null
+    const s = getState(), lvl = VL.level(s, k), cost = VL.upgradeCost(s, k), next = VL.nextEpoch(s);
+    const stars = h('span', { class: 'bld-stars' }, Array.from({ length: VL.isSpecial(k) ? SP.maxLevel : V.maxLevel }, (_, i) => h('i', { class: i < lvl ? 'on' : i < VL.capLevel(s, k) ? '' : 'lock' }, '★')));
+    const up = cost == null && VL.epochCapped(s, k) && next
+      ? h('div', { class: 'bld-upbox max' }, h('b', {}, `🔒 Stufe ${lvl + 1} gibt es erst in der ${next.name}`),
+        h('button', { class: 'btn btn-secondary bld-epbtn', onClick: () => openBuilding('epoch') }, `${next.icon} Zum Ausbau zur ${next.name}`))
+      : cost != null
       ? h('div', { class: 'bld-upbox' + (s.gold >= cost ? ' ready' : '') },
         h('div', { class: 'bld-uptext' }, h('b', {}, `Ausbau auf Stufe ${lvl + 1}`), h('small', {}, upgradeNote)),
         h('button', { class: 'btn btn-primary bld-upbtn', disabled: s.gold < cost, onClick: () => { if (VL.upgrade(s, k)) { toast(`⬆ ${B(k).name} ist jetzt Stufe ${VL.level(s, k)}!`); done(); } } },
@@ -164,25 +168,109 @@ export function createVillageUI({ getState, persist, rerender }) {
     ], V.herbCut[lvl + 1] > V.herbCut[lvl] ? 'Rezepte brauchen 1 Kraut weniger' : 'nächste Stufe: noch günstiger (ab Stufe ' + (lvl + 2) + ')');
   }
 
+  // ---------- Epochen: Dorf → Stadt → Burg ----------
+  function epochCard() {
+    const s = getState(), cur = VL.epochDef(s), next = VL.nextEpoch(s);
+    const steps = h('div', { class: 'ep-steps' }, TAC_EPOCHS.map((e, i) => h('span', { class: 'ep-step' + (i === VL.epoch(s) ? ' on' : i < VL.epoch(s) ? ' done' : '') }, `${e.icon} ${e.name}`)));
+    if (!next) return h('div', { class: 'card bld' }, steps, h('p', {}, `${cur.icon} Euer Zuhause ist eine prächtige Burg. Höher hinaus geht es (noch) nicht.`));
+    const needs = VL.epochNeeds(s);
+    const row = (x) => {
+      let extra = '';
+      if (x.key === 'lvl' && !x.ok) extra = 'noch: ' + x.missing.map((b) => `${B(b).name} (${VL.level(s, b)})`).join(', ');
+      if (x.key === 'boss') { const A = TAC_AREAS[x.area]; extra = `${ENEMIES[A.boss[0]]?.name || 'Boss'} · ${A.name}`; }
+      if (x.key === 'gold' && !x.ok) extra = `fehlen ${next.gold - s.gold}`;
+      return h('div', { class: 'ep-need' + (x.ok ? ' ok' : '') }, h('span', { class: 'ep-check' }, x.ok ? '✔' : '○'), h('div', {}, h('b', {}, x.text), extra ? h('small', {}, extra) : null));
+    };
+    return h('div', { class: 'card bld' }, steps,
+      h('p', { class: 'small' }, `Aus dem ${cur.name} wird eine ${next.name}. Dafür braucht es:`),
+      h('div', { class: 'ep-needs' }, needs.map(row)),
+      h('p', { class: 'sub' }, `Die ${next.name} bringt`),
+      h('ul', { class: 'ep-gain' }, next.gain.map((g) => h('li', {}, g))),
+      h('button', { class: 'btn btn-primary ep-btn', disabled: !VL.canAdvance(s), onClick: () => {
+        if (VL.advance(getState())) { toast(`${next.icon} Willkommen in der ${next.name}!`, { duration: 3000 }); done(); }
+      } }, VL.canAdvance(s) ? `${next.icon} Zur ${next.name} ausbauen · ${next.gold} Gold` : `${next.icon} Noch nicht bereit`));
+  }
+
+  // ---------- Bauplatz ----------
+  function plotCard(i) {
+    const s = getState(), free = i < VL.plots(s);
+    if (!free) {
+      const e = TAC_EPOCHS.find((x) => x.plots > i);
+      return h('div', { class: 'card bld' }, h('p', {}, `🔒 Dieser Bauplatz wird frei, sobald euer Zuhause eine ${e.name} ist.`),
+        h('button', { class: 'btn btn-secondary', onClick: () => openBuilding('epoch') }, `${e.icon} Was braucht die ${e.name}?`));
+    }
+    const opts = Object.keys(SP.buildings).filter((b) => !VL.built(s, b));
+    return h('div', { class: 'card bld' },
+      h('p', { class: 'small' }, `Freier Bauplatz! Was soll hier stehen? ${VL.epoch(s) < TAC_EPOCHS.length - 1 ? 'Das andere Gebäude bekommt ihr mit dem nächsten Bauplatz in der Burg.' : ''}`),
+      h('div', { class: 'mis-list' }, opts.map((b) => h('div', { class: 'mis-row plot-opt' }, h('span', { class: 'mis-ico' }, B(b).icon),
+        h('div', {}, h('b', {}, B(b).name), h('small', {}, B(b).pick)),
+        h('button', { class: 'btn btn-primary mis-btn', disabled: s.gold < SP.build, onClick: () => {
+          if (VL.build(getState(), b)) { toast(`${B(b).icon} ${B(b).name} ist gebaut!`, { duration: 3000 }); view = b; done(); }
+        } }, `Bauen · ${SP.build} G`)))));
+  }
+
+  // ---------- Schmiede ----------
+  function forgeCard() {
+    const s = getState(), max = VL.forgeMax(s);
+    const worn = new Map();
+    for (const id of H.roster(s)) for (const it of H.equipped(s, id)) if (it) worn.set(it.id, id);
+    const list = [...s.items].filter((it) => worn.has(it.id) || it.rarity >= 1)
+      .sort((a, b) => (worn.has(b.id) - worn.has(a.id)) || b.rarity - a.rarity);
+    const R = TAC_ITEMS.rarities;
+    return building('schmiede', [
+      h('p', { class: 'small' }, `Jede Verbesserung: +${Math.round(SP.forge.step * 100)} % auf alle Werte des Teils. Höchstens +${max} auf dieser Stufe. Getragene Teile stehen oben; gewöhnliche Teile in der Tasche sind ausgeblendet.`),
+      list.length ? h('div', { class: 'mis-list' }, list.map((it) => {
+        const c = VL.forgeCost(it), can = VL.canForge(s, it), who = worn.get(it.id);
+        return h('div', { class: 'mis-row' }, who ? avatar(who, 30) : h('span', { class: 'mis-ico' }, TAC_ITEMS.slots[it.slot].icon),
+          h('div', {}, h('b', { class: 'rar-' + it.rarity }, it.name), h('small', {}, `${R[it.rarity].name} · ${statTxt(it)}`)),
+          h('button', { class: 'btn btn-primary mis-btn', disabled: !can || s.gold < c, onClick: () => { if (VL.forge(getState(), it.id)) { toast(`⚒️ ${it.name}`); done(); } } },
+            can ? `+1 · ${c} G` : (it.plus || 0) >= SP.forge.maxPlus[SP.maxLevel] ? 'fertig' : 'Ausbau nötig'));
+      })) : h('p', { class: 'muted small' }, 'Noch keine Ausrüstung da.'),
+    ], `bis +${SP.forge.maxPlus[VL.level(s, 'schmiede') + 1] || max} je Teil`);
+  }
+  const statTxt = (it) => Object.entries(it.stats).filter(([, v]) => v).map(([k, v]) => ({ dmg: `+${Math.round(v * 100)} % Schaden`, hp: `+${v} LP`, crit: `+${Math.round(v * 100)} % Krit`, armor: `−${Math.round(v * 100)} % Schaden` })[k]).join(' · ');
+
+  // ---------- Magierturm ----------
+  function towerCard() {
+    const s = getState(), c = VL.respecCost(s);
+    return building('turm', [
+      h('p', { class: 'small' }, `✨ +${Math.round(VL.xpBonus(s) * 100)} % Erfahrung aus Läufen und der Schatztruhe.`),
+      h('p', { class: 'sub' }, 'Fähigkeiten neu verteilen'),
+      h('p', { class: 'muted small' }, `Alle Ränge eines Helden zurück auf 1, die Punkte bekommt er zurück. ${c ? `Kostet ${c} Gold (ab Stufe 2 kostenlos).` : 'Kostenlos.'}`),
+      h('div', { class: 'mis-list' }, H.roster(s).map((id) => {
+        const n = VL.spentPoints(s, id);
+        return h('div', { class: 'mis-row' }, avatar(id, 30), h('div', {}, h('b', {}, HEROES[id].name), h('small', {}, n ? `${n} Punkte verteilt` : 'nichts verteilt')),
+          h('button', { class: 'btn btn-secondary mis-btn', disabled: !n || s.gold < c, onClick: () => {
+            if (VL.respec(getState(), id)) { toast(`🔮 ${HEROES[id].name} hat ${n} Punkte zum Verteilen`, { duration: 3000 }); done(); }
+          } }, 'Neu verteilen'));
+      })),
+    ], `+${Math.round(((SP.tower.xp[VL.level(s, 'turm') + 1] || 0) - VL.xpBonus(s)) * 100)} % Erfahrung${c ? ', Neu verteilen kostenlos' : ''}`);
+  }
+
   // ---------- Dorfszene: Gebäude antippen → Innenansicht ----------
-  const ORDER = ['tempel', 'taverne', 'kraeuter', 'truhe'];
-  const CARDS = { truhe: chest, taverne: tavern, tempel: temple, kraeuter: herbs };
+  const ORDER = ['tempel', 'taverne', 'plot0', 'plot1', 'kraeuter', 'truhe'];
+  const CARDS = { truhe: chest, taverne: tavern, tempel: temple, kraeuter: herbs, schmiede: forgeCard, turm: towerCard, epoch: epochCard, plot0: () => plotCard(0), plot1: () => plotCard(1) };
   let view = null, t = 0;
+  // Bauplatz i → Gebäude darauf (oder null)
+  const onPlot = (s, k) => (k.startsWith('plot') ? (s.village.built || [])[+k[4]] || null : k);
   const canvas = h('canvas', { class: 'vl-canvas' });
-  const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', style: `left:${SPOTS[k].x * 100}%;top:${SPOTS[k].y * 100}%`, onClick: () => openBuilding(k) },
-    h('b', {}, `${B(k).icon} ${B(k).name}`), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
-  const sceneEl = h('div', { class: 'vl-scene' }, canvas, ...Object.values(plates));
+  const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', style: `left:${SPOTS[k].x * 100}%;top:${SPOTS[k].y * 100}%`, onClick: () => openBuilding(onPlot(getState(), k) || k) },
+    h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
+  const epochPlate = h('button', { class: 'vl-plate vl-epoch', onClick: () => openBuilding('epoch') }, h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }));
+  const sceneEl = h('div', { class: 'vl-scene' }, canvas, epochPlate, ...Object.values(plates));
   const banner = h('canvas', { class: 'vl-banner' });
   canvas.addEventListener('click', (ev) => {
     const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
     let best = null, bd = 0.2;
     for (const k of ORDER) { const sp = SPOTS[k], d = Math.hypot(px - sp.x, (py - (sp.y - 0.1)) * 0.8); if (d < bd) { bd = d; best = k; } }
-    if (best) openBuilding(best);
+    if (best) openBuilding(onPlot(getState(), best) || best);
   });
   function openBuilding(k) { view = k; rerender(); }
   function back() { view = null; rerender(); }
   // Hinweise an den Schildern: was gerade zu tun ist
   function status(s, k, now) {
+    if (k === 'schmiede') return [`bis +${VL.forgeMax(s)} je Teil`, ''];
+    if (k === 'turm') return [`+${Math.round(VL.xpBonus(s) * 100)} % Erfahrung`, ''];
     if (k === 'truhe') { const c = VL.chestContent(s, now); return [c.full ? 'voll!' : `${Math.round(100 * c.hours / VL.chestCapHours(s))} % gefüllt`, c.full ? '!' : '']; }
     if (k === 'taverne') { const m = s.village.missions.active, d = m.filter((a) => VL.missionDone(a, now)).length; return [m.length ? `${m.length} unterwegs` : 'Aushang lesen', d ? String(d) : '']; }
     if (k === 'tempel') { const n = H.roster(s).filter((id) => H.injured(s, id, now)).length; return [n ? `${n} angeschlagen` : 'alle fit', n && VL.freeHealReady(s) ? '+' : '']; }
@@ -202,29 +290,49 @@ export function createVillageUI({ getState, persist, rerender }) {
   function draw(dt) {
     t += dt;
     const s = getState(), now = Date.now();
+    const ep = VL.epoch(s);
     if (view) {
       const [W, Hh, dpr] = sizeCanvas(banner); if (!W) return;
       const ctx = banner.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawVillageGround(ctx, W, Hh * 2.2, t);
-      drawBuilding(ctx, view, VL.level(s, view), W / 2 - (view === 'truhe' ? 18 : 0), Hh * 0.9, Math.min(1.7, Hh / 110), t, looks(s, view, now));
+      if (view === 'epoch') { drawVillageGround(ctx, W, Hh / (HORIZON + 0.08), t, ep); return; }
+      drawVillageGround(ctx, W, Hh * 2.2, t, ep);
+      const plot = view.startsWith('plot'), k = plot ? 'plot' : view;
+      drawBuilding(ctx, k, VL.level(s, view), W / 2 - (view === 'truhe' ? 18 : 0), Hh * 0.9, Math.min(1.7, Hh / 110) * (view === 'turm' ? 0.8 : 1), t,
+        plot ? { locked: +view[4] >= VL.plots(s), ready: +view[4] < VL.plots(s) } : looks(s, view, now));
       return;
     }
     const [W, Hh, dpr] = sizeCanvas(canvas); if (!W) return;
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawVillageGround(ctx, W, Hh, t);
-    const sc = Math.min(W / 300, Hh / 420);
+    drawVillageGround(ctx, W, Hh, t, ep);
+    const sc = Math.min(W / 345, Hh / 600);
     for (const k of ORDER) {
-      const sp = SPOTS[k];
-      drawBuilding(ctx, k, VL.level(s, k), W * sp.x, Hh * sp.y, sc * sp.s, t + sp.x * 3, looks(s, k, now));
-      const [txt, badge] = status(s, k, now), p = plates[k];
-      setText(p.querySelector('small'), `Stufe ${VL.level(s, k)} · ${txt}`);
-      const c = VL.upgradeCost(s, k), canUp = c != null && s.gold >= c;
+      const sp = SPOTS[k], b = onPlot(s, k), p = plates[k];
+      if (!b) { // leerer Bauplatz
+        const i = +k[4], locked = i >= VL.plots(s);
+        drawBuilding(ctx, 'plot', 0, W * sp.x, Hh * sp.y, sc * sp.s, t, { locked, ready: !locked });
+        setText(p.querySelector('b'), locked ? '🔒 Bauplatz' : '🏗️ Bauplatz');
+        setText(p.querySelector('small'), locked ? `ab der ${TAC_EPOCHS.find((e) => e.plots > i).name}` : 'frei – was bauen?');
+        setText(p.querySelector('i'), locked ? '' : '!'); p.classList.toggle('alert', !locked); p.classList.remove('canup'); p.classList.toggle('locked', locked);
+        continue;
+      }
+      p.classList.remove('locked');
+      drawBuilding(ctx, b, VL.level(s, b), W * sp.x, Hh * sp.y, sc * sp.s * (b === 'turm' ? 0.85 : 1), t + sp.x * 3, looks(s, b, now));
+      const [txt, badge] = status(s, b, now);
+      setText(p.querySelector('b'), `${B(b).icon} ${B(b).name}`);
+      setText(p.querySelector('small'), `Stufe ${VL.level(s, b)} · ${txt}`);
+      const c = VL.upgradeCost(s, b), canUp = c != null && s.gold >= c;
       setText(p.querySelector('i'), badge || (canUp ? '⬆' : '')); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);
     }
+    const cur = VL.epochDef(s), next = VL.nextEpoch(s), ready = VL.canAdvance(s);
+    setText(epochPlate.querySelector('b'), `${cur.icon} ${cur.name}`);
+    setText(epochPlate.querySelector('small'), next ? (ready ? `bereit für die ${next.name}!` : `nächstes Ziel: ${next.name}`) : 'ganz oben');
+    setText(epochPlate.querySelector('i'), ready ? '⬆' : ''); epochPlate.classList.toggle('canup', ready);
   }
   function tab() {
     if (!view) return [sceneEl];
-    return [h('div', { class: 'vl-top' }, h('button', { class: 'btn btn-secondary vl-back', onClick: back }, '‹ Dorf'), h('b', {}, `${B(view).icon} ${B(view).name}`)),
+    const s = getState(), cur = VL.epochDef(s);
+    const title = view === 'epoch' ? `${cur.icon} ${cur.name}` : view.startsWith('plot') ? '🏗️ Bauplatz' : `${B(view).icon} ${B(view).name}`;
+    return [h('div', { class: 'vl-top' }, h('button', { class: 'btn btn-secondary vl-back', onClick: back }, `‹ ${cur.name}`), h('b', {}, title)),
       banner, CARDS[view]()];
   }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0 – Dorf → Stadt → Burg
+- Epochen: Das Dorf wächst zur Stadt (alle Gebäude Stufe 3 + Rasselbein + 300 Gold) und zur Burg (alle Gebäude Stufe 5 + Glitzerkralle + 1000 Gold).
+- Im Dorf gehen die Gebäude nur bis Stufe 3, ab der Stadt bis 5. Ältere höhere Stufen bleiben erhalten.
+- Bauplätze: einer in der Stadt, der zweite in der Burg. Zur Wahl stehen Schmiede (Ausrüstung +1 … +6, je +8 % auf alle Werte) und Magierturm (+10/20/30 % Erfahrung, Fähigkeiten neu verteilen).
+- Burg: Schatztruhe +25 % Ertrag.
+- Dorfszene neu angeordnet (drei Reihen), Zaun → Steinmauer → Burgmauer mit Türmen und Burgfried. Schild oben links zeigt die Epoche und was zur nächsten fehlt.
+- Debug: „Nächste Epoche“.
+
 ## 0.22.0 – Eigenheiten: jeder Held spielt sich anders
 - **Bruno – Wut:** jeder eingesteckte Treffer +8 % Schaden (bis 5×).
 - **Wren – Ruhige Hand:** seit dem letzten Zug nicht getroffen → +25 % Krit-Chance.

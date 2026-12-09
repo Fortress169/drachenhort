@@ -1137,3 +1137,26 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .trait-card h3 { margin-bottom: 4px; }
 .trait-card p { margin: 0; }
 .tac-act { position: relative; }
+
+/* v0.23 Epochen + Bauplätze */
+.vl-epoch { left: 10px; top: 8px; transform: none; background: #FFF8E6; align-items: flex-start; }
+.vl-epoch:active { transform: translate(0, 2px); }
+.vl-plate.locked { background: #E6E0CF; color: #6E5F64; }
+.bld-stars i.lock { color: transparent; -webkit-text-stroke: 1px #C9B99A; }
+.bld-epbtn { margin-top: 8px; width: 100%; min-height: 44px; }
+.ep-steps { display: flex; gap: 6px; margin-bottom: 10px; }
+.ep-step { flex: 1; text-align: center; padding: 6px 4px; border: 2px solid var(--ink); border-radius: 10px; font-weight: 800; font-size: 13px; background: #EDE6D6; color: #85727A; }
+.ep-step.done { background: #DCEBCF; color: var(--ink); }
+.ep-step.on { background: var(--honey); color: var(--ink); box-shadow: 0 2px 0 var(--ink); }
+.ep-needs { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.ep-need { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border: 2px solid #D9CBB0; border-radius: 10px; }
+.ep-need div { display: flex; flex-direction: column; }
+.ep-need small { color: #85727A; font-weight: 700; }
+.ep-need.ok { border-color: var(--moss); background: #EEF6E7; }
+.ep-check { font-weight: 900; font-size: 18px; width: 20px; text-align: center; }
+.ep-need.ok .ep-check { color: var(--moss); }
+.ep-gain { margin: 4px 0 12px 20px; padding: 0; font-size: 14px; }
+.ep-btn { width: 100%; min-height: 48px; }
+.vl-scene .vl-plate:not(.vl-epoch) { padding: 2px 10px 3px; min-height: 44px; }
+.vl-scene .vl-plate:not(.vl-epoch) b { font-size: 13.5px; line-height: 1.2; }
+.vl-scene .vl-plate:not(.vl-epoch) small { font-size: 10.5px; line-height: 1.2; }

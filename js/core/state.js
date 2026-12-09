@@ -29,6 +29,8 @@ export function createNewState(now = Date.now()) {
       missions: { offers: [], active: [] },
       mercs: [],
       freeHealDay: '',
+      epoch: 0,        // 0 Dorf, 1 Stadt, 2 Burg
+      built: [],       // Sondergebäude auf den Bauplätzen (Reihenfolge = Bauplatz)
     },
     recruited: [],        // in der Taverne angeworbene Helden (Theo, Linde, Pip)
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst

@@ -1,5 +1,5 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
-import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT } from '../config/tactics.js';
+import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL } from '../config/tactics.js';
 import { fits, sellValue } from './items.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -63,8 +63,11 @@ export function syncRun(s, now = Date.now()) {
 export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; }
 
 // Erfahrung verteilen (über der Gebietsgrenze nur ein Bruchteil). Gibt [{id, xp}] zurück.
+// Magierturm: Erfahrungs-Bonus (hier statt in village.js, damit jede Erfahrung ihn bekommt)
+export const towerXp = (s) => ((s.village?.built || []).includes('turm') ? TAC_SPECIAL.tower.xp[s.village.levels.turm || 1] || 0 : 0);
 export function grantXp(s, ids, amount, area = s.progress.area) {
   const cap = G.areaCap[area] ?? TAC.maxLevel;
+  amount *= 1 + towerXp(s);
   return ids.map((id) => {
     const h = s.heroes[id];
     if (isMax(s, id)) return { id, xp: 0 };

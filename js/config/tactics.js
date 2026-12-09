@@ -740,3 +740,27 @@ export const TAC_VILLAGE = {
   startStock: { heiltrank: 3, feuertrank: 1, verband: 2 },
   startHerbs: 8,
 };
+
+// Epochen: Dorf → Stadt → Burg. Bedingung: alle Grundgebäude auf Stufe `need`, Boss von Gebiet `boss` besiegt, Gold.
+// maxLevel = Höchststufe der Grundgebäude in dieser Epoche, plots = Bauplätze für Sondergebäude.
+export const TAC_EPOCHS = [
+  { name: 'Dorf', icon: '🏡', maxLevel: 3, plots: 0 },
+  { name: 'Stadt', icon: '🏘️', maxLevel: 5, plots: 1, need: 3, boss: 2, gold: 300,
+    gain: ['Gebäude bis Stufe 5', 'ein Bauplatz: Schmiede oder Magierturm', 'Steinmauer ums Dorf'] },
+  { name: 'Burg', icon: '🏰', maxLevel: 5, plots: 2, need: 5, boss: 4, gold: 1000, chestBonus: 0.25,
+    gain: ['zweiter Bauplatz', 'Schatztruhe +25 % Ertrag', 'Burgmauer mit Türmen'] },
+];
+// Sondergebäude auf den Bauplätzen (je 3 Stufen)
+export const TAC_SPECIAL = {
+  build: 250,                    // Gold zum Bauen
+  maxLevel: 3,
+  upgradeCost: [0, 400, 800],
+  buildings: {
+    schmiede: { name: 'Schmiede', icon: '⚒️', desc: 'Schmiedet Ausrüstung nach: +1, +2 … macht jedes Teil stärker.',
+      pick: 'Stärkere Ausrüstung. Gut, wenn ihr schon schöne Teile habt.' },
+    turm: { name: 'Magierturm', icon: '🔮', desc: 'Mehr Erfahrung aus Läufen und der Truhe, Fähigkeiten neu verteilen.',
+      pick: 'Schneller aufsteigen und Fähigkeits-Punkte frei umverteilen.' },
+  },
+  forge: { step: 0.08, maxPlus: [0, 2, 4, 6], cost: 25 },   // Kosten: cost × (Seltenheit+1) × Gebiet × (Plus+1)
+  tower: { xp: [0, 0.1, 0.2, 0.3], respec: [0, 50, 0, 0] }, // Neu verteilen: Stufe 1 kostet 50 Gold, ab Stufe 2 frei
+};

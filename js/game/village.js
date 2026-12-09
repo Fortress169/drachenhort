@@ -1,14 +1,25 @@
 // Dorf: Schatztruhe (idle), Missionen mit freien Helden und Söldnern, Tempel, Kräuterhütte, Vorräte-Lager.
 // Reine Logik auf dem Spielstand; alle Zeiten in ms (Date.now()).
-import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES } from '../config/tactics.js';
+import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS } from '../config/tactics.js';
 import * as H from './heroes.js';
 import { makeItem } from './items.js';
 
 const HOUR = 3600e3;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (l) => l[rnd(0, l.length - 1)];
-export const level = (s, b) => s.village.levels[b] || 1;
-export const upgradeCost = (s, b) => (level(s, b) >= V.maxLevel ? null : V.upgradeCost[level(s, b)]);
+export const BASE = Object.keys(V.buildings);
+export const isSpecial = (b) => !!SP.buildings[b];
+export const level = (s, b) => (isSpecial(b) ? (built(s, b) ? s.village.levels[b] || 1 : 0) : s.village.levels[b] || 1);
+// Höchststufe: Grundgebäude je nach Epoche (ältere höhere Stufen bleiben erhalten), Sondergebäude fest
+export const maxLevel = (s, b) => (isSpecial(b) ? SP.maxLevel : Math.max(epochDef(s).maxLevel, s.village.levels[b] || 1));
+export const capLevel = (s, b) => (isSpecial(b) ? SP.maxLevel : epochDef(s).maxLevel); // was die Epoche erlaubt
+export function upgradeCost(s, b) {
+  const l = level(s, b);
+  if (!l || l >= capLevel(s, b)) return null;
+  return (isSpecial(b) ? SP.upgradeCost : V.upgradeCost)[l];
+}
+// Ist das Gebäude nur durch die Epoche gedeckelt (nicht durch die absolute Höchststufe)?
+export const epochCapped = (s, b) => !isSpecial(b) && level(s, b) >= capLevel(s, b) && level(s, b) < V.maxLevel;
 export function upgrade(s, b) {
   const c = upgradeCost(s, b);
   if (c == null || s.gold < c) return false;
@@ -16,10 +27,68 @@ export function upgrade(s, b) {
   return true;
 }
 
+// ---------- Epochen: Dorf → Stadt → Burg ----------
+export const epoch = (s) => Math.min(E.length - 1, s.village.epoch || 0);
+export const epochDef = (s) => E[epoch(s)];
+export const nextEpoch = (s) => E[epoch(s) + 1] || null;
+// Bedingungen für die nächste Epoche: [{ text, ok }]
+export function epochNeeds(s) {
+  const n = nextEpoch(s);
+  if (!n) return [];
+  const low = BASE.filter((b) => level(s, b) < n.need);
+  const boss = (s.progress.cleared?.[n.boss] || 0) > 0;
+  return [
+    { key: 'lvl', ok: !low.length, text: `Alle Gebäude auf Stufe ${n.need}`, missing: low },
+    { key: 'boss', ok: boss, text: `Boss von Gebiet ${n.boss} besiegt`, area: n.boss },
+    { key: 'gold', ok: s.gold >= n.gold, text: `${n.gold} Gold` },
+  ];
+}
+export const canAdvance = (s) => !!nextEpoch(s) && epochNeeds(s).every((x) => x.ok);
+export function advance(s) {
+  if (!canAdvance(s)) return false;
+  s.gold -= nextEpoch(s).gold; s.village.epoch = epoch(s) + 1;
+  return true;
+}
+
+// ---------- Bauplätze: Schmiede / Magierturm ----------
+export const built = (s, b) => (s.village.built || []).includes(b);
+export const plots = (s) => epochDef(s).plots;
+export const freePlots = (s) => plots(s) - (s.village.built || []).length;
+export function build(s, b) {
+  if (!isSpecial(b) || built(s, b) || freePlots(s) <= 0 || s.gold < SP.build) return false;
+  s.gold -= SP.build; (s.village.built ||= []).push(b); s.village.levels[b] = 1;
+  return true;
+}
+// Schmiede: Teil verbessern (+8 % auf alle Werte je Plus)
+export const forgeMax = (s) => SP.forge.maxPlus[level(s, 'schmiede')] || 0;
+export const forgeCost = (it) => Math.round(SP.forge.cost * (it.rarity + 1) * (it.tier || 1) * ((it.plus || 0) + 1));
+export const canForge = (s, it) => built(s, 'schmiede') && (it.plus || 0) < forgeMax(s);
+export function forge(s, itemId) {
+  const it = s.items.find((x) => x.id === itemId);
+  if (!it || !canForge(s, it) || s.gold < forgeCost(it)) return false;
+  s.gold -= forgeCost(it);
+  it.base ||= { ...it.stats }; it.baseName ||= it.name;
+  it.plus = (it.plus || 0) + 1;
+  const k = 1 + SP.forge.step * it.plus;
+  for (const [st, v] of Object.entries(it.base)) it.stats[st] = st === 'hp' ? Math.round(v * k) : Math.round(v * k * 1000) / 1000;
+  it.name = `${it.baseName} +${it.plus}`;
+  return true;
+}
+// Magierturm: Erfahrungs-Bonus und Fähigkeiten neu verteilen
+export const xpBonus = (s) => H.towerXp(s);
+export const respecCost = (s) => SP.tower.respec[level(s, 'turm')] ?? 0;
+export const spentPoints = (s, id) => Object.values(s.heroes[id].ranks || {}).reduce((a, r) => a + Math.max(0, r - 1), 0);
+export function respec(s, id) {
+  const c = respecCost(s), n = spentPoints(s, id);
+  if (!built(s, 'turm') || !n || s.gold < c) return false;
+  s.gold -= c; s.heroes[id].ranks = {}; s.heroes[id].points = (s.heroes[id].points || 0) + n;
+  return true;
+}
+
 // ---------- Schatztruhe ----------
 export const chestCapHours = (s) => V.chest.capHours + V.chest.capPerLevel * (level(s, 'truhe') - 1);
 export function chestRates(s) {
-  const k = (1 + V.chest.step * (level(s, 'truhe') - 1)) * (s.progress.bossKills > 0 ? V.chest.bossBonus : 1);
+  const k = (1 + V.chest.step * (level(s, 'truhe') - 1)) * (s.progress.bossKills > 0 ? V.chest.bossBonus : 1) * (1 + (epochDef(s).chestBonus || 0));
   return { gold: V.chest.gold * k, xp: V.chest.xp * k, herbs: V.chest.herbs * k };
 }
 export function chestHours(s, now = Date.now()) { return Math.min(chestCapHours(s), Math.max(0, (now - s.village.chestSince) / HOUR)); }

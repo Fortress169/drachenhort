@@ -57,7 +57,7 @@ function updateBadges() {
   const set = (k, n) => { const b = tabbar.querySelector(`[data-tab=${k}]`); if (n) b.dataset.count = n; else delete b.dataset.count; };
   const td = VL.todo(state);
   set('helden', HS.levelReady(state).length);
-  set('dorf', td.missions + (VL.chestContent(state).full ? 1 : 0));
+  set('dorf', td.missions + (VL.chestContent(state).full ? 1 : 0) + (VL.canAdvance(state) || VL.freePlots(state) > 0 ? 1 : 0));
 }
 
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
@@ -154,7 +154,8 @@ function openDebug() {
       h('p', { class: 'sub' }, 'Zeit'),
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
-      btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); })),
+      btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
+      btn('Nächste Epoche', () => { const n = VL.nextEpoch(state); if (!n) return toast('Schon Burg'); state.village.epoch = VL.epoch(state) + 1; toast(`${n.icon} Jetzt ${n.name}`); })),
       h('p', { class: 'sub' }, 'Abenteuer'),
       h('div', { class: 'btn-grid' },
       btn('Steckbriefe voll', () => {
