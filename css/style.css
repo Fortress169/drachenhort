@@ -1103,3 +1103,5 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .wm-plate.locked, .wm-plate.soon { background: #E4DED6; opacity: .92; }
 .wm-plate.locked .wm-state, .wm-plate.soon .wm-state { color: #85727A; }
 .wm-plate:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 1px 0 var(--ink); }
+/* v0.18.1 Warnung bei aufgeladenen Angriffen */
+.tac-info .tac-warn { color: #FFB4A2; font-weight: 800; }

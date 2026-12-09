@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 – Aufgeladene Angriffe deutlich sichtbar
+- Holt ein Boss zu einem schweren Angriff aus (Felsschlag, Knochensturm), erscheint ein großes rotes Banner „… holt aus!“.
+- Solange er auflädt: rotes Glühen hinter dem Gegner, ein rotes Schild mit dem Namen des Angriffs, rote Gefahrenzonen und ein „!“ unter bzw. über allen Helden, die es treffen wird.
+- Die Info-Zeile warnt in Rot: wen es trifft, wie viel Schaden und ob Betäuben es unterbricht oder ob du heilen, schützen oder tauschen solltest.
+- Herbeigerufene Gegner werden jetzt mit dem richtigen Namen angekündigt (vorher stand immer „Ein Schamane eilt herbei!“).
+
 ## 0.18.0 – Weltkarte, Nebelfriedhof und Ork-Steppe (Schritt 4, Teil 1)
 - **Weltkarte** im Karte-Tab: eine gemalte Landschaft mit Weg von den Goblin-Höhlen hinauf zum Frostgipfel. Jedes Gebiet ist ein Medaillon mit Boss, daneben ein Schild mit empfohlener Stufe und Fortschritt (📍 Hier bist du, ✔ n× befreit, 🔒 gesperrt). Antippen reist dorthin und öffnet das Abenteuer. Während ein Lauf unterwegs ist, kannst du nicht reisen.
 - **Nebelfriedhof** (Stufe 3–5, Boss Rasselbein): Klapperskelette setzen sich nach dem Fall einmal wieder zusammen (außer durch Feuer oder Licht), Skelett-Bogner, Irrlichter, flinke Grabwichtel. Rasselbein holt neue Skelette und lädt den Knochensturm, der die ganze Gruppe trifft und sich nicht unterbrechen lässt.

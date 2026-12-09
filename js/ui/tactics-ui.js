@@ -156,8 +156,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0); break;
         case 'stunned': floatText(x, headY(ev.ref, r) - 20, '💫 setzt aus', '#F2C14E', 14, 1.1); dur = Math.max(dur, 0.7); break;
         case 'interrupt': floatText(x, headY(ev.ref, r) - 40, 'Unterbrochen!', '#8BD17A', 15, 1.3); break;
-        case 'charge': rings.push({ x, y: gy() - 50, r: 10, max: 70, life: 0.6, maxLife: 0.6, color: '#F08A70' }); break;
-        case 'summon': floatText(x, headY(ev.ref, r) - 20, 'Ein Schamane eilt herbei!', '#8BD17A', 12, 1.3); dur = Math.max(dur, 0.6);
+        case 'charge': { rings.push({ x, y: gy() - 50, r: 10, max: 90, life: 0.8, maxLife: 0.8, color: '#F08A70' });
+          const ce = r.battle?.enemies.find((e) => key(T.eref(e)) === key(ev.ref)), sp = ce && chargeOf(ce);
+          if (sp) { banner = { text: `${sp.icon} ${ENEMIES[ce.key].name} holt aus!`, life: 1.6, max: 1.6, color: '#F08A70' }; dur = Math.max(dur, 1.1); }
+          break; }
+        case 'summon': floatText(x, headY(ev.ref, r) - 20, `${ENEMIES[ev.key]?.name || 'Verstärkung'} eilt herbei!`, '#8BD17A', 12, 1.3); dur = Math.max(dur, 0.6);
           T.noteSeen(bestiary(), [ev.key]); break;
         case 'swap': dur = Math.max(dur, 0.4); break;
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
@@ -227,7 +230,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     let intent = '';
     if (m && !u.acted) {
       const tg = T.intentTargets(r, u).map((id) => HEROES[id].name).join(' + ');
-      intent = `Vorhaben: ${m.icon} ${m.name}${tg ? ' → ' + tg : ''}${m.heal ? ' (heilt einen Verbündeten)' : ''}${m.charge ? ' (nächste Runde ein schwerer Schlag auf Platz 1–2!)' : ''}`;
+      intent = `Vorhaben: ${m.icon} ${m.name}${tg ? ' → ' + tg : ''}${m.heal ? ' (heilt einen Verbündeten)' : ''}`;
+      if (m.charge || u.charging) intent += ' · ' + (u.charging ? chargeWarn({ battle: { enemies: [u] } }) : 'Lädt einen schweren Angriff auf!');
     } else if (u.acted) intent = 'Hat in dieser Runde schon gehandelt.';
     const kind = KIND_DE[ENEMIES[u.key].kind] || ENEMIES[u.key].kind;
     const shield = (d.shieldBy && r.battle.enemies.some((e) => e.key === d.shieldBy) ? ' · 🟢 durch den Schamanen geschützt (−70 % Schaden)' : '')
@@ -280,14 +284,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (k === ctrlKey) return;
     ctrlKey = k;
     // Info-Zeile
-    let title = '', text = '';
+    let title = '', text = '', warn = false;
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'; }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'; warn = !!chargeWarn(r); }
     }
     const loreBtn = info?.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(info.lore) }, '📖 Steckbrief') : null;
-    infoEl.replaceChildren(...(loreBtn ? [loreBtn] : []), h('b', {}, title), h('span', {}, text));
+    infoEl.replaceChildren(...(loreBtn ? [loreBtn] : []), h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
     infoEl.hidden = !title;
     // Knöpfe
     const kids = [];
@@ -370,6 +374,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
   const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
+  // Aufgeladene Angriffe: was nächste Runde kommt
+  function chargeOf(e) { return e.charging ? TAC_ENEMIES[e.key].special?.[e.charging] : null; }
+  function chargeWarn(r) {
+    const e = r.battle?.enemies.find((x) => x.charging); if (!e) return '';
+    const sp = chargeOf(e); if (!sp) return '';
+    const who = sp.all ? (sp.reach.length >= 4 ? 'alle Helden' : `alle auf Platz ${sp.reach[0]}–${sp.reach[sp.reach.length - 1]}`) : `Platz ${sp.reach.join('/')}`;
+    return `⚠️ ${ENEMIES[e.key].name} holt aus: ${sp.icon} ${sp.name.replace(/!$/, '')} trifft gleich ${who} (${sp.dmg[0]}–${sp.dmg[1]} Schaden). ${sp.unstoppable ? 'Nicht zu unterbrechen – heilen, schützen oder tauschen!' : 'Betäuben unterbricht es!'}`;
+  }
   // Lauf abrechnen (einmal): Gold heim, Fortschritt zählen
   function settleRun(r) {
     if (r.settled) return;
@@ -668,6 +680,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const valid = selected && curU && !curU.key ? T.targetsFor(r, curU, selected).map(key) : [];
     const targeted = {};
     if (b) for (const e of b.enemies) if (!e.acted) for (const id of T.intentTargets(r, e)) targeted[id] = (targeted[id] || 0) + 1;
+    const doomed = new Set();
+    if (b) for (const e of b.enemies) if (e.charging) for (const id of T.intentTargets(r, e)) doomed.add(id);
 
     // Positionen gleiten
     const heroes = heroList(r);
@@ -706,6 +720,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Helden
     heroes.forEach((hero, i) => {
       const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale();
+      if (doomed.has(hero.id) && !hero.down) dangerZone(x, G, sc);
       ctx.save(); ctx.translate(x, G); ctx.scale(sc, sc);
       drawHero(ctx, hero.id, 0, 0, { t, lunge: f.lunge, shake: f.shake, down: hero.down });
       ctx.restore();
@@ -719,12 +734,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Gegner
     if (b) b.enemies.forEach((e, i) => {
       const ref = T.eref(e), x = pos.get(key(ref)), f = fxOf(ref), sc = enemyScale(e);
+      if (e.charging) chargeAura(x, G, sc);
       drawEnemy(ctx, e.key, x, G, { t: t + e.uid, shake: f.shake, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
       if (f.lunge > 0) { /* Gegner „springen“ nicht, Schütteln reicht */ }
       hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F');
       const top = headY(ref, r);
       statusIcons(e, x, top - 4);
       if (!e.acted) intentBubble(r, e, x, top - 26);
+      if (e.charging) chargeTag(e, x, top - 50);
       slotLabel(x, G + 30, i + 1);
       if (valid.includes(key(ref)) && selected) previewText(x, top - 52, T.preview(r, curU, selected, ref));
     });
@@ -831,6 +848,33 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 15); ctx.lineTo(4, 10); ctx.fill();
     ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(m.icon, 0, -1);
+    ctx.restore();
+  }
+  // Aufgeladener Angriff: rotes Glühen hinter dem Gegner, Schild mit Namen, Gefahrenzone unter den Zielen
+  function chargeAura(x, G, sc) {
+    const p = 0.7 + Math.sin(t * 7) * 0.3, rr = 52 * Math.max(0.8, sc);
+    const g = ctx.createRadialGradient(x, G - rr * 0.8, 4, x, G - rr * 0.8, rr * 1.3);
+    g.addColorStop(0, `rgba(255,80,50,${0.75 * p})`); g.addColorStop(0.6, `rgba(255,80,50,${0.35 * p})`); g.addColorStop(1, 'rgba(255,80,50,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rr * 1.4, G - rr * 2.2, rr * 2.8, rr * 2.4);
+  }
+  function chargeTag(e, x, y) {
+    const sp = chargeOf(e); if (!sp) return;
+    const txt = `${sp.icon} ${sp.name.replace(/!$/, '')}`, pulse = 1 + Math.sin(t * 8) * 0.06;
+    ctx.save(); ctx.translate(Math.min(W - 60, Math.max(60, x)), y); ctx.scale(pulse, pulse);
+    ctx.font = '900 12px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(txt).width + 18;
+    ctx.fillStyle = '#E2553F'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -11, w, 22, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFF4E6'; ctx.fillText(txt, 0, 1);
+    ctx.restore();
+  }
+  function dangerZone(x, G, sc) {
+    const a = 0.7 + Math.sin(t * 7) * 0.3, rw = gap() * 0.48;
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(255,80,50,.55)'; ctx.strokeStyle = '#FF6A4D'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(x, G + 1, rw, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Warnzeichen über dem Kopf
+    ctx.globalAlpha = 1; ctx.font = '900 16px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeText('!', x - 13, G - 92 * sc); ctx.fillStyle = '#FF6A4D'; ctx.fillText('!', x - 13, G - 92 * sc);
     ctx.restore();
   }
   function targetMark(x, y, n) {
