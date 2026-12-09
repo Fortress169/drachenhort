@@ -746,9 +746,9 @@ export const TAC_VILLAGE = {
 export const TAC_EPOCHS = [
   { name: 'Dorf', icon: '🏡', maxLevel: 3, plots: 0 },
   { name: 'Stadt', icon: '🏘️', maxLevel: 5, plots: 1, need: 3, boss: 2, gold: 300,
-    gain: ['Gebäude bis Stufe 5', 'ein Bauplatz: Schmiede oder Magierturm', 'neues Aussehen: Steinmauer ums Dorf'] },
+    gain: ['Gebäude bis Stufe 5', 'ein Bauplatz: Schmiede oder Magierturm'] },
   { name: 'Burg', icon: '🏰', maxLevel: 5, plots: 2, need: 5, boss: 4, gold: 1000, chestBonus: 0.25,
-    gain: ['zweiter Bauplatz', 'Schatztruhe +25 % Ertrag', 'neues Aussehen: Burgmauer mit Türmen'] },
+    gain: ['zweiter Bauplatz', 'Schatztruhe +25 % Ertrag'] },
 ];
 // Sondergebäude auf den Bauplätzen (je 3 Stufen)
 export const TAC_SPECIAL = {
