@@ -11,6 +11,7 @@ export function drawAreaBackdrop(ctx, area, W, H, G, t = 0, o = {}) {
   const big = o.small ? 0.55 : 1;
   if (A.graveyard) graveyard(ctx, pal, W, G, t, big);
   else if (A.steppe) steppe(ctx, pal, W, G, t, big);
+  else if (A.frost) frost(ctx, pal, W, G, t, big);
   else cave(ctx, pal, W, G, big);
   ctx.restore();
   ctx.fillStyle = pal.ground; ctx.fillRect(0, G, W, H - G);
@@ -79,4 +80,33 @@ function steppe(ctx, pal, W, G, t, k) {
   // Staubwolke
   ctx.fillStyle = 'rgba(255,240,210,.3)';
   const dx = ((t * 14) % (W + 100)) - 50; ellipse(ctx, dx, G - 4, 34 * k + 10, 6); ctx.fill();
+}
+
+function frost(ctx, pal, W, G, t, k) {
+  // Schneegipfel
+  for (const [mx, mw, mh, c] of [[0.25, 0.55, 70, pal.far], [0.72, 0.6, 88, pal.far], [0.5, 0.42, 52, pal.mid]]) {
+    const x = W * mx, w = W * mw, hh = mh * k + 10;
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w / 2, G); ctx.lineTo(x, G - hh); ctx.lineTo(x + w / 2, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.moveTo(x - w * 0.12, G - hh * 0.72); ctx.lineTo(x, G - hh); ctx.lineTo(x + w * 0.12, G - hh * 0.72);
+    ctx.lineTo(x + w * 0.05, G - hh * 0.66); ctx.lineTo(x - w * 0.02, G - hh * 0.74); ctx.closePath(); ctx.fill();
+  }
+  // Tannen
+  for (const [bx, s] of [[0.07, 1], [0.15, 0.75], [0.9, 1.1], [0.97, 0.8]]) {
+    const x = W * bx, hh = (30 * s) * k + 8;
+    ctx.fillStyle = pal.trunk; ctx.fillRect(x - 2, G - 6, 4, 6);
+    ctx.fillStyle = pal.pine; ctx.beginPath(); ctx.moveTo(x - hh * 0.38, G - 5); ctx.lineTo(x, G - hh); ctx.lineTo(x + hh * 0.38, G - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pal.snow; ctx.beginPath(); ctx.moveTo(x - hh * 0.14, G - hh * 0.64); ctx.lineTo(x, G - hh); ctx.lineTo(x + hh * 0.14, G - hh * 0.64); ctx.closePath(); ctx.fill();
+  }
+  // Eiskristalle am Boden
+  ctx.fillStyle = pal.ice;
+  for (const cx of [0.3, 0.62]) {
+    const x = W * cx;
+    for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x + j * 7 - 3, G); ctx.lineTo(x + j * 7, G - (18 - Math.abs(j) * 7) * k - 3); ctx.lineTo(x + j * 7 + 3, G); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  // Schneeflocken
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for (let i = 0; i < 18; i++) {
+    const x = ((i * 53 + t * 9 + Math.sin(t + i) * 8) % (W + 10)), y = ((i * 37 + t * (14 + (i % 4) * 4)) % (G + 10));
+    circle(ctx, x, y, (i % 3) * 0.6 + 1.2); ctx.fill();
+  }
 }

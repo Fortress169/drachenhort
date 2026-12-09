@@ -264,7 +264,7 @@ function endRound(run) {
   }
   // Zustände laufen am Rundenende ab
   for (const u of [...run.heroes, ...run.battle.enemies]) {
-    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow', 'blind', 'poison', 'broken']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
+    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow', 'blind', 'poison', 'broken', 'melted']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
   }
   return ev;
 }
@@ -327,6 +327,7 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false) {
     const sb = enemyDef(target).shieldBy;
     if (sb && run.battle.enemies.some((e) => e.key === sb && e.hp > 0)) { m *= 1 - TAC.shamanShield; shield = true; }
     if (armored(target, element)) { m *= 1 - enemyDef(target).armor; armor = true; }
+    if (iced(target, element)) { m *= 1 - enemyDef(target).iceArmor; armor = true; }
   }
   if (target.st.guard) m *= 1 - (target.st.guardV || 0);
   if (!target.key && target.mods?.armor) m *= 1 - target.mods.armor;
@@ -336,6 +337,8 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false) {
 }
 // Panzer schluckt Schaden – außer Blitz, Gift oder wenn er durch Betäuben gebrochen ist
 const armored = (t, element) => !!(t.key && enemyDef(t).armor && element !== 'blitz' && element !== 'poison' && !t.st.broken);
+// Eispanzer schluckt Schaden – außer Feuer oder wenn er gerade geschmolzen ist
+const iced = (t, element) => !!(t.key && enemyDef(t).iceArmor && element !== 'feuer' && !t.st.melted);
 // Geheimnis eines Bosses wurde sichtbar (die Oberfläche trägt es ins Bestiarium ein)
 function secret(ev, key, id) { if (TAC_BOSS_LORE[key]?.secrets.some((x) => x.id === id)) ev.push({ t: 'secret', key, id }); }
 function applyHit(run, target, d, ev, element) {
@@ -343,7 +346,11 @@ function applyHit(run, target, d, ev, element) {
   target.hp -= d.amount;
   ev.push({ t: 'hit', ref, amount: d.amount, crit: d.crit, eff: d.eff, shield: d.shield, armor: d.armor, element });
   if (d.shield) secret(ev, target.key, 'schutz');
-  if (d.armor) secret(ev, target.key, 'panzer');
+  if (d.armor) secret(ev, target.key, enemyDef(target).iceArmor ? 'eispanzer' : 'panzer');
+  if (target.key && element === 'feuer' && enemyDef(target).iceArmor && target.hp > 0) {
+    if (!target.st.melted) ev.push({ t: 'status', ref, text: '🔥 Eispanzer schmilzt!' });
+    target.st.melted = TAC.brokenTurns; secret(ev, target.key, 'eispanzer');
+  }
   if (target.key && target.hp > 0 && enemyDef(target).rage && !target.st.rage && target.hp < target.maxHp * TAC.rageAt) {
     target.st.rage = 1;
     ev.push({ t: 'enrage', ref });
@@ -440,6 +447,7 @@ function damageNoCrit(run, from, t, base, element = 'phys') {
     const sb = enemyDef(t).shieldBy;
     if (sb && run.battle.enemies.some((e) => e.key === sb)) m *= 1 - TAC.shamanShield;
     if (armored(t, element)) m *= 1 - enemyDef(t).armor;
+    if (iced(t, element)) m *= 1 - enemyDef(t).iceArmor;
   }
   return Math.max(1, Math.round(base * m));
 }

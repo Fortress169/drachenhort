@@ -15,12 +15,12 @@ import { openModal, toast } from './modal.js';
 const ENDED = ['won', 'lost', 'retreat'];
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
 // Belohnung eines Raums als kurzer Text
-export function rewardText(type, area = 1) {
+export function rewardText(type, area = 1, first = false) {
   const R = TAC_RUN, g = T.goldRange(area, type), item = TAC_ITEMS.drops[type];
   if (!g) return type === 'rest' ? 'Rast: heilt die Gruppe' : type === 'event' ? 'Überraschung' : '';
   const it = !item ? '' : item.chance >= 1 ? ' + sicher Ausrüstung' : ` + ${Math.round(item.chance * 100)} % Ausrüstung`;
   const sup = type === 'elite' ? ` + ${R.eliteReward} Vorräte` : type === 'chest' ? ` + ${R.chest[0]}–${R.chest[1]} Vorräte` : '';
-  return `💰 ${g[0]}–${g[1]} Gold${sup}${it}`;
+  return `💰 ${g[0]}–${g[1]} Gold${sup}${it}${first && type === 'boss' ? ' + 🏆 Erstsieg-Bonus' : ''}`;
 }
 
 export function createHome({ getState, persist, openRun, collectChest }) {
@@ -68,7 +68,7 @@ export function createHome({ getState, persist, openRun, collectChest }) {
       const c = selected(r), n = r.layer + 1;
       if (!c) return ['START', `Stufe ${stageName(n)} · Tippe einen leuchtenden Raum an`, true];
       const room = TAC_ROOMS[c.node.type];
-      return ['START', `Stufe ${stageName(n)} · ${room.icon} ${c.node.type === 'boss' ? ENEMIES[T.bossKey(r)].name : `${room.name}: ${c.node.name}`}`, false, rewardText(c.node.type, r.area || 1)];
+      return ['START', `Stufe ${stageName(n)} · ${room.icon} ${c.node.type === 'boss' ? ENEMIES[T.bossKey(r)].name : `${room.name}: ${c.node.name}`}`, false, rewardText(c.node.type, r.area || 1, !WD.cleared(getState(), r.area || 1))];
     }
     if (r.phase === 'ready' || r.phase === 'battle') return ['WEITER', `Stufe ${stageName(r.layer)} · Kampf fortsetzen`];
     return ['WEITER', `Stufe ${stageName(r.layer)} · ${TAC_ROOMS[r.phase]?.name || 'Raum'}`];

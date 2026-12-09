@@ -159,6 +159,27 @@ export const TAC_ENEMIES = {
     { id: 'kriegsaxt', name: 'Kriegsaxt', icon: '🪓', reach: [1, 2], dmg: [10, 13], weight: 3 },
     { id: 'kriegshorn', name: 'Bläst ins Kriegshorn', icon: '📯', summon: 'orkRaufbold', weight: 6, maxCount: { orkRaufbold: 2 }, cooldown: 2 },
     { id: 'schlachtruf', name: 'Schlachtruf', icon: '📣', rally: 0.25, turns: 2, weight: 2, cooldown: 4 } ] },
+
+  // ---------- Frostgipfel (Frostwesen: Feuer stark, Eis schwach; Frostgeister sind Geister: Waffen nur halb) ----------
+  eiskobold: { hp: 17, speed: 5, moves: [
+    { id: 'eiszapfen', name: 'Eiszapfen', icon: '🧊', reach: [3, 4], dmg: [6, 8], weight: 2 },
+    { id: 'frostbiss', name: 'Frostbiss', icon: '❄️', reach: [1, 2], dmg: [5, 7], slow: 1, weight: 2 } ] },
+  // Rudel: +10 % Schaden je anderem Gegner, der noch steht
+  frostwolf: { hp: 16, speed: 8, dodge: 0.15, horde: 0.1, moves: [
+    { id: 'rudelbiss', name: 'Rudelbiss', icon: '🐺', reach: [1, 2, 3], dmg: [6, 8], weight: 1 } ] },
+  yeti: { hp: 36, speed: 1, moves: [
+    { id: 'pranke', name: 'Pranke', icon: '🐾', reach: [1, 2], dmg: [8, 11], weight: 3 },
+    { id: 'schneeball', name: 'Hebt einen Schneeball …', icon: '⏳', charge: 'lawinenwurf', weight: 2, every: 3 } ],
+    special: { lawinenwurf: { id: 'lawinenwurf', name: 'Lawinenwurf!', icon: '☃️', reach: [1, 2], all: true, dmg: [11, 14] } } },
+  frostgeist: { hp: 14, speed: 6, moves: [
+    { id: 'frosthauch', name: 'Frosthauch', icon: '🌬️', reach: [1, 2, 3, 4], dmg: [3, 5], slow: 2, weight: 2 },
+    { id: 'eisblick', name: 'Eisblick', icon: '👁️', reach: [2, 3, 4], dmg: [6, 8], weight: 1 } ] },
+  // iceArmor: schluckt Schaden, nur Feuer geht hindurch und schmilzt ihn ein paar Runden lang
+  glitzerkralle: { hp: 265, speed: 3, boss: true, rage: true, iceArmor: 0.5, moves: [
+    { id: 'krallen', name: 'Kristallkrallen', icon: '⚔️', reach: [1, 2], dmg: [12, 15], weight: 3 },
+    { id: 'luftholen', name: 'Holt tief Luft …', icon: '⏳', charge: 'frostatem', weight: 3, every: 3 },
+    { id: 'kristallruf', name: 'Lässt Eiskristalle klirren', icon: '💎', summon: 'eiskobold', weight: 5, maxCount: { eiskobold: 2 }, cooldown: 3 } ],
+    special: { frostatem: { id: 'frostatem', name: 'Frostatem!', icon: '🌨️', reach: [1, 2, 3, 4], all: true, dmg: [7, 9], slow: 2 } } },
 };
 
 // Raumtypen auf der Karte
@@ -252,8 +273,30 @@ export const TAC_AREAS = {
              chest: ['Ork-Beutekiste', 'Händlerkarren'], rest: ['Wasserloch', 'Windschatten'], event: ['Rauchzeichen', 'Seltsamer Ort'], boss: ['Grimmzahns Zelt'] },
     events: ['orklager', 'wasserloch', 'sturm', 'schrein', 'bruecke'],
     won: 'Grimmzahn ist besiegt, seine Horde zerstreut sich in alle Winde.' },
+  4: { name: 'Frostgipfel', short: 'den Gipfel', level: '7–10', scale: { hp: 1.85, dmg: 1.78 }, reward: 2.8, xp: 4.5,
+    entry: ['eiskobold', 'eiskobold', 'frostwolf'],
+    fights: [
+      ['frostwolf', 'frostwolf', 'eiskobold'],
+      ['yeti', 'eiskobold', 'frostgeist'],
+      ['eiskobold', 'frostwolf', 'frostgeist'],
+      ['frostwolf', 'frostwolf', 'frostwolf'],
+      ['yeti', 'frostwolf', 'eiskobold'],
+      ['eiskobold', 'frostgeist', 'frostgeist'],
+    ],
+    elites: [
+      { enemies: ['yeti', 'frostwolf', 'frostwolf', 'eiskobold'], elite: 0 },
+      { enemies: ['frostwolf', 'frostwolf', 'frostwolf', 'frostgeist'], elite: 3 },
+      { enemies: ['yeti', 'eiskobold', 'frostgeist', 'frostgeist'], elite: 0 },
+    ],
+    boss: ['glitzerkralle', 'eiskobold', 'frostgeist'],
+    names: { fight: ['Verschneiter Pass', 'Eisfeld', 'Gletscherzunge', 'Wolfsschlucht', 'Kristallhang'], elite: ['Yeti-Höhle', 'Rudelplatz', 'Eiswand'],
+             chest: ['Eingefrorene Kiste', 'Verlassenes Bergcamp'], rest: ['Warme Quelle', 'Windstille Hütte'], event: ['Glitzern im Schnee', 'Steiler Grat'], boss: ['Glitzerkralles Hort'] },
+    events: ['eisgrotte', 'quelle', 'spalte', 'schrein', 'bruecke'],
+    won: 'Glitzerkralle ist besiegt! Der Hort glitzert – und der Gipfel gehört euch.' },
 };
-export const TAC_MAX_AREA = 3; // Frostgipfel folgt in Teil 2
+export const TAC_MAX_AREA = 4;
+// Erster Sieg über einen Gebiets-Boss: einmaliger Bonus (Gold × Gebiets-Belohnung, sicheres Teil dieser Seltenheit)
+export const TAC_FIRST_CLEAR = { gold: 120, rarity: 3 };
 
 // Ereignisse: Text, dann 2 Möglichkeiten. Ergebnisse werden ausgewürfelt (p = Wahrscheinlichkeit).
 // Wirkungen: heal/dmg (je Held, Anteil der max. LP), supply, maxHp (je Held, bleibt für diesen Lauf), buff (nächster Kampf, Runden)
@@ -368,6 +411,34 @@ export const TAC_EVENTS = {
       { label: 'Unterstellen', outcomes: [{ p: 1, text: 'Ihr wartet unter einem Felsvorsprung und verschnauft.', heal: 0.1 }] },
     ],
   },
+  eisgrotte: {
+    title: 'Eine glitzernde Grotte',
+    text: 'In den Eiswänden sind Kratzspuren riesiger Krallen. Zwischen den Kristallen liegt ein halb erfrorener Bergsteiger.',
+    options: [
+      { label: 'Kratzspuren lesen', outcomes: [{ p: 1, text: 'Fizzwick betrachtet die Spuren lange. „Ich weiß jetzt, wie sie kämpft.“', secret: true }] },
+      { label: 'Bergsteiger wärmen', outcomes: [
+        { p: 0.7, text: 'Er taut auf und schenkt euch zum Dank seinen Proviant.', supply: { heiltrank: 1, verband: 1 } },
+        { p: 0.3, text: 'Er taut auf, niest – und rennt davon. Euch ist jetzt kalt.', dmg: 0.1 } ] },
+    ],
+  },
+  quelle: {
+    title: 'Eine heiße Quelle',
+    text: 'Mitten im Schnee dampft ein Becken mit warmem Wasser. Daneben wachsen rote Feuerbeeren.',
+    options: [
+      { label: 'Baden', outcomes: [{ p: 1, text: 'Wohlig warm. Alle kommen wieder zu Kräften.', heal: 0.35 }] },
+      { label: 'Feuerbeeren pflücken', outcomes: [{ p: 1, text: 'Fizzwick braut daraus einen Feuertrank. Gegen Eis genau das Richtige.', supply: { feuertrank: 1 } }] },
+    ],
+  },
+  spalte: {
+    title: 'Eine Gletscherspalte',
+    text: 'Der Weg endet an einer tiefen Spalte. Eine Schneebrücke führt hinüber – oder ein langer Umweg.',
+    options: [
+      { label: 'Über die Schneebrücke', outcomes: [
+        { p: 0.6, text: 'Sie hält! Drüben steht eine vergessene Vorratskiste.', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.4, text: 'Die Brücke bricht ein Stück. Ihr rettet euch, aber es tut weh.', dmg: 0.18 } ] },
+      { label: 'Umweg gehen', outcomes: [{ p: 1, text: 'Lang und kalt, aber sicher.' }] },
+    ],
+  },
 };
 
 // Boss-Steckbrief: Werte und einfache Angriffe sind sofort bekannt, die Geheimnisse lernt man
@@ -400,6 +471,15 @@ export const TAC_BOSS_LORE = {
       { id: 'wut', text: '😡 Unter der Hälfte seiner LP macht er 30 % mehr Schaden.' },
     ],
   },
+  glitzerkralle: {
+    hint: 'Der Frostwyrm schläft auf einem Berg aus Kristallen. Ihre Schuppen sind aus Eis – und Eis hat eine Schwäche.',
+    secrets: [
+      { id: 'eispanzer', text: '🧊 Ihr Eispanzer schluckt die Hälfte jedes Schadens. Nur Feuer geht hindurch – und schmilzt den Panzer 2 Runden lang.' },
+      { id: 'frostatem', text: '⏳ „Holt tief Luft“ kündigt den Frostatem an: trifft die ganze Gruppe und verlangsamt. Betäuben unterbricht ihn.' },
+      { id: 'rufen', text: '💎 Mit klirrenden Kristallen ruft sie Eiskobolde, bis zwei neben ihr stehen.' },
+      { id: 'wut', text: '😡 Unter der Hälfte ihrer LP macht sie 30 % mehr Schaden.' },
+    ],
+  },
 };
 
 // Wer kommentiert was (Bildkarten). hero: bevorzugter Sprecher, sonst jemand aus der Gruppe.
@@ -412,6 +492,7 @@ export const TAC_LINES = {
   bossByArea: {
     2: [{ hero: 'sela', text: 'Rasselbein ruht. Endlich können die Toten schlafen.' }],
     3: [{ hero: 'bruno', text: 'Grimmzahns Horde ist zerstreut. Die Steppe atmet auf!' }],
+    4: [{ hero: 'fizzwick', text: 'Ein Drache! Wir haben einen echten Drachen besiegt! Das glaubt uns im Dorf keiner.' }],
   },
   ready:  [{ hero: 'bruno', text: 'Aufstellung prüfen, dann los!' }, { hero: 'wren', text: 'Ich hab sie im Blick.' }],
   bossReady: [{ hero: 'bruno', text: 'Da ist er. Denkt an das, was wir über ihn wissen.' }],
@@ -427,6 +508,9 @@ export const TAC_LINES = {
     nebel: { hero: 'wren', text: 'Ich sehe nichts. Und ich sehe sonst alles.' },
     orklager: { hero: 'nyx', text: 'Schläft wie ein Stein. Das ist meine Spezialität.' },
     wasserloch: { hero: 'sela', text: 'Frisches Wasser. Ein Geschenk in dieser Hitze.' },
+    eisgrotte: { hero: 'fizzwick', text: 'Diese Krallenspuren … das war kein Wolf.' },
+    quelle: { hero: 'sela', text: 'Warmes Wasser! Wer hätte das hier oben gedacht.' },
+    spalte: { hero: 'wren', text: 'Ich geh zuerst. Ich bin die Leichteste.' },
     sturm: { hero: 'bruno', text: 'Augen zu und durch. Oder lieber nicht durch?' },
   },
 };

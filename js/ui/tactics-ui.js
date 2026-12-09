@@ -19,7 +19,7 @@ const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
-const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', rage: '😡' };
+const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡' };
 const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard: 'geschützt', taunt: 'zieht Angriffe auf sich', buff: 'gesegnet (+30 % Schaden)', slow: 'verlangsamt',
   poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)' };
 
@@ -235,7 +235,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     } else if (u.acted) intent = 'Hat in dieser Runde schon gehandelt.';
     const kind = KIND_DE[ENEMIES[u.key].kind] || ENEMIES[u.key].kind;
     const shield = (d.shieldBy && r.battle.enemies.some((e) => e.key === d.shieldBy) ? ' · 🟢 durch den Schamanen geschützt (−70 % Schaden)' : '')
-      + (d.armor && !u.st.broken ? ` · 🛡️ Panzer (−${Math.round(d.armor * 100)} %, außer Blitz/Gift)` : '');
+      + (d.armor && !u.st.broken ? ` · 🛡️ Panzer (−${Math.round(d.armor * 100)} %, außer Blitz/Gift)` : '')
+      + (d.iceArmor ? (u.st.melted ? ' · 💧 Eispanzer geschmolzen!' : ` · 🧊 Eispanzer (−${Math.round(d.iceArmor * 100)} %, außer Feuer)`) : '');
     return { title: `${name} · Platz ${T.enemySlot(r, u.uid)}`, lore: u.key, text: `LP ${u.hp}/${u.maxHp} · Tempo ${d.speed} · ${kind}${shield}${st ? ' · ' + st : ''}\n${intent}` };
   }
 
@@ -352,6 +353,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const R = TAC_RUN, g = T.goldRange(run(), type);
     if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${R.eliteReward} Vorräte`;
     if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${R.chest[0]}–${R.chest[1]} Vorräte`;
+    if (type === 'boss' && !WD.cleared(getState(), run().area || 1)) return `💰 ${g[0]}–${g[1]} Gold + 🏆 Erstsieg-Bonus (${WD.firstClearGold(run().area || 1)} Gold + episches Teil)`;
     if (g) return `💰 ${g[0]}–${g[1]} Gold`;
     return '';
   }
@@ -373,6 +375,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const n = r.loot.items?.length || 0;
     return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
+  const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
+    h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, 'und ein episches Teil – liegt schon in der Tasche'), itemChip(r.firstClear.item)) : null);
   const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
   // Aufgeladene Angriffe: was nächste Runde kommt
   function chargeOf(e) { return e.charging ? TAC_ENEMIES[e.key].special?.[e.charging] : null; }
@@ -392,6 +396,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;
     if (r.phase === 'won') {
+      r.firstClear = WD.grantFirstClear(s, r.area || 1, r.heroes.map((x) => x.id));
       const opened = WD.recordBossWin(s, r.area || 1);
       if (opened) { r.opened = opened; toast(`🗺️ Neues Gebiet offen: ${T.areaDef(opened).name}`); }
     }
@@ -475,7 +480,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
         picCard('👑', 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
-        lootLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
+        lootLine(r), firstLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
         picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
         injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));

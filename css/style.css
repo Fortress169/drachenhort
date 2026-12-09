@@ -1105,3 +1105,7 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .wm-plate:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 1px 0 var(--ink); }
 /* v0.18.1 Warnung bei aufgeladenen Angriffen */
 .tac-info .tac-warn { color: #FFB4A2; font-weight: 800; }
+/* v0.19 Erstsieg-Bonus */
+.tac-first { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 2px solid #B8862B; border-radius: 14px; background: #FFF2C6; color: var(--ink); }
+.tac-first b { font-size: 16px; }
+.tac-first small { color: #85727A; font-weight: 700; }

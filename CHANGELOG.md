@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0 – Frostgipfel, Glitzerkralle und Erstsieg-Bonus (Schritt 4, Teil 2)
+- **Frostgipfel** (Stufe 7–10) ist offen, sobald Grimmzahn besiegt ist: Eiskobolde, Frostwölfe im Rudel (je mehr, desto bissiger), Yetis mit Lawinenwurf und Frostgeister, gegen die Waffen nur halb wirken. Eigener Hintergrund mit Schneefall, neue Ereignisse (Eisgrotte, heiße Quelle, Gletscherspalte).
+- **Glitzerkralle, der Frostwyrm**: Ihr Eispanzer schluckt die Hälfte jedes Schadens. Nur Feuer geht hindurch und schmilzt ihn 2 Runden lang (💧). „Holt tief Luft“ kündigt den Frostatem an, der alle trifft und verlangsamt; Betäuben unterbricht ihn. Sie ruft Eiskobolde zu Hilfe.
+- **Erstsieg-Bonus**: Der erste Sieg über den Boss eines Gebiets bringt einmalig viel Gold und ein sicheres episches Teil in der Stufe des Gebiets. Auf der Weltkarte und am Boss-Raum steht „🏆 Erstsieg-Bonus“, solange er noch zu holen ist.
+- Simulation (klug gespielt, seltene Ausrüstung): Frostgipfel mit Stufe 8 etwa jeder zweite Lauf, Stufe 9 etwa drei von vier, Stufe 10 fast immer.
+
 ## 0.18.2 – Debug „Zur Boss-Stufe“ repariert
 - Funktioniert jetzt auch vor dem Start eines Laufs und nach einem beendeten Lauf (vorher nur zwischen zwei Räumen). Danach öffnet sich direkt das Abenteuer; START führt zum Boss.
 - Erfahrung aus einem Lauf zählt immer für das Gebiet des Laufs.

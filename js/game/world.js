@@ -1,5 +1,6 @@
 // Welt-Fortschritt: welche Gebiete offen sind, wie oft ein Gebiet befreit wurde, Gebiet wechseln. Reine Logik.
-import { TAC_AREAS, TAC_MAX_AREA } from '../config/tactics.js';
+import { TAC_AREAS, TAC_MAX_AREA, TAC_FIRST_CLEAR } from '../config/tactics.js';
+import { makeItem } from './items.js';
 import * as T from './tactics.js';
 
 export const AREA_IDS = Object.keys(TAC_AREAS).map(Number).filter((n) => n <= TAC_MAX_AREA);
@@ -22,4 +23,14 @@ export function recordBossWin(s, a) {
   s.progress.wins++; s.progress.bossKills++;
   if (a === (s.progress.unlocked || 1) && a < TAC_MAX_AREA) { s.progress.unlocked = a + 1; return a + 1; }
   return 0;
+}
+
+// Bonus für den ersten Sieg über den Boss eines Gebiets (vor recordBossWin aufrufen). Gibt { gold, item } oder null zurück.
+export const firstClearGold = (a) => Math.round(TAC_FIRST_CLEAR.gold * T.areaDef(a).reward);
+export function grantFirstClear(s, a, heroIds) {
+  if (cleared(s, a) > 0) return null;
+  const gold = firstClearGold(a);
+  const item = makeItem({ rarity: TAC_FIRST_CLEAR.rarity, tier: a, heroIds });
+  s.gold += gold; s.stats.goldEarned += gold; s.items.push(item);
+  return { gold, item };
 }

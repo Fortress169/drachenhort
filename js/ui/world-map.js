@@ -33,7 +33,7 @@ export function createWorldMap({ getState, pick }) {
     if (!ready(n)) return ['soon', '❄️ kommt bald'];
     if (!WD.isOpen(s, n)) return ['locked', `🔒 Besiege ${ENEMIES[bossOf(n - 1)].name}`];
     const c = WD.cleared(s, n), here = (s.progress.area || 1) === n;
-    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : '')];
+    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : ' · 🏆 Erstsieg-Bonus')];
   }
   function updatePlates(s) {
     const k = JSON.stringify([s.progress, W, Hh]);
