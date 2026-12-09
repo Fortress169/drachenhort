@@ -20,12 +20,18 @@ export function createVillageUI({ getState, persist, rerender }) {
 
   function building(k, body, upgradeNote) {
     const s = getState(), lvl = VL.level(s, k), cost = VL.upgradeCost(s, k);
+    const stars = h('span', { class: 'bld-stars' }, Array.from({ length: V.maxLevel }, (_, i) => h('i', { class: i < lvl ? 'on' : '' }, '★')));
+    const up = cost != null
+      ? h('div', { class: 'bld-upbox' + (s.gold >= cost ? ' ready' : '') },
+        h('div', { class: 'bld-uptext' }, h('b', {}, `Ausbau auf Stufe ${lvl + 1}`), h('small', {}, upgradeNote)),
+        h('button', { class: 'btn btn-primary bld-upbtn', disabled: s.gold < cost, onClick: () => { if (VL.upgrade(s, k)) { toast(`⬆ ${B(k).name} ist jetzt Stufe ${VL.level(s, k)}!`); done(); } } },
+          h('b', {}, '⬆ Ausbauen'), h('small', {}, s.gold >= cost ? `${cost} Gold` : `${cost} Gold · fehlen ${cost - s.gold}`)))
+      : h('div', { class: 'bld-upbox max' }, h('b', {}, '★ Höchste Stufe erreicht'));
     return h('div', { class: 'card bld' },
       h('div', { class: 'bld-head' }, h('span', { class: 'bld-ico' }, B(k).icon),
-        h('div', {}, h('b', {}, B(k).name), h('small', {}, `Stufe ${lvl} · ${B(k).desc}`))),
-      ...body,
-      cost != null ? h('button', { class: 'btn btn-secondary bld-up', disabled: s.gold < cost, onClick: () => { if (VL.upgrade(s, k)) { toast(`${B(k).name} ist jetzt Stufe ${VL.level(s, k)}`); done(); } } },
-        h('span', {}, `⬆ Ausbauen · ${cost} Gold`), h('small', {}, upgradeNote)) : h('p', { class: 'muted small' }, 'Höchste Stufe erreicht.'));
+        h('div', {}, h('b', {}, B(k).name, ' ', stars), h('small', {}, `Stufe ${lvl} · ${B(k).desc}`))),
+      up,
+      ...body);
   }
 
   // ---------- Schatztruhe ----------
@@ -122,7 +128,7 @@ export function createVillageUI({ getState, persist, rerender }) {
         h('div', {}, h('b', {}, HEROES[id].name), h('small', {}, `noch ${fmtTime(s.heroes[id].injuredUntil - Date.now())}`)),
         h('button', { class: 'btn btn-primary mis-btn', disabled: !freeOk && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
           freeOk ? 'Heilen · frei' : `Heilen · ${VL.templeHealCost(s, id)} G`)))) : h('p', { class: 'muted small' }, 'Alle sind fit.'),
-    ], `−${V.temple.injuryCut} Std. Verletzung, −${Math.round(V.temple.costCut * 100)} % Heilkosten`);
+    ], `−${num(V.temple.injuryCut)} Std. Verletzung, −${Math.round(V.temple.costCut * 100)} % Heilkosten`);
   }
 
   // ---------- Kräuterhütte ----------
@@ -194,7 +200,8 @@ export function createVillageUI({ getState, persist, rerender }) {
       drawBuilding(ctx, k, VL.level(s, k), W * sp.x, Hh * sp.y, sc * sp.s, t + sp.x * 3, looks(s, k, now));
       const [txt, badge] = status(s, k, now), p = plates[k];
       setText(p.querySelector('small'), `Stufe ${VL.level(s, k)} · ${txt}`);
-      setText(p.querySelector('i'), badge); p.classList.toggle('alert', !!badge);
+      const c = VL.upgradeCost(s, k), canUp = c != null && s.gold >= c;
+      setText(p.querySelector('i'), badge || (canUp ? '⬆' : '')); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);
     }
   }
   function tab() {

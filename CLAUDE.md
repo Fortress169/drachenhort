@@ -114,6 +114,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.17.2 Teil-Fenster: Stärke-Gewinn je Held, bester hervorgehoben, „vorne“-Hinweis bei Schutz-Teilen (Wunsch: sehen, wem es am meisten bringt).
 - v0.17.3 Tasche zeigt nur nicht angelegte Teile (Wunsch des Nutzers).
 - v0.17.4 HS.syncRun: Stufe/Ränge/Ausrüstung wirken sofort im laufenden Lauf (bei jedem persist); Debug „Alle +1 Stufe“.
+- v0.17.5 Ausbau-Kasten mit großem Knopf in jedem Gebäude, ⬆ am Schild in der Szene (Ausbau war zu unscheinbar).
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.5 – Ausbau gut sichtbar
+- In jedem Gebäude steht der Ausbau jetzt direkt unter dem Bild in einem eigenen Kasten: „Ausbau auf Stufe n“, was er bringt, und ein großer goldener Knopf. Reicht das Gold, leuchtet der Kasten; sonst steht dort, wie viel noch fehlt.
+- Sterne neben dem Gebäudenamen zeigen die Stufe (★★☆☆☆).
+- In der Dorfszene zeigt ein grüner ⬆-Punkt am Schild, dass du dir einen Ausbau leisten kannst.
+
 ## 0.17.4 – Aufsteigen wirkt sofort
 - Fehler behoben: Während eines laufenden Abenteuers galten die Werte vom Start des Laufs. Aufsteigen, Fähigkeits-Ränge und Ausrüstung wirken jetzt sofort, auch mitten im Lauf; die Kampfkraft oben steigt mit. Erlittener Schaden bleibt erhalten.
 - Debug: neuer Knopf „Alle +1 Stufe“ (direkt aufsteigen, ohne Gold). „+100 EP“ gibt wie bisher nur Erfahrung – aufsteigen musst du dann auf der Heldenseite.

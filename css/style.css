@@ -1071,3 +1071,19 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .gain-row.worse { opacity: .8; }
 .pick-row .gain { grid-row: 1; grid-column: 2; font-size: 13px; }
 .gain-who small.gain-hint { color: #3F7F31; }
+
+/* ---------- v0.17.4: Ausbau gut sichtbar ---------- */
+.bld-stars { margin-left: 4px; font-size: 13px; letter-spacing: 1px; }
+.bld-stars i { font-style: normal; color: #D9CBB0; }
+.bld-stars i.on { color: var(--honey-dark); text-shadow: 0 0 0 var(--ink); }
+.bld-upbox { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border: 2px dashed #C9B48A; border-radius: 14px; background: var(--parchment); }
+.bld-upbox.ready { border: 2px solid var(--ink); background: #FFF2C6; box-shadow: 0 0 0 3px var(--honey); }
+.bld-upbox.max { grid-template-columns: 1fr; text-align: center; color: var(--honey-dark); }
+.bld-uptext { display: flex; flex-direction: column; min-width: 0; }
+.bld-uptext b { font-size: 15px; }
+.bld-uptext small { font-size: 12.5px; color: #85727A; font-weight: 700; }
+.bld-upbtn { min-height: 52px; padding: 4px 14px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.bld-upbtn b { font-size: 16px; }
+.bld-upbtn small { font-size: 11.5px; font-weight: 800; }
+.bld-upbox.ready .bld-upbtn { animation: shine 1.6s ease-in-out infinite; }
+.vl-plate.canup .vl-badge { display: flex; background: var(--moss); }
