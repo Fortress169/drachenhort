@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.2 – Wem bringt ein Teil am meisten?
+- Tippst du in der Tasche auf ein Teil, siehst du jetzt für jeden Helden eine Karte mit Bild, dem bisherigen Teil auf dem Platz und dem **Stärke-Gewinn (💪 +12)**. Sortiert vom größten Gewinn abwärts; der beste ist golden hervorgehoben mit „⭐ am meisten“.
+- Bei Helm, Rüstung und Teilen mit LP/Schutz steht bei den Helden auf Platz 1 und 2 „🛡️ vorne“: Sie werden am meisten getroffen.
+- Auch auf der Heldenseite zeigt die Teile-Auswahl jetzt den Stärke-Gewinn statt nur ▲/▼.
+
 ## 0.17.1 – Dorf zum Anschauen
 - **Gemaltes Dorf:** Der Dorf-Tab zeigt jetzt eine Szene mit Tempel, Taverne, Kräuterhütte und Schatzkammer. Jedes Gebäude sieht auf Stufe 1–2, 3–4 und 5 anders aus. Die Truhe vor der Schatzkammer füllt sich sichtbar mit Münzen, die Taverne raucht, aus dem Tempel strahlt Licht, wenn die kostenlose Heilung bereitsteht.
 - **Schilder an den Gebäuden** zeigen Stufe und Zustand (z. B. „75 % gefüllt“, „1 unterwegs“, „1 angeschlagen“). Ein roter Punkt bedeutet: Hier gibt es etwas zu tun.

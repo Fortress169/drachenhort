@@ -3,11 +3,11 @@ import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC } from 
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
-import { statText, sellValue, fits, itemScore } from '../game/items.js';
+import { statText, sellValue, fits } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
 import { drawHero } from './sprites.js';
 import { effectText, rankDiff } from './skill-text.js';
-import { HERO_COLORS } from './widgets.js';
+import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { openModal, toast } from './modal.js';
 
@@ -131,19 +131,29 @@ export function createHeroUI({ getState, persist, rerender }) {
     rerender();
   }
 
+  // Wie viel Stärke ein Teil einem Helden bringt (probeweise anlegen, danach alles wie vorher)
+  function gain(s, id, it) {
+    const before = powerOf(id, H.stats(s, id)), saved = JSON.stringify(s.equip);
+    H.equip(s, id, it.id);
+    const after = powerOf(id, H.stats(s, id));
+    s.equip = JSON.parse(saved);
+    return after - before;
+  }
+  const gainTag = (g) => h('span', { class: 'gain ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') }, g > 0 ? `💪 +${g}` : g < 0 ? `💪 ${g}` : '±0');
+
   // Teil für einen Platz wählen
   function pickItem(id, slot) {
     const s = getState(), cur = H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(slot)];
-    const list = s.items.filter((it) => it.slot === slot && fits(it, id) && it !== cur).sort((a, b) => itemScore(b) - itemScore(a));
+    const list = s.items.filter((it) => it.slot === slot && fits(it, id) && it !== cur).sort((a, b) => gain(s, id, b) - gain(s, id, a));
     const m = openModal({
       title: `${TAC_ITEMS.slots[slot].icon} ${TAC_ITEMS.slots[slot].name} für ${HEROES[id].name}`,
       body: h('div', { class: 'pick-list' },
         cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur), h('p', { class: 'small' }, statText(cur.stats))) : null,
         list.length ? list.map((it) => {
-          const w = H.wearer(s, it.id), diff = itemScore(it) - itemScore(cur);
+          const w = H.wearer(s, it.id), diff = gain(s, id, it);
           return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => { H.equip(s, id, it.id); m.close(); done(); } }),
             h('small', {}, statText(it.stats) + (w ? ` · trägt ${HEROES[w].name}` : '')),
-            h('span', { class: 'cmp ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') }, diff > 0 ? '▲ besser' : diff < 0 ? '▼ schwächer' : '='));
+            gainTag(diff));
         }) : h('p', { class: 'muted small' }, slot === 'waffe' ? `Noch keine Waffe für ${HEROES[id].name}. Waffen findest du in Läufen – Elite-Gegner geben immer ein Teil.` : 'Noch nichts Passendes. Teile findest du in Läufen – Elite-Gegner geben immer eins.')),
       buttons: [...(cur ? [{ label: 'Ablegen', onClick: () => { H.unequip(s, id, slot); done(); } }] : []), { label: 'Schließen' }],
     });
@@ -165,19 +175,30 @@ export function createHeroUI({ getState, persist, rerender }) {
   }
   function itemInfo(it) {
     const s = getState(), w = H.wearer(s, it.id), R = TAC_ITEMS.rarities[it.rarity];
-    const who = TAC_ROSTER.filter((id) => fits(it, id));
+    const defensive = !!(it.stats.hp || it.stats.armor);
+    const rows = TAC_ROSTER.filter((id) => fits(it, id))
+      .map((id) => ({ id, g: gain(s, id, it), cur: H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(it.slot)] }))
+      .map((r) => ({ ...r, front: defensive && s.party.indexOf(r.id) >= 0 && s.party.indexOf(r.id) < 2 }))
+      .sort((a, b) => (b.id === w) - (a.id === w) || b.g - a.g || b.front - a.front);
     const m = openModal({
       title: it.name,
       body: h('div', {},
         h('p', {}, h('b', { style: `color:${R.color}` }, R.name), ` · ${TAC_ITEMS.slots[it.slot].name}${it.hero ? ` · nur für ${HEROES[it.hero].name}` : ''}`),
         h('p', {}, statText(it.stats)),
         w ? h('p', { class: 'muted small' }, `Trägt gerade ${HEROES[w].name}.`) : null,
-        h('p', { class: 'small' }, h('b', {}, 'Anlegen bei:')),
-        h('div', { class: 'rank-pick' }, who.map((id) => {
-          const cur = H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(it.slot)], diff = itemScore(it) - itemScore(cur);
-          return h('button', { class: 'btn btn-secondary', disabled: w === id, onClick: () => { H.equip(s, id, it.id); m.close(); toast(`${HEROES[id].name} trägt jetzt ${it.name}`); done(); } },
-            `${HEROES[id].name} ${w === id ? '(trägt es)' : diff > 0 ? '▲' : diff < 0 ? '▼' : '='}`);
-        }))),
+        h('p', { class: 'small' }, h('b', {}, 'Wem bringt es am meisten?'), ' 💪 = Stärke-Gewinn gegenüber dem jetzigen Teil'),
+        h('div', { class: 'gain-list' }, rows.map(({ id, g, cur, front }, i) => {
+          const wears = w === id, best = i === 0 && g > 0 && !wears, inParty = s.party.includes(id);
+          return h('button', { class: 'gain-row' + (best ? ' best' : '') + (wears ? ' wears' : '') + (g < 0 ? ' worse' : ''), disabled: wears,
+            onClick: () => { H.equip(s, id, it.id); m.close(); toast(`${HEROES[id].name} trägt jetzt ${it.name}`); done(); } },
+            avatar(id, 40),
+            h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name + (inParty ? '' : ' ·  Reserve')),
+              front && !wears ? h('small', { class: 'gain-hint' }, `🛡️ vorne auf Platz ${s.party.indexOf(id) + 1}`) : null,
+              h('small', {}, wears ? 'trägt es gerade' : cur ? `statt ${cur.name} (${TAC_ITEMS.rarities[cur.rarity].name.toLowerCase()})` : 'Platz ist leer')),
+            wears ? h('span', { class: 'gain' }, '✔') : gainTag(g),
+            best ? h('i', { class: 'gain-best' }, '⭐ am meisten') : null);
+        })),
+        w ? h('p', { class: 'muted small' }, `Wenn du es jemand anderem gibst, legt ${HEROES[w].name} es ab.`) : null),
       buttons: [...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],
     });
   }
