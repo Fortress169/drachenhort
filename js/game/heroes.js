@@ -31,6 +31,20 @@ export function stats(s, id, now = Date.now()) {
   };
 }
 
+// Laufender Lauf: Stufe, Ränge und Ausrüstung sofort übernehmen. Erlittener Schaden bleibt, Gefallene bleiben am Boden.
+export function syncRun(s, now = Date.now()) {
+  const r = s.tactics;
+  if (!r?.heroes?.length || ['won', 'lost', 'retreat'].includes(r.phase)) return;
+  for (const x of r.heroes) {
+    if (!s.heroes[x.id]) continue;
+    const st = stats(s, x.id, now), lost = x.maxHp - x.hp;
+    if (st.maxHp !== x.maxHp) { x.maxHp = st.maxHp; if (!x.down) x.hp = Math.max(1, st.maxHp - lost); }
+    x.mods = { dmg: st.dmg, crit: st.crit, armor: st.armor, ranks: st.ranks };
+  }
+}
+// Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
+export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; }
+
 // Erfahrung verteilen (über der Gebietsgrenze nur ein Bruchteil). Gibt [{id, xp}] zurück.
 export function grantXp(s, ids, amount, area = s.progress.area) {
   const cap = G.areaCap[area] ?? TAC.maxLevel;

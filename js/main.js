@@ -17,7 +17,7 @@ import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
 let { state } = Save.load();
-function persist() { Save.save(state); }
+function persist() { HS.syncRun(state); Save.save(state); }
 
 const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
@@ -146,7 +146,8 @@ function openDebug() {
       h('div', { class: 'btn-grid' },
       btn('+100 Gold', () => { state.gold += 100; toast('+100 Gold'); }),
       btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
-      btn('+100 EP für alle', () => { HS.grantXp(state, Object.keys(state.heroes), 100, 99); toast('+100 EP'); }),
+      btn('+100 EP für alle', () => { HS.grantXp(state, Object.keys(state.heroes), 100, 99); toast('+100 EP – Aufsteigen auf der Heldenseite'); }),
+      btn('Alle +1 Stufe', () => { for (const id of Object.keys(state.heroes)) HS.debugLevel(state, id); toast('Alle eine Stufe höher (Punkte für Fähigkeiten auf der Heldenseite)'); }),
       btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i })); toast('4 Teile in der Tasche'); })),
       h('p', { class: 'sub' }, 'Zeit'),
       h('div', { class: 'btn-grid' },

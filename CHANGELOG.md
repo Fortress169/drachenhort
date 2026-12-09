@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4 – Aufsteigen wirkt sofort
+- Fehler behoben: Während eines laufenden Abenteuers galten die Werte vom Start des Laufs. Aufsteigen, Fähigkeits-Ränge und Ausrüstung wirken jetzt sofort, auch mitten im Lauf; die Kampfkraft oben steigt mit. Erlittener Schaden bleibt erhalten.
+- Debug: neuer Knopf „Alle +1 Stufe“ (direkt aufsteigen, ohne Gold). „+100 EP“ gibt wie bisher nur Erfahrung – aufsteigen musst du dann auf der Heldenseite.
+
 ## 0.17.3 – Angelegtes verschwindet aus der Tasche
 - Sobald ein Held ein Teil trägt, ist es nicht mehr in der Tasche. Darunter steht, wie viele Teile deine Helden tragen. Ablegen auf der Heldenseite bringt ein Teil zurück in die Tasche.
 
