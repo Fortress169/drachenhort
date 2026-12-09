@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0 – Neuer Aufbau, Schritt 2: Helden, Stufen, Ausrüstung
+- **Helden-Tab wie gewünscht:** Raster mit allen 5 Helden (Bild, Stufe, Erfahrungsbalken, ⬆ wenn Aufsteigen möglich, 🤕 wenn angeschlagen). Antippen öffnet die **Heldenseite**: große Figur, Erfahrung, Aufsteigen, Werte, 4 Ausrüstungsplätze, Fähigkeiten. Mit ‹ › blätterst du zwischen den Helden.
+- **Stufen 1–10:** Jeder geschaffte Kampf gibt allen in der Gruppe Erfahrung (Kampf 10, Elite 22, Boss 60). Die Erfahrung behaltet ihr auch bei einer Niederlage. **Aufsteigen** kostet Gold (Stufe 2: 20, Stufe 3: 40 …) und bringt mehr LP und Schaden.
+- **Fähigkeits-Ränge:** Jeder Aufstieg gibt einen Punkt. Damit verbesserst du eine Fähigkeit auf Rang 2 oder 3 (+20 % / +40 % Schaden bzw. Heilung).
+- In den Goblin-Höhlen gibt es ab Stufe 3 nur noch ein Viertel der Erfahrung (später kommt mehr in neuen Gebieten).
+- Helden starten jetzt etwas schwächer (Stufe 1). Simulation: Stufe 1 gewinnt ~57 %, Stufe 2 ~67 %, Stufe 3 ~80 %, Stufe 4 ~88 % (ohne Ausrüstung).
+- **Ausrüstung:** Waffe, Helm, Rüstung, Amulett in 4 Seltenheiten (gewöhnlich, ungewöhnlich, selten, episch). Waffen passen nur zu einem Helden. **Elite-Gegner geben immer ein Teil (mindestens selten)**, der Boss immer ein gutes, normale Kämpfe und Truhen manchmal. Teile gehören zur Beute des Laufs: Bei einer Niederlage bleiben sie in den Höhlen.
+- **Tasche:** alle Teile, antippen zum Anlegen (mit ▲/▼-Vergleich) oder Verkaufen.
+- **Angeschlagen:** Wer am Ende eines Laufs am Boden liegt, startet 4 Stunden lang mit nur 60 % LP. Sofort heilen kostet etwas Gold (Tempel kommt in Schritt 3). Niemand wird gesperrt.
+- Ergebniskarten im Lauf zeigen Erfahrung, Fundstück und wer aufsteigen kann.
+- Debug: +100 EP, 4 Teile würfeln, alle heilen.
+
 ## 0.15.1 – Belohnung sichtbar
 - Die Weg-Knöpfe und „Vor dem Kampf“ zeigen jetzt die Belohnung: Kampf 8–12 Gold, Elite 18–24 Gold + 2 Vorräte, Truhe 6–10 Gold + 1–2 Vorräte, Boss 45–55 Gold.
 

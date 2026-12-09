@@ -8,14 +8,16 @@ export function createNewState(now = Date.now()) {
     createdAt: now,
     lastSeen: now,
     gold: 0,
-    // Helden: Stufe und Erfahrung (Stufen kommen in Schritt 2)
+    // Helden: Stufe, Erfahrung, Fähigkeits-Punkte und -Ränge, Verletzung
     heroes: {
-      bruno: { level: 1, xp: 0 },
-      wren: { level: 1, xp: 0 },
-      fizzwick: { level: 1, xp: 0 },
-      sela: { level: 1, xp: 0 },
-      nyx: { level: 1, xp: 0 },
+      bruno: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      wren: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      fizzwick: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      sela: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
+      nyx: { level: 1, xp: 0, points: 0, ranks: {}, injuredUntil: 0 },
     },
+    items: [],            // Ausrüstung in der Tasche (auch die angelegte)
+    equip: { bruno: {}, wren: {}, fizzwick: {}, sela: {}, nyx: {} }, // Held → Platz → Teil-id
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst
     progress: { area: 1, runs: 0, wins: 0, bossKills: 0 },
     tactics: null,        // laufender Dungeon-Lauf, wird nach jedem Zug gespeichert

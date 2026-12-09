@@ -255,3 +255,55 @@ export const TAC_LINES = {
     bruecke: { hero: 'bruno', text: 'Die hält. Bestimmt. Ziemlich sicher.' },
   },
 };
+
+// ---------- Schritt 2: Stufen, Erfahrung, Ausrüstung, Verletzung ----------
+export const TAC_GROWTH = {
+  base: 0.9,             // Stufe 1 hat 90 % der Grundwerte aus TAC_HEROES
+  hpPerLevel: 0.09,      // +9 % LP je Stufe
+  dmgPerLevel: 0.08,     // +8 % Schaden und Heilung je Stufe
+  rankBonus: 0.2,        // Fähigkeits-Rang 2/3: +20 %/+40 % Wirkung
+  maxRank: 3,
+  // Erfahrung bis zur nächsten Stufe (Index = aktuelle Stufe)
+  xpNeed: [0, 60, 110, 170, 240, 320, 410, 510, 620, 740],
+  // Gold-Kosten fürs Aufsteigen (Index = aktuelle Stufe)
+  goldCost: [0, 20, 40, 65, 95, 130, 170, 215, 265, 320],
+  areaCap: { 1: 3 },     // über dieser Stufe gibt das Gebiet nur noch wenig Erfahrung
+  overCap: 0.25,
+  // Erfahrung je geschafftem Raum, für jeden Helden der Gruppe (auch bei späterer Niederlage behalten)
+  xp: { fight: 10, elite: 22, boss: 60, chest: 0, rest: 0, event: 4 },
+  injuryHours: 4,        // wer am Ende eines Laufs am Boden liegt, ist so lange angeschlagen
+  injuryHp: 0.6,         // angeschlagen: startet den Lauf mit diesem Anteil der LP
+  healCost: 8,           // sofort heilen: Gold je Heldenstufe
+};
+
+export const TAC_ITEMS = {
+  slots: {
+    waffe:    { name: 'Waffe',   icon: '🗡️' },
+    helm:     { name: 'Helm',    icon: '⛑️' },
+    ruestung: { name: 'Rüstung', icon: '🦺' },
+    amulett:  { name: 'Amulett', icon: '📿' },
+  },
+  slotOrder: ['waffe', 'helm', 'ruestung', 'amulett'],
+  // Waffen passen nur zu einem Helden, der Rest zu allen
+  weapons: { bruno: ['Kurzschwert', 'Breitschwert'], wren: ['Jagdbogen', 'Langbogen'], fizzwick: ['Zauberstab', 'Kristallstab'],
+    sela: ['Streitkolben', 'Lichtkolben'], nyx: ['Dolche', 'Schattenklingen'] },
+  names: { helm: ['Lederkappe', 'Eisenhelm', 'Hörnerhelm'], ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer'], amulett: ['Glücksbringer', 'Amulett', 'Talisman'] },
+  rarities: [
+    { name: 'Gewöhnlich',   color: '#8E8A86', mult: 1,   extras: 0, sell: 4 },
+    { name: 'Ungewöhnlich', color: '#5E9E4A', mult: 1.4, extras: 0, sell: 8 },
+    { name: 'Selten',       color: '#3D7CC9', mult: 1.9, extras: 1, sell: 15 },
+    { name: 'Episch',       color: '#8C5BC2', mult: 2.6, extras: 2, sell: 30 },
+  ],
+  // Hauptwert je Platz (Gebiet 1, Seltenheit „gewöhnlich“)
+  main: { waffe: { dmg: 0.06 }, helm: { hp: 3 }, ruestung: { hp: 4, armor: 0.03 }, amulett: { crit: 0.03 } },
+  // Zusatzwerte für seltene und epische Teile
+  extras: [{ dmg: 0.03 }, { hp: 3 }, { crit: 0.02 }, { armor: 0.02 }],
+  tierStep: 0.6,         // spätere Gebiete: +60 % je Gebiet
+  // Chancen je Seltenheit (gewöhnlich … episch) und Raumart
+  drops: {
+    fight: { chance: 0.3, odds: [60, 35, 5, 0] },
+    chest: { chance: 0.5, odds: [40, 45, 15, 0] },
+    elite: { chance: 1, odds: [0, 0, 80, 20] },  // immer, mindestens selten
+    boss:  { chance: 1, odds: [0, 0, 55, 45] },
+  },
+};

@@ -3,6 +3,7 @@
 import { TAC_RUN, TAC_ROOMS, TAC_HEROES } from '../config/tactics.js';
 import { AREAS, ENEMIES, HEROES } from '../config/content.js';
 import * as T from '../game/tactics.js';
+import * as HS from '../game/heroes.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
 import { h } from './dom.js';
@@ -55,14 +56,14 @@ export function createHome({ getState, persist, openRun }) {
   // ---------- Unterer Teil (DOM) ----------
   function renderInfo() {
     const s = getState(), r = run();
-    const k = JSON.stringify([r?.phase, r?.layer, r?.result, r?.heroes?.map((x) => x.hp), s.party, s.progress]);
+    const k = JSON.stringify([r?.phase, r?.layer, r?.result, r?.heroes?.map((x) => x.hp), s.party, s.progress, s.heroes, s.equip]);
     if (k === infoKey) return;
     infoKey = k;
     const area = AREAS[s.progress.area];
     const [label, sub] = startInfo(r);
-    const heroes = active(r) ? r.heroes : s.party.map((id) => ({ id, hp: TAC_HEROES[id].hp, maxHp: TAC_HEROES[id].hp }));
+    const heroes = active(r) ? r.heroes : s.party.map((id) => { const x = HS.stats(s, id); return { id, hp: x.hp, maxHp: x.maxHp, inj: x.injured }; });
     const party = h('div', { class: 'home-party' }, heroes.map((x) => h('div', { class: 'home-hero' + (x.down ? ' down' : '') },
-      avatar(x.id, 36), h('span', {}, HEROES[x.id].name),
+      avatar(x.id, 36), h('span', {}, (x.inj ? '🤕 ' : '') + HEROES[x.id].name + ' · ' + s.heroes[x.id].level),
       h('div', { class: 'home-hp' }, h('i', { style: `width:${Math.round(100 * x.hp / x.maxHp)}%` })))));
     const sub2 = active(r)
       ? `Beute bisher: ${r.loot.gold} Gold · geht bei einer Niederlage verloren`

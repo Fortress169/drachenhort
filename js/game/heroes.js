@@ -1,0 +1,86 @@
+// Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
+import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC } from '../config/tactics.js';
+import { fits, sellValue } from './items.js';
+
+export const hero = (s, id) => s.heroes[id];
+export const xpNeed = (level) => G.xpNeed[level] || Infinity;
+export const levelCost = (level) => G.goldCost[level] || 0;
+export const isMax = (s, id) => s.heroes[id].level >= TAC.maxLevel;
+export const canLevel = (s, id) => !isMax(s, id) && s.heroes[id].xp >= xpNeed(s.heroes[id].level);
+export const rank = (s, id, action) => s.heroes[id].ranks?.[action] || 1;
+export const injured = (s, id, now = Date.now()) => (s.heroes[id].injuredUntil || 0) > now;
+export const healCost = (s, id) => G.healCost * s.heroes[id].level;
+
+// Ausgerüstete Teile eines Helden
+export function equipped(s, id) {
+  const eq = s.equip[id] || {};
+  return TAC_ITEMS.slotOrder.map((slot) => s.items.find((it) => it.id === eq[slot]) || null);
+}
+// Alle Werte für den Kampf
+export function stats(s, id, now = Date.now()) {
+  const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
+  const st = { hp: 0, dmg: 0, crit: 0, armor: 0 };
+  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) st[k] += v;
+  const maxHp = Math.round(d.hp * G.base * (1 + G.hpPerLevel * (L - 1)) + st.hp);
+  const inj = injured(s, id, now);
+  return {
+    maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
+    dmg: G.base * (1 + G.dmgPerLevel * (L - 1)) * (1 + st.dmg),
+    crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed,
+    ranks: { ...(h.ranks || {}) }, injured: inj,
+  };
+}
+
+// Erfahrung verteilen (über der Gebietsgrenze nur ein Bruchteil). Gibt [{id, xp}] zurück.
+export function grantXp(s, ids, amount, area = s.progress.area) {
+  const cap = G.areaCap[area] ?? TAC.maxLevel;
+  return ids.map((id) => {
+    const h = s.heroes[id];
+    if (isMax(s, id)) return { id, xp: 0 };
+    const xp = Math.max(1, Math.round(amount * (h.level >= cap ? G.overCap : 1)));
+    h.xp += xp;
+    return { id, xp };
+  });
+}
+// Aufsteigen: kostet Erfahrung und Gold, gibt einen Fähigkeits-Punkt
+export function levelUp(s, id) {
+  const h = s.heroes[id], cost = levelCost(h.level);
+  if (!canLevel(s, id) || s.gold < cost) return false;
+  s.gold -= cost; h.xp -= xpNeed(h.level); h.level++; h.points = (h.points || 0) + 1;
+  return true;
+}
+export function rankUp(s, id, action) {
+  const h = s.heroes[id];
+  if (!(h.points > 0) || !TAC_HEROES[id].actions.includes(action) || rank(s, id, action) >= G.maxRank) return false;
+  (h.ranks ||= {})[action] = rank(s, id, action) + 1; h.points--;
+  return true;
+}
+
+// Verletzung nach dem Lauf / sofort heilen
+export function injure(s, ids, now = Date.now()) { for (const id of ids) s.heroes[id].injuredUntil = now + G.injuryHours * 3600e3; }
+export function healNow(s, id) {
+  const c = healCost(s, id);
+  if (!injured(s, id) || s.gold < c) return false;
+  s.gold -= c; s.heroes[id].injuredUntil = 0;
+  return true;
+}
+
+// Ausrüstung
+export function equip(s, heroId, itemId) {
+  const it = s.items.find((x) => x.id === itemId);
+  if (!it || !fits(it, heroId)) return false;
+  for (const eq of Object.values(s.equip)) for (const k of Object.keys(eq)) if (eq[k] === itemId) delete eq[k];
+  (s.equip[heroId] ||= {})[it.slot] = itemId;
+  return true;
+}
+export function unequip(s, heroId, slot) { if (s.equip[heroId]) delete s.equip[heroId][slot]; }
+export const wearer = (s, itemId) => Object.keys(s.equip).find((id) => Object.values(s.equip[id]).includes(itemId)) || null;
+export function sell(s, itemId) {
+  const it = s.items.find((x) => x.id === itemId);
+  if (!it || wearer(s, itemId)) return 0;
+  s.items = s.items.filter((x) => x !== it);
+  const g = sellValue(it); s.gold += g;
+  return g;
+}
+// Stärke eines Helden (zum Vergleichen), mit Stufe und Ausrüstung
+export const levelReady = (s) => Object.keys(s.heroes).filter((id) => canLevel(s, id) || s.heroes[id].points > 0);

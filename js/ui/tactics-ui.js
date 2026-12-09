@@ -1,8 +1,11 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS } from '../config/tactics.js';
 import { AREAS, ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
+import * as HS from '../game/heroes.js';
+import { statText } from '../game/items.js';
+import { itemChip } from './heroes-ui.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -52,7 +55,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const bestiary = () => (getState().bestiary ||= {});
   // Helden, die gerade in der Szene stehen (in der Vorbereitung die geplante Aufstellung)
   const heroList = (r) => (r.phase === 'prep'
-    ? prepIds.map((id) => ({ id, hp: TAC_HEROES[id].hp, maxHp: TAC_HEROES[id].hp, down: false, st: {} }))
+    ? prepIds.map((id) => { const x = HS.stats(getState(), id); return { id, hp: x.hp, maxHp: x.maxHp, down: false, st: {} }; })
     : r.heroes);
   const heroIdx = (r, id) => heroList(r).findIndex((x) => x.id === id) + 1;
   const speed = () => (getState().settings.tacSpeed === 2 ? 2 : 1);
@@ -153,7 +156,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'swap': dur = Math.max(dur, 0.4); break;
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
         case 'room': pos.clear(); break;
-        case 'win': banner = { text: ev.boss ? `${ENEMIES[TAC_RUN.boss[0]].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
+        case 'win': if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
+          banner = { text: ev.boss ? `${ENEMIES[TAC_RUN.boss[0]].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
         case 'lose': banner = { text: 'Die Gruppe ist erschöpft …', life: 2, max: 2, color: '#F08A70' }; dur = Math.max(dur, 1.2); break;
         case 'chest': floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
       }
@@ -342,11 +346,30 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
   const goldLine = (n) => h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `+${n} Gold`), h('small', {}, 'zur Beute des Laufs'));
 
+  // Erfahrung und Fundstück einer Stufe
+  function gains(r, res) {
+    const out = [];
+    if (res.xp) {
+      const ups = r.heroes.filter((x) => HS.canLevel(getState(), x.id)).map((x) => HEROES[x.id].name);
+      out.push(h('div', { class: 'tac-xp' }, h('b', {}, `+${res.xp} EP`), h('small', {}, 'für jeden in der Gruppe'),
+        ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
+    }
+    if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))));
+    return out;
+  }
+  const lootLine = (r) => {
+    const n = r.loot.items?.length || 0;
+    return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
+  };
+  const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${TAC_GROWTH.injuryHours} Std. mit weniger LP – oder im Helden-Tab heilen).`) : null);
   // Lauf abrechnen (einmal): Gold heim, Fortschritt zählen
   function settleRun(r) {
     if (r.settled) return;
-    const s = getState(), gold = T.settle(r);
+    const s = getState(), res = T.settle(r), gold = res.gold;
     s.gold += gold; s.stats.goldEarned += gold;
+    s.items.push(...res.items);
+    HS.injure(s, res.down);
+    r.injured = res.down;
     if (r.phase === 'won') { s.progress.wins++; s.progress.bossKills++; }
     persist();
   }
@@ -381,10 +404,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         picCard('🔥', 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
         btns(big('Weiter', () => leaveRoom(r))));
       if (res.kind === 'chest') return h('div', { class: 'tac-panel' },
-        picCard('🎁', 'Truhe geöffnet', supText(res.supplies) || 'Nur Gold.', 'chest'), goldLine(res.gold), speaker(r, TAC_LINES.chest),
+        picCard('🎁', 'Truhe geöffnet', supText(res.supplies) || 'Nur Gold.', 'chest'), goldLine(res.gold), ...gains(r, res), speaker(r, TAC_LINES.chest),
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        picCard('⚔️', `Stufe ${stage(r)} geschafft!`, supText(res.supplies) ? 'Beute: ' + supText(res.supplies) : '', 'win'), goldLine(res.gold), speaker(r, TAC_LINES.win),
+        picCard('⚔️', `Stufe ${stage(r)} geschafft!`, supText(res.supplies) ? 'Beute: ' + supText(res.supplies) : '', 'win'), goldLine(res.gold), ...gains(r, res), speaker(r, TAC_LINES.win),
         btns(big('Weiter', () => leaveRoom(r))));
     }
     if (r.phase === 'map') {
@@ -428,15 +451,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
         picCard('👑', 'Sieg!', `${ENEMIES[T.bossKey()].name} ist besiegt, die Goblin-Höhlen sind frei.`, 'victory'),
-        h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold`), h('small', {}, 'kommen mit nach Hause')),
-        summary, speaker(r, TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
+        lootLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
-        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold) bleibt in den Höhlen.`, 'lost'),
-        summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));
+        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt in den Höhlen. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
+        injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));
       return h('div', { class: 'tac-panel' },
         picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
-        h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold`), h('small', {}, 'kommen mit nach Hause')),
-        summary, btns(big('Heimkehren', finishRun)));
+        lootLine(r), injLine(r), summary, btns(big('Heimkehren', finishRun)));
     }
     return h('div');
   }
@@ -484,10 +505,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const used = Object.values(prepSup).reduce((a, n) => a + n, 0);
     const slotsRow = h('div', { class: 'tac-slots' }, prepIds.map((id, i) =>
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
-        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, HEROES[id].name))));
+        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
     const reserve = TAC_ROSTER.filter((id) => !prepIds.includes(id));
     const resRow = h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve:'), reserve.map((id) =>
-      h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, HEROES[id].name))));
+      h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
       const n = prepSup[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
@@ -498,6 +519,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-panel' },
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
       slotsRow, resRow,
+      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Helden-Tab.`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
       bag,
       h('p', { class: 'tac-lead' }, h('b', {}, 'In den Höhlen lauern: '), 'Antippen öffnet den Steckbrief.'),
@@ -506,7 +528,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('div', { class: 'btn-row' }, big('Los geht\'s', () => {
         prepPick = -1; pos.clear();
         const s = getState(); s.party = [...prepIds]; s.progress.runs++;
-        const ev = T.beginRun(r, prepIds, prepSup);
+        const ev = T.beginRun(r, prepIds, prepSup, Object.fromEntries(prepIds.map((id) => [id, HS.stats(s, id)])));
         const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
         play(ev); headKey = '';
       })));

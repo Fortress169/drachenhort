@@ -7,6 +7,9 @@ import * as Save from './core/save.js';
 import * as T from './game/tactics.js';
 import { createTactics } from './ui/tactics-ui.js';
 import { createHome } from './ui/home.js';
+import { createHeroUI } from './ui/heroes-ui.js';
+import * as HS from './game/heroes.js';
+import { makeItem } from './game/items.js';
 import { avatar } from './ui/widgets.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
@@ -16,6 +19,7 @@ function persist() { Save.save(state); }
 
 const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
+const heroUI = createHeroUI({ getState, persist, rerender: () => render(true) });
 const home = createHome({ getState, persist, openRun: () => tactics.open() });
 
 // ---------- Tabs ----------
@@ -26,13 +30,19 @@ tabbar.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (b) show(b.dataset.tab);
 });
-function show(name) { tab = name; render(); }
-function render() {
+function show(name) { if (name !== tab || name === 'helden') heroUI.reset(); tab = name; render(); }
+function render(keepScroll = false) {
+  const top = panel.scrollTop;
   for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === tab);
   panel.classList.toggle('panel-home', tab === 'abenteuer');
   panel.replaceChildren(tab === 'abenteuer' ? home.el : h('div', { class: 'tab' }, ...TABS[tab]()));
   home.refresh();
-  panel.scrollTop = 0;
+  panel.scrollTop = keepScroll ? top : 0;
+  updateBadges();
+}
+function updateBadges() {
+  const n = HS.levelReady(state).length, b = tabbar.querySelector('[data-tab=helden]');
+  if (n) b.dataset.count = n; else delete b.dataset.count;
 }
 
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
@@ -49,20 +59,9 @@ const TABS = {
     h('span', { class: 'area-no' }, String(n)),
     h('span', { class: 'area-name' }, h('b', {}, a.name), h('small', {}, open ? `Boss: ${ENEMIES[a.boss].name}` + (state.progress.wins ? ` · ${state.progress.wins}× befreit` : '') : '🔒 noch verschlossen')));
   }),
-  helden: () => TAC_ROSTER.map((id) => {
-    const d = TAC_HEROES[id], slot = state.party.indexOf(id);
-    return card(h('div', { class: 'hero-head' }, avatar(id, 48),
-      h('div', {}, h('b', {}, HEROES[id].name), h('small', {}, `Stufe ${state.heroes[id].level} · LP ${d.hp} · Tempo ${d.speed}`),
-        h('small', { class: 'muted' }, slot >= 0 ? `In der Gruppe · Platz ${slot + 1}` : 'Reserve'))),
-    h('div', { class: 'hero-acts' }, d.actions.map((a) => {
-      const x = TAC_ACTIONS[a];
-      return h('div', { class: 'hero-act' }, h('span', {}, x.icon), h('div', {}, h('b', {}, x.name), h('small', {}, x.desc)));
-    })));
-  }).concat(soon('Kommt in Schritt 2: große Heldenseite mit Ausrüstung, Stufen 1–10 und „Aufsteigen“.')),
+  helden: () => heroUI.heroesTab(),
   tasche: () => [
-    card(h('h3', {}, '🎒 Tasche'), h('p', { class: 'big-gold' }, h('span', { class: 'coin' }), ' ', h('b', {}, String(state.gold)), ' Gold'),
-      soon('Gold bringst du aus Läufen mit heim – bei einer Niederlage bleibt die Beute des Laufs in den Höhlen.'),
-      soon('Kommt in Schritt 2: Ausrüstung und Materialien.')),
+    ...heroUI.bagTab(),
     card(h('h3', {}, '📖 Steckbriefe'),
       h('div', { class: 'tac-foes' }, Object.keys(TAC_ENEMIES).filter((k) => state.bestiary[k]).map((k) =>
         h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => tactics.lore(k) }, h('span', {}, ENEMIES[k].name)))),
@@ -78,7 +77,7 @@ document.getElementById('hud-gear').addEventListener('click', openSettings);
 function power() {
   const r = state.tactics;
   if (T.isCurrentRun(r) && r.heroes.length && !['won', 'lost', 'retreat'].includes(r.phase)) return T.partyPower(r);
-  return state.party.reduce((s, id) => s + T.heroPower(id), 0);
+  return state.party.reduce((s, id) => { const x = HS.stats(state, id); return s + T.heroPower(id, x.hp, x); }, 0);
 }
 function updateHud() { setText(goldEl, String(state.gold)); setText(powerEl, String(power())); }
 
@@ -140,6 +139,9 @@ function openDebug() {
     title: '🛠 Debug',
     body: h('div', { class: 'btn-grid' },
       btn('+100 Gold', () => { state.gold += 100; toast('+100 Gold'); }),
+      btn('+100 EP für alle', () => { HS.grantXp(state, Object.keys(state.heroes), 100, 99); toast('+100 EP'); }),
+      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i })); toast('4 Teile in der Tasche'); }),
+      btn('Alle heilen', () => { for (const x of Object.values(state.heroes)) x.injuredUntil = 0; toast('Alle fit'); }),
       btn('Steckbriefe voll', () => {
         for (const k of Object.keys(TAC_ENEMIES)) { const b = (state.bestiary[k] ||= { kills: 0 }); b.kills = Math.max(b.kills, 3); if (TAC_BOSS_LORE[k]) b.known = TAC_BOSS_LORE[k].secrets.map((x) => x.id); }
         toast('Alle Steckbriefe aufgedeckt');
