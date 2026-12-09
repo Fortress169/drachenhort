@@ -4,7 +4,8 @@ import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
-import { h } from './dom.js';
+import { h, setText } from './dom.js';
+import { drawBuilding, drawVillageGround, SPOTS } from './village-scene.js';
 import { openModal, toast } from './modal.js';
 
 export const fmtTime = (ms) => {
@@ -139,5 +140,68 @@ export function createVillageUI({ getState, persist, rerender }) {
     ], V.herbCut[lvl + 1] > V.herbCut[lvl] ? 'Rezepte brauchen 1 Kraut weniger' : 'nächste Stufe: noch günstiger (ab Stufe ' + (lvl + 2) + ')');
   }
 
-  return { tab: () => [chest(), tavern(), temple(), herbs()], collect };
+  // ---------- Dorfszene: Gebäude antippen → Innenansicht ----------
+  const ORDER = ['tempel', 'taverne', 'kraeuter', 'truhe'];
+  const CARDS = { truhe: chest, taverne: tavern, tempel: temple, kraeuter: herbs };
+  let view = null, t = 0;
+  const canvas = h('canvas', { class: 'vl-canvas' });
+  const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', style: `left:${SPOTS[k].x * 100}%;top:${SPOTS[k].y * 100}%`, onClick: () => openBuilding(k) },
+    h('b', {}, `${B(k).icon} ${B(k).name}`), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
+  const sceneEl = h('div', { class: 'vl-scene' }, canvas, ...Object.values(plates));
+  const banner = h('canvas', { class: 'vl-banner' });
+  canvas.addEventListener('click', (ev) => {
+    const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
+    let best = null, bd = 0.2;
+    for (const k of ORDER) { const sp = SPOTS[k], d = Math.hypot(px - sp.x, (py - (sp.y - 0.1)) * 0.8); if (d < bd) { bd = d; best = k; } }
+    if (best) openBuilding(best);
+  });
+  function openBuilding(k) { view = k; rerender(); }
+  function back() { view = null; rerender(); }
+  // Hinweise an den Schildern: was gerade zu tun ist
+  function status(s, k, now) {
+    if (k === 'truhe') { const c = VL.chestContent(s, now); return [c.full ? 'voll!' : `${Math.round(100 * c.hours / VL.chestCapHours(s))} % gefüllt`, c.full ? '!' : '']; }
+    if (k === 'taverne') { const m = s.village.missions.active, d = m.filter((a) => VL.missionDone(a, now)).length; return [m.length ? `${m.length} unterwegs` : 'Aushang lesen', d ? String(d) : '']; }
+    if (k === 'tempel') { const n = TAC_ROSTER.filter((id) => H.injured(s, id, now)).length; return [n ? `${n} angeschlagen` : 'alle fit', n && VL.freeHealReady(s) ? '+' : '']; }
+    return [`🌿 ${s.herbs} Kräuter`, ''];
+  }
+  function sizeCanvas(c) {
+    const dpr = Math.min(devicePixelRatio || 1, 3), W = c.clientWidth, Hh = c.clientHeight;
+    if (W && (c.width !== Math.round(W * dpr) || c.height !== Math.round(Hh * dpr))) { c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); }
+    return [W, Hh, dpr];
+  }
+  function looks(s, k, now) {
+    if (k === 'truhe') { const c = VL.chestContent(s, now); return { fill: c.hours / VL.chestCapHours(s), full: c.full }; }
+    if (k === 'taverne') return { busy: s.village.missions.active.length > 0 };
+    if (k === 'tempel') return { freeHeal: VL.freeHealReady(s) && TAC_ROSTER.some((id) => H.injured(s, id, now)) };
+    return {};
+  }
+  function draw(dt) {
+    t += dt;
+    const s = getState(), now = Date.now();
+    if (view) {
+      const [W, Hh, dpr] = sizeCanvas(banner); if (!W) return;
+      const ctx = banner.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawVillageGround(ctx, W, Hh * 2.2, t);
+      drawBuilding(ctx, view, VL.level(s, view), W / 2 - (view === 'truhe' ? 18 : 0), Hh * 0.9, Math.min(1.7, Hh / 110), t, looks(s, view, now));
+      return;
+    }
+    const [W, Hh, dpr] = sizeCanvas(canvas); if (!W) return;
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawVillageGround(ctx, W, Hh, t);
+    const sc = Math.min(W / 300, Hh / 420);
+    for (const k of ORDER) {
+      const sp = SPOTS[k];
+      drawBuilding(ctx, k, VL.level(s, k), W * sp.x, Hh * sp.y, sc * sp.s, t + sp.x * 3, looks(s, k, now));
+      const [txt, badge] = status(s, k, now), p = plates[k];
+      setText(p.querySelector('small'), `Stufe ${VL.level(s, k)} · ${txt}`);
+      setText(p.querySelector('i'), badge); p.classList.toggle('alert', !!badge);
+    }
+  }
+  function tab() {
+    if (!view) return [sceneEl];
+    return [h('div', { class: 'vl-top' }, h('button', { class: 'btn btn-secondary vl-back', onClick: back }, '‹ Dorf'), h('b', {}, `${B(view).icon} ${B(view).name}`)),
+      banner, CARDS[view]()];
+  }
+
+  return { tab, collect, draw, openBuilding, reset: () => { view = null; }, isScene: () => !view, sceneEl };
 }

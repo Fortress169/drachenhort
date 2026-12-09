@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.1 – Dorf zum Anschauen
+- **Gemaltes Dorf:** Der Dorf-Tab zeigt jetzt eine Szene mit Tempel, Taverne, Kräuterhütte und Schatzkammer. Jedes Gebäude sieht auf Stufe 1–2, 3–4 und 5 anders aus. Die Truhe vor der Schatzkammer füllt sich sichtbar mit Münzen, die Taverne raucht, aus dem Tempel strahlt Licht, wenn die kostenlose Heilung bereitsteht.
+- **Schilder an den Gebäuden** zeigen Stufe und Zustand (z. B. „75 % gefüllt“, „1 unterwegs“, „1 angeschlagen“). Ein roter Punkt bedeutet: Hier gibt es etwas zu tun.
+- **Gebäude antippen → Innenansicht** mit großem Bild des Gebäudes und allen Aktionen. „‹ Dorf“ führt zurück.
+- **Kräuter in der Kopfzeile:** 🌿 steht jetzt neben dem Gold. Antippen öffnet die Kräuterhütte.
+- **Debug aufgeräumt:** in Gruppen Ressourcen, Zeit und Abenteuer. „Alle heilen“ und „Gruppe heilen“ sind weg (dafür gibt es den Tempel).
+
 ## 0.17.0 – Neuer Aufbau, Schritt 3: Dorf + Karte als Startseite
 - **Startseite = Karte:** Die Abenteuer-Seite zeigt das ganze Gebiet. Oben stehen die Stufen 1-1 bis 1-6, darunter die Räume jeder Stufe (Kampf, ★ Elite, Truhe, ? Ereignis, Lagerfeuer, 👑 Boss). Dein gegangener Weg leuchtet gelb, die erreichbaren Räume der nächsten Stufe pulsieren. Tippe einen an, dann nennt START Ziel und Belohnung. Abgeschnittene Räume werden blass.
 - **Dorf-Tab mit 4 Gebäuden** (je bis Stufe 5 ausbaubar):

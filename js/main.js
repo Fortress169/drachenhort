@@ -33,12 +33,13 @@ tabbar.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (b) show(b.dataset.tab);
 });
-function show(name) { if (name !== tab || name === 'helden') heroUI.reset(); tab = name; render(); }
+function show(name) { if (name !== tab || name === 'helden') heroUI.reset(); if (name !== tab || name === 'dorf') villageUI.reset(); tab = name; render(); }
 function render(keepScroll = false) {
   const top = panel.scrollTop;
   for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === tab);
-  panel.classList.toggle('panel-home', tab === 'abenteuer');
-  panel.replaceChildren(tab === 'abenteuer' ? home.el : h('div', { class: 'tab' }, ...TABS[tab]()));
+  const scene = tab === 'dorf' && villageUI.isScene();
+  panel.classList.toggle('panel-home', tab === 'abenteuer' || scene);
+  panel.replaceChildren(tab === 'abenteuer' ? home.el : scene ? villageUI.sceneEl : h('div', { class: 'tab' }, ...TABS[tab]()));
   home.refresh();
   panel.scrollTop = keepScroll ? top : 0;
   updateBadges();
@@ -72,7 +73,8 @@ const TABS = {
 };
 
 // ---------- Kopfzeile: Gold und Stärke ----------
-const goldEl = document.getElementById('gold'), powerEl = document.getElementById('power');
+const goldEl = document.getElementById('gold'), powerEl = document.getElementById('power'), herbsEl = document.getElementById('herbs');
+document.getElementById('hud-herbs').addEventListener('click', () => { show('dorf'); villageUI.openBuilding('kraeuter'); });
 document.getElementById('hud-gold').addEventListener('click', () => show('tasche'));
 document.getElementById('hud-power').addEventListener('click', () => toast('Stärke: Lebenspunkte und Schaden deiner Gruppe zusammen – ein grober Vergleichswert.', { duration: 3500 }));
 document.getElementById('hud-gear').addEventListener('click', openSettings);
@@ -81,7 +83,7 @@ function power() {
   if (T.isCurrentRun(r) && r.heroes.length && !['won', 'lost', 'retreat'].includes(r.phase)) return T.partyPower(r);
   return state.party.reduce((s, id) => { const x = HS.stats(state, id); return s + T.heroPower(id, x.hp, x); }, 0);
 }
-function updateHud() { setText(goldEl, String(state.gold)); setText(powerEl, String(power())); }
+function updateHud() { setText(goldEl, String(state.gold)); setText(herbsEl, String(state.herbs)); setText(powerEl, String(power())); }
 
 // ---------- Einstellungen ----------
 function openSettings() {
@@ -139,11 +141,19 @@ function openDebug() {
   const run = () => (T.isCurrentRun(state.tactics) ? state.tactics : null);
   openModal({
     title: '🛠 Debug',
-    body: h('div', { class: 'btn-grid' },
+    body: h('div', { class: 'dbg' },
+      h('p', { class: 'sub' }, 'Ressourcen'),
+      h('div', { class: 'btn-grid' },
       btn('+100 Gold', () => { state.gold += 100; toast('+100 Gold'); }),
+      btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
       btn('+100 EP für alle', () => { HS.grantXp(state, Object.keys(state.heroes), 100, 99); toast('+100 EP'); }),
-      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i })); toast('4 Teile in der Tasche'); }),
-      btn('Alle heilen', () => { for (const x of Object.values(state.heroes)) x.injuredUntil = 0; toast('Alle fit'); }),
+      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i })); toast('4 Teile in der Tasche'); })),
+      h('p', { class: 'sub' }, 'Zeit'),
+      h('div', { class: 'btn-grid' },
+      btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
+      btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); })),
+      h('p', { class: 'sub' }, 'Abenteuer'),
+      h('div', { class: 'btn-grid' },
       btn('Steckbriefe voll', () => {
         for (const k of Object.keys(TAC_ENEMIES)) { const b = (state.bestiary[k] ||= { kills: 0 }); b.kills = Math.max(b.kills, 3); if (TAC_BOSS_LORE[k]) b.known = TAC_BOSS_LORE[k].secrets.map((x) => x.id); }
         toast('Alle Steckbriefe aufgedeckt');
@@ -153,11 +163,7 @@ function openDebug() {
         while (r.layer < r.map.length - 2) { const c = T.nextChoices(r)[0]; r.layer++; r.node = c.i; r.path.push(c.i); }
         r.result = null; toast('Nächste Stufe: Boss');
       }),
-      btn('Gruppe heilen', () => { const r = run(); if (r) for (const x of r.heroes) { x.hp = x.maxHp; x.down = false; } toast('Geheilt'); }),
-      btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
-      btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
-      btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
-      btn('Lauf abbrechen', () => { state.tactics = null; toast('Lauf gelöscht'); }),
+      btn('Lauf abbrechen', () => { state.tactics = null; toast('Lauf gelöscht'); })),
     ),
     buttons: [{ label: 'Schließen' }],
   });
@@ -185,8 +191,9 @@ function frame(now) {
   last = now;
   if (!tactics.isOpen()) {
     if (tab === 'abenteuer') home.draw(dt);
+    if (tab === 'dorf') villageUI.draw(dt);
     tick += dt;
-    if (tick > 10) { tick = 0; if (tab === 'dorf' && !document.querySelector('#modal-root .overlay')) render(true); else updateBadges(); }
+    if (tick > 10) { tick = 0; if (tab === 'dorf' && !villageUI.isScene() && !document.querySelector('#modal-root .overlay')) render(true); else updateBadges(); }
     updateHud();
   }
   requestAnimationFrame(frame);
@@ -207,7 +214,7 @@ function welcomeBack(awayMs) {
     title: 'Willkommen zurück!',
     body: h('div', {}, ...rows),
     buttons: [{ label: 'Truhe abholen', primary: true, onClick: () => { setTimeout(() => villageUI.collect(), 200); } },
-      ...(done.length ? [{ label: 'Zur Taverne', onClick: () => show('dorf') }] : []), { label: 'Später' }],
+      ...(done.length ? [{ label: 'Zur Taverne', onClick: () => { show('dorf'); villageUI.openBuilding('taverne'); } }] : []), { label: 'Später' }],
   });
 }
 const awayAtStart = Date.now() - (state.lastSeen || Date.now());
