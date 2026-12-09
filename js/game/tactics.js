@@ -307,7 +307,7 @@ function winBattle(run) {
   const gold = roll(goldRange(run, type));
   run.loot.gold += gold;
   const xp = Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp);
-  const ev = [{ t: 'win', boss, xp }];
+  const ev = [{ t: 'win', boss, xp, type }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
   const item = rollDrop(type, run.heroes.map((h) => h.id), areaNo(run));

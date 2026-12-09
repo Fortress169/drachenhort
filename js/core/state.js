@@ -38,7 +38,9 @@ export function createNewState(now = Date.now()) {
     tactics: null,        // laufender Dungeon-Lauf, wird nach jedem Zug gespeichert
     bestiary: {},         // Wissen über Gegner (Siege, Boss-Geheimnisse)
     notices: [],          // einmalige Hinweise
-    stats: { goldEarned: 0, playTime: 0 },
+    stats: { goldEarned: 0, playTime: 0, fights: 0, elites: 0, kills: 0, combos: 0, brews: 0, missions: 0, forges: 0, dailyDone: 0, bestRarity: 0 },
+    quests: { day: '', tasks: [], rerolls: 0, bonus: false },   // Tagesaufgaben (game/quests.js)
+    achieved: [],                                                // abgeholte Erfolge
     settings: {},
   };
 }

@@ -6,6 +6,7 @@ import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
 import * as VL from '../game/village.js';
 import * as WD from '../game/world.js';
+import * as Q from '../game/quests.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { statText } from '../game/items.js';
 import { itemChip } from './heroes-ui.js';
@@ -128,6 +129,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const x = ev.ref ? xOf(r, ev.ref) : W / 2;
       switch (ev.t) {
         case 'act': {
+          if (ev.id?.startsWith('item:')) Q.track(getState(), 'supply');
           const f = fxOf(ev.ref); f.lunge = 1;
           floatText(x, headY(ev.ref, r) - 22, (ev.icon ? ev.icon + ' ' : '') + ev.name, '#FBF3E0', 14, 1.1, true);
           actor = ev.ref; actId = ev.id; dur = Math.max(dur, 0.55);
@@ -153,12 +155,12 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           rings.push({ x, y: gy() - 30, r: 6, max: 30, life: 0.5, maxLife: 0.5, color: '#8BD17A' }); break;
         case 'revive': floatText(x, headY(ev.ref, r) - 30, 'Wieder auf den Beinen!', '#8BD17A', 12, 1.2); break;
         case 'kill': dying.push({ key: ev.key, x, life: 0.7, max: 0.7, scale: 0.8 }); pos.delete(key(ev.ref)); dur = Math.max(dur, 0.7);
-          T.noteKill(bestiary(), ev.key); break;
+          T.noteKill(bestiary(), ev.key); if (ev.key) Q.track(getState(), 'kill'); break;
         case 'seen': T.noteSeen(bestiary(), ev.keys); break;
         case 'enrage': floatText(x, headY(ev.ref, r) - 34, '😡 Wütend!', '#F08A70', 16, 1.4); dur = Math.max(dur, 0.6); break;
         case 'secret': if (learnSecret(r, ev)) { floatText(W / 2, H * 0.3, '📖 Neu im Steckbrief!', '#F2C14E', 16, 1.8); dur = Math.max(dur, 0.5); } break;
         case 'down': floatText(x, headY(ev.ref, r) - 30, HEROES[ev.ref.id].name + ' fällt!', '#F08A70', 13, 1.3); dur = Math.max(dur, 0.8); break;
-        case 'combo':
+        case 'combo': Q.track(getState(), 'combo');
           banner = { text: `⚡ Kombo: ${ev.name}!`, life: 1.3, max: 1.3, color: '#F2C14E' };
           rings.push({ x, y: gy() - 40, r: 8, max: 60, life: 0.6, maxLife: 0.6, color: '#F2C14E' }); dur = Math.max(dur, 0.6); break;
         case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0);
@@ -175,7 +177,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'swap': dur = Math.max(dur, 0.4); break;
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
         case 'room': pos.clear(); break;
-        case 'win': if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp, r.area || 1); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
+        case 'win': { const info = { heroes: r.heroes.map((x) => x.id), area: r.area || 1 }; Q.track(getState(), 'fight', info); if (ev.type === 'elite') Q.track(getState(), 'elite', info); }
+          if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp, r.area || 1); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
           banner = { text: ev.boss ? `${ENEMIES[T.bossKey(r)].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
         case 'lose': banner = { text: 'Die Gruppe ist erschöpft …', life: 2, max: 2, color: '#F08A70' }; dur = Math.max(dur, 1.2); break;
         case 'chest': floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
@@ -438,6 +441,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const s = getState(), res = T.settle(r), gold = res.gold;
     s.gold += gold; s.stats.goldEarned += gold;
     s.items.push(...res.items);
+    for (const it of res.items) s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, it.rarity);
     HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;

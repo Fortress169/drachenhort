@@ -6,6 +6,7 @@ import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
 import * as VL from '../game/village.js';
 import * as WD from '../game/world.js';
+import * as Q from '../game/quests.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
@@ -23,10 +24,11 @@ export function rewardText(type, area = 1, first = false) {
   return `💰 ${g[0]}–${g[1]} Gold${sup}${it}${first && type === 'boss' ? ' + 🏆 Erstsieg-Bonus' : ''}`;
 }
 
-export function createHome({ getState, persist, openRun, collectChest }) {
+export function createHome({ getState, persist, openRun, collectChest, openQuests }) {
   const canvas = h('canvas', { class: 'home-canvas' });
   const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, h('span', {}, '🧰'), h('b', {}, '0'), h('i'));
-  const sceneEl = h('div', { class: 'home-scene' }, canvas, chestBtn);
+  const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, h('span', {}, '📜'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
+  const sceneEl = h('div', { class: 'home-scene' }, canvas, chestBtn, questBtn);
   const infoEl = h('div', { class: 'home-info' });
   const root = h('div', { class: 'home' }, sceneEl, infoEl);
   const ctx = canvas.getContext('2d');
@@ -109,6 +111,9 @@ export function createHome({ getState, persist, openRun, collectChest }) {
     setText(chestBtn.querySelector('b'), c.gold ? `${c.gold}` : '…');
     chestBtn.querySelector('i').style.width = Math.round(100 * c.hours / VL.chestCapHours(s)) + '%';
     chestBtn.classList.toggle('full', c.full);
+    const q = Q.daily(s), done = q.tasks.filter((x) => x.claimed).length, n = Q.claimable(s);
+    setText(questBtn.querySelector('b'), `${done}/${q.tasks.length}`);
+    setText(questBtn.querySelector('em'), n ? String(n) : ''); questBtn.classList.toggle('ready', n > 0);
   }
 
   // ---------- Karte (Canvas) ----------

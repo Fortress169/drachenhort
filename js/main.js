@@ -14,6 +14,8 @@ import * as HS from './game/heroes.js';
 import { makeItem } from './game/items.js';
 import * as VL from './game/village.js';
 import { createVillageUI, fmtTime } from './ui/village-ui.js';
+import { openQuests } from './ui/quests-ui.js';
+import * as QS from './game/quests.js';
 import { avatar } from './ui/widgets.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
@@ -32,7 +34,7 @@ function canTravel(n) {
   if (WD.runActive(state)) { toast('Deine Gruppe ist noch unterwegs. Beende den Lauf oder kehre um, dann kannst du reisen.', { duration: 3500 }); return false; }
   return true;
 }
-const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect() });
+const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect(), openQuests: () => openQuests({ getState, persist, changed: () => render(true) }) });
 
 // ---------- Tabs ----------
 const panel = document.getElementById('panel');
@@ -155,6 +157,8 @@ function openDebug() {
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
       btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
+      btn('Aufgaben fertig', () => { for (const t of QS.daily(state).tasks) t.have = t.n; toast('Tagesaufgaben erfüllt – abholen über 📜'); }),
+      btn('Neue Tagesaufgaben', () => { state.quests.day = ''; QS.daily(state); toast('Neuer Tag, neue Aufgaben'); }),
       btn('Nächste Epoche', () => { const n = VL.nextEpoch(state); if (!n) return toast('Schon Burg'); state.village.epoch = VL.epoch(state) + 1; toast(`${n.icon} Jetzt ${n.name}`); })),
       h('p', { class: 'sub' }, 'Abenteuer'),
       h('div', { class: 'btn-grid' },

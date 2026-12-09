@@ -764,3 +764,44 @@ export const TAC_SPECIAL = {
   forge: { step: 0.08, maxPlus: [0, 2, 4, 6], cost: 25 },   // Kosten: cost × (Seltenheit+1) × Gebiet × (Plus+1)
   tower: { xp: [0, 0.1, 0.2, 0.3], respec: [0, 50, 0, 0] }, // Neu verteilen: Stufe 1 kostet 50 Gold, ab Stufe 2 frei
 };
+
+// Tagesaufgaben: jeden Tag 3 aus diesem Pool (nur solche, die gerade machbar sind). {n} = Anzahl, {hero}/{area} werden eingesetzt.
+// ev = Ereignis, das zählt (siehe game/quests.js). Belohnung: gold × Gebiets-Faktor, dazu Kräuter.
+export const TAC_DAILY = {
+  count: 3,
+  rerolls: 1,                       // Aufgaben tauschen pro Tag
+  reward: { gold: 40, herbs: 3 },   // je Aufgabe, Gold × (1 + 0,5 je offenem Gebiet über 1)
+  bonus: { rarity: 2 },             // alle 3 geschafft: ein seltenes Teil
+  pool: {
+    fights:  { ev: 'fight', n: 4, text: 'Gewinne {n} Kämpfe', icon: '⚔️' },
+    elite:   { ev: 'elite', n: 1, text: 'Besiege einen Elite-Gegner', icon: '💀' },
+    kills:   { ev: 'kill', n: 15, text: 'Besiege {n} Gegner', icon: '🗡️' },
+    combos:  { ev: 'combo', n: 3, text: 'Löse {n} Kombos aus', icon: '⚡' },
+    hero:    { ev: 'fight', n: 2, text: 'Gewinne {n} Kämpfe mit {hero} in der Gruppe', icon: '🧑', needHero: true },
+    area:    { ev: 'fight', n: 3, text: 'Gewinne {n} Kämpfe in {area}', icon: '🗺️', needArea: true },
+    brew:    { ev: 'brew', n: 3, text: 'Braue {n} Vorräte in der Kräuterhütte', icon: '🌿' },
+    mission: { ev: 'mission', n: 2, text: 'Schicke {n} Missionen los', icon: '🐴' },
+    chest:   { ev: 'chest', n: 1, text: 'Leere die Schatztruhe', icon: '🧰' },
+    supply:  { ev: 'supply', n: 2, text: 'Benutze {n} Vorräte im Kampf', icon: '🧪' },
+  },
+};
+
+// Erfolge: einmalige Ziele mit Belohnung. stat = Zähler in s.stats bzw. besondere Prüfung in game/quests.js
+export const TAC_ACHIEVEMENTS = [
+  { id: 'boss1', icon: '👑', name: 'Höhlenfrei', text: 'Besiege Brockenbauch', check: 'boss', arg: 1, goal: 1, gold: 100 },
+  { id: 'boss2', icon: '💀', name: 'Ruhe in Frieden', text: 'Besiege Rasselbein', check: 'boss', arg: 2, goal: 1, gold: 200 },
+  { id: 'boss3', icon: '🪓', name: 'Steppenwind', text: 'Besiege Grimmzahn', check: 'boss', arg: 3, goal: 1, gold: 300 },
+  { id: 'boss4', icon: '🐉', name: 'Drachenbezwinger', text: 'Besiege Glitzerkralle', check: 'boss', arg: 4, goal: 1, gold: 500 },
+  { id: 'heroes', icon: '🤝', name: 'Volle Taverne', text: 'Wirb alle Helden an', check: 'heroes', goal: 8, gold: 300 },
+  { id: 'lvl10', icon: '⭐', name: 'Ganz oben', text: 'Bringe einen Helden auf Stufe 10', check: 'level', goal: 10, gold: 300 },
+  { id: 'stadt', icon: '🏘️', name: 'Stadtrecht', text: 'Baue das Dorf zur Stadt aus', check: 'epoch', goal: 1, gold: 200 },
+  { id: 'burg', icon: '🏰', name: 'Burgherr', text: 'Baue die Stadt zur Burg aus', check: 'epoch', goal: 2, gold: 500 },
+  { id: 'plus6', icon: '⚒️', name: 'Meisterstück', text: 'Schmiede ein Teil auf +6', check: 'plus', goal: 6, gold: 300 },
+  { id: 'legend', icon: '🌟', name: 'Prachtstück', text: 'Finde ein episches Teil', check: 'rarity', goal: 3, gold: 200 },
+  { id: 'fights100', icon: '⚔️', name: 'Kampferprobt', text: 'Gewinne 100 Kämpfe', check: 'stat', arg: 'fights', goal: 100, gold: 200 },
+  { id: 'kills500', icon: '🗡️', name: 'Staubwolke', text: 'Besiege 500 Gegner', check: 'stat', arg: 'kills', goal: 500, gold: 250 },
+  { id: 'combos50', icon: '⚡', name: 'Eingespielt', text: 'Löse 50 Kombos aus', check: 'stat', arg: 'combos', goal: 50, gold: 200 },
+  { id: 'brew50', icon: '🧪', name: 'Kräuterkunde', text: 'Braue 50 Vorräte', check: 'stat', arg: 'brews', goal: 50, gold: 150 },
+  { id: 'mission30', icon: '🐴', name: 'Viel unterwegs', text: 'Schließe 30 Missionen ab', check: 'stat', arg: 'missions', goal: 30, gold: 150 },
+  { id: 'daily10', icon: '📜', name: 'Fleißig', text: 'Schaffe an 10 Tagen alle Tagesaufgaben', check: 'stat', arg: 'dailyDone', goal: 10, gold: 300 },
+];

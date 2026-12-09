@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0 – Aufgaben & Erfolge
+- 📜 Knopf unten rechts auf der Abenteuer-Seite (zeigt 0/3 und ein Abzeichen, wenn etwas abzuholen ist).
+- Tagesaufgaben: jeden Tag 3 kleine Aufgaben (Kämpfe, Elite, Kombos, mit einem bestimmten Helden, in einem Gebiet, Brauen, Missionen, Truhe, Vorräte). Je 40 Gold (mehr in späteren Gebieten) + 3 Kräuter; alle drei → seltenes Ausrüstungsteil. Eine Aufgabe pro Tag tauschbar.
+- Erfolge: 16 einmalige Ziele (Bosse, alle Helden, Stufe 10, Stadt/Burg, +6-Teil, Zähler für Kämpfe, Gegner, Kombos, Brauen, Missionen, Tagesaufgaben) mit Gold-Belohnung. Bereits Erreichtes ist sofort abholbar.
+- Debug: „Aufgaben fertig“, „Neue Tagesaufgaben“.
+
 ## 0.23.2
 - Epochen-Liste: Mauern nicht mehr aufgeführt (sie sind nur Optik).
 

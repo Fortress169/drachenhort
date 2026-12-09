@@ -3,6 +3,7 @@
 import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS } from '../config/tactics.js';
 import * as H from './heroes.js';
 import { makeItem } from './items.js';
+import { track } from './quests.js';
 
 const HOUR = 3600e3;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -72,6 +73,7 @@ export function forge(s, itemId) {
   const k = 1 + SP.forge.step * it.plus;
   for (const [st, v] of Object.entries(it.base)) it.stats[st] = st === 'hp' ? Math.round(v * k) : Math.round(v * k * 1000) / 1000;
   it.name = `${it.baseName} +${it.plus}`;
+  track(s, 'forge');
   return true;
 }
 // Magierturm: Erfahrungs-Bonus und Fähigkeiten neu verteilen
@@ -103,6 +105,7 @@ export function collectChest(s, now = Date.now()) {
   s.gold += c.gold; s.stats.goldEarned += c.gold; s.herbs += c.herbs;
   const xpBy = c.xp ? H.grantXp(s, s.party, c.xp) : [];
   s.village.chestSince = now;
+  track(s, 'chest');
   return { ...c, xpBy };
 }
 
@@ -136,6 +139,7 @@ export function startMission(s, offerId, who, now = Date.now()) {
   m.offers = m.offers.filter((x) => x !== o);
   m.active.push({ ...o, who, start: now, end: now + o.hours * HOUR, reward: missionReward(s, o, who) });
   ensureOffers(s);
+  track(s, 'mission');
   return true;
 }
 export const missionDone = (a, now = Date.now()) => now >= a.end;
@@ -145,7 +149,8 @@ export function collectMission(s, id, now = Date.now()) {
   m.active = m.active.filter((x) => x !== a);
   s.gold += a.reward.gold; s.stats.goldEarned += a.reward.gold; s.herbs += a.reward.herbs;
   let item = null;
-  if (Math.random() < a.reward.itemChance) { item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), heroIds: H.roster(s) }); s.items.push(item); }
+  if (Math.random() < a.reward.itemChance) { item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), heroIds: H.roster(s) }); s.items.push(item); s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, item.rarity); }
+  track(s, 'missionDone');
   return { ...a.reward, item };
 }
 export function cancelMission(s, id) { const m = s.village.missions; m.active = m.active.filter((x) => x.id !== id); }
@@ -177,6 +182,7 @@ export function brew(s, k) {
   const c = recipeCost(s, k);
   if (!TAC_SUPPLIES[k] || s.herbs < c.herbs || s.gold < c.gold) return false;
   s.herbs -= c.herbs; s.gold -= c.gold; s.stock[k] = (s.stock[k] || 0) + 1;
+  track(s, 'brew');
   return true;
 }
 // Rucksack aus dem Lager nehmen bzw. Übriges zurücklegen

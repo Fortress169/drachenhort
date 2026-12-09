@@ -1160,3 +1160,29 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .vl-scene .vl-plate:not(.vl-epoch) { padding: 2px 10px 3px; min-height: 44px; }
 .vl-scene .vl-plate:not(.vl-epoch) b { font-size: 13.5px; line-height: 1.2; }
 .vl-scene .vl-plate:not(.vl-epoch) small { font-size: 10.5px; line-height: 1.2; }
+
+/* v0.24 Aufgaben + Erfolge */
+.home-quests { left: auto; right: 8px; }
+.home-qbadge { position: absolute; top: -12px; right: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--rose); color: #fff; font-style: normal; font-size: 12px; display: none; align-items: center; justify-content: center; border: 2px solid var(--ink); }
+.home-quests { overflow: visible; }
+.home-quests.ready { background: #FFF2C6; animation: shine 1.6s ease-in-out infinite; }
+.home-quests.ready .home-qbadge { display: flex; }
+.qs-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.qs-tab { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: #EDE6D6; font: inherit; font-weight: 800; color: var(--ink); position: relative; }
+.qs-tab.on { background: var(--honey); box-shadow: 0 2px 0 var(--ink); }
+.qs-tab i { position: absolute; top: -8px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--rose); color: #fff; font-style: normal; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); }
+.qs-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.qs-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid #D9CBB0; border-radius: 12px; background: #FFFBF0; }
+.qs-row.ready { border-color: var(--honey-dark); background: #FFF2C6; }
+.qs-row.claimed { opacity: .6; }
+.qs-ico { font-size: 22px; width: 28px; text-align: center; flex: 0 0 auto; }
+.qs-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.qs-mid b { font-size: 14px; line-height: 1.25; }
+.qs-mid small { font-size: 12px; color: #85727A; font-weight: 700; }
+.qs-bar { position: relative; height: 14px; border-radius: 7px; background: #EDE6D6; border: 1.5px solid var(--ink); overflow: hidden; }
+.qs-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--moss); }
+.qs-bar span { position: relative; display: block; text-align: center; font-size: 10px; font-weight: 900; line-height: 11px; }
+.qs-btn { flex: 0 0 auto; min-height: 44px; padding: 0 12px; }
+.qs-swap { font-size: 12px; padding: 0 8px; }
+.qs-ok { flex: 0 0 auto; font-size: 20px; color: var(--moss); font-weight: 900; width: 44px; text-align: center; }
+.qs-bonus { border-style: dashed; }
