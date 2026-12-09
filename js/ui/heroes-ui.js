@@ -162,15 +162,15 @@ export function createHeroUI({ getState, persist, rerender }) {
   // ---------- Tasche ----------
   function bag() {
     const s = getState();
-    const items = [...s.items].sort((a, b) => b.rarity - a.rarity || TAC_ITEMS.slotOrder.indexOf(a.slot) - TAC_ITEMS.slotOrder.indexOf(b.slot));
+    const worn = s.items.filter((it) => H.wearer(s, it.id)).length;
+    const items = s.items.filter((it) => !H.wearer(s, it.id)).sort((a, b) => b.rarity - a.rarity || TAC_ITEMS.slotOrder.indexOf(a.slot) - TAC_ITEMS.slotOrder.indexOf(b.slot));
     return [
       h('div', { class: 'card' }, h('h3', {}, '🎒 Tasche'), h('p', { class: 'big-gold' }, h('span', { class: 'coin' }), ' ', h('b', {}, String(s.gold)), ' Gold'),
         h('p', { class: 'muted small' }, 'Gold und Teile aus einem Lauf kommen heim, wenn du gewinnst oder umkehrst. Bei einer Niederlage bleibt die Beute in den Höhlen.')),
       h('div', { class: 'card' }, h('h3', {}, `Ausrüstung (${items.length})`),
-        items.length ? h('div', { class: 'bag-grid' }, items.map((it) => {
-          const w = H.wearer(s, it.id);
-          return h('div', { class: 'bag-cell' }, itemChip(it, { onClick: () => itemInfo(it) }), w ? h('small', {}, `trägt ${HEROES[w].name}`) : null);
-        })) : h('p', { class: 'muted small' }, 'Noch leer. Elite-Gegner geben immer ein Teil (mindestens selten), normale Kämpfe und Truhen manchmal.')),
+        items.length ? h('div', { class: 'bag-grid' }, items.map((it) => h('div', { class: 'bag-cell' }, itemChip(it, { onClick: () => itemInfo(it) }))))
+          : h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer. Elite-Gegner geben immer ein Teil (mindestens selten), normale Kämpfe und Truhen manchmal.'),
+        worn ? h('p', { class: 'muted small' }, `${worn} ${worn > 1 ? 'Teile tragen' : 'Teil trägt'} deine Helden – zu sehen auf der Heldenseite. Ablegen bringt sie hierher zurück.`) : null),
     ];
   }
   function itemInfo(it) {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.3 – Angelegtes verschwindet aus der Tasche
+- Sobald ein Held ein Teil trägt, ist es nicht mehr in der Tasche. Darunter steht, wie viele Teile deine Helden tragen. Ablegen auf der Heldenseite bringt ein Teil zurück in die Tasche.
+
 ## 0.17.2 – Wem bringt ein Teil am meisten?
 - Tippst du in der Tasche auf ein Teil, siehst du jetzt für jeden Helden eine Karte mit Bild, dem bisherigen Teil auf dem Platz und dem **Stärke-Gewinn (💪 +12)**. Sortiert vom größten Gewinn abwärts; der beste ist golden hervorgehoben mit „⭐ am meisten“.
 - Bei Helm, Rüstung und Teilen mit LP/Schutz steht bei den Helden auf Platz 1 und 2 „🛡️ vorne“: Sie werden am meisten getroffen.
