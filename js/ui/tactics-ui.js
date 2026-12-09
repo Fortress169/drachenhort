@@ -4,8 +4,10 @@ import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TA
 import { AREAS, ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
+import * as VL from '../game/village.js';
 import { statText } from '../game/items.js';
 import { itemChip } from './heroes-ui.js';
+import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -67,6 +69,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (!T.isCurrentRun(getState().tactics)) { getState().tactics = T.newRun(); persist(); } // Läufe aus P1 werden neu begonnen
     setText(speedBtn, speed() + '×');
     prepIds = [...(getState().party || T.suggestedParty())].filter((id) => TAC_HEROES[id]); prepPick = -1; readyPick = -1;
+    { const st = getState().stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)])); }
     root.hidden = false; open = true; selected = null; itemsOpen = false; info = null; ctrlKey = '';
     pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3;
     resize();
@@ -244,7 +247,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const reach = a.reach && a.reach.length < 4 ? ` · trifft Platz ${slots(a.reach)}` : '';
     const el = a.element && a.element !== 'phys' ? ` · ${ELEMENTS[a.element].name}` : '';
     const cd = a.cd ? ` · danach ${a.cd} Züge Pause` : '';
-    return { title: `${a.icon} ${a.name}${reason ? ' – ' + reason : ''}`, text: `${a.desc}\n${where}${reach}${el}${cd}` };
+    const cur = run() && run().battle ? T.current(run()) : null, rk = cur?.mods?.ranks?.[a.id] || 1;
+    const fx = TAC_ACTIONS[a.id] && cur && !cur.key ? `\n${rk > 1 ? `Rang ${rk}: ` : ''}${effectText(a.id, rk, cur.mods?.dmg || 1)}` : '';
+    return { title: `${a.icon} ${a.name}${reason ? ' – ' + reason : ''}`, text: `${a.desc}${fx}\n${where}${reach}${el}${cd}` };
   }
 
   function choose(id, a) {
@@ -361,14 +366,15 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const n = r.loot.items?.length || 0;
     return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
-  const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${TAC_GROWTH.injuryHours} Std. mit weniger LP – oder im Helden-Tab heilen).`) : null);
+  const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
   // Lauf abrechnen (einmal): Gold heim, Fortschritt zählen
   function settleRun(r) {
     if (r.settled) return;
     const s = getState(), res = T.settle(r), gold = res.gold;
     s.gold += gold; s.stats.goldEarned += gold;
     s.items.push(...res.items);
-    HS.injure(s, res.down);
+    HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
+    if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;
     if (r.phase === 'won') { s.progress.wins++; s.progress.bossKills++; }
     persist();
@@ -506,20 +512,20 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const slotsRow = h('div', { class: 'tac-slots' }, prepIds.map((id, i) =>
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
         h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
-    const reserve = TAC_ROSTER.filter((id) => !prepIds.includes(id));
+    const reserve = TAC_ROSTER.filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
     const resRow = h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve:'), reserve.map((id) =>
       h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
-      const n = prepSup[k] || 0;
+      const n = prepSup[k] || 0, have = getState().stock[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
       return h('div', { class: 'tac-bagrow' }, h('span', {}, `${d.icon} ${d.name}`),
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
-        h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots, onClick: () => step(1) }, '+'));
+        h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
     return h('div', { class: 'tac-panel' },
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
       slotsRow, resRow,
-      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Helden-Tab.`) : null,
+      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
       bag,
       h('p', { class: 'tac-lead' }, h('b', {}, 'In den Höhlen lauern: '), 'Antippen öffnet den Steckbrief.'),
@@ -528,6 +534,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('div', { class: 'btn-row' }, big('Los geht\'s', () => {
         prepPick = -1; pos.clear();
         const s = getState(); s.party = [...prepIds]; s.progress.runs++;
+        VL.takeSupplies(s, prepSup);
         const ev = T.beginRun(r, prepIds, prepSup, Object.fromEntries(prepIds.map((id) => [id, HS.stats(s, id)])));
         const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
         play(ev); headKey = '';

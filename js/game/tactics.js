@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
@@ -151,7 +151,7 @@ export function settle(run) {
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
 export function heroPower(id, hp, mods) {
-  const d = TAC_HEROES[id], best = Math.max(0, ...d.actions.map((a) => (TAC_ACTIONS[a].dmg ? avg(TAC_ACTIONS[a].dmg) * (TAC_ACTIONS[a].hits || 1) * actionPower({ mods }, a) : 0)));
+  const d = TAC_HEROES[id], best = Math.max(0, ...d.actions.map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) : 0; }));
   return Math.round((hp ?? d.hp) * (1 + (mods?.armor || 0)) + best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)));
 }
 export function enemyPower(key, elite = false) {
@@ -368,7 +368,7 @@ function healUnit(target, amount, ev) {
 export function heroActions(run, hero) {
   const ids = [...TAC_HEROES[hero.id].actions];
   return ids.map((id) => {
-    const a = TAC_ACTIONS[id];
+    const a = actionDef(id, hero);
     const slot = heroSlot(run, hero.id);
     let reason = '';
     if (!a.from.includes(slot)) reason = `nur von Platz ${a.from.length > 1 ? a.from[0] + '–' + a.from[a.from.length - 1] : a.from[0]}`;
@@ -382,11 +382,18 @@ export function actionPower(hero, id) {
   if (!hero?.mods || id.startsWith('item:')) return 1;
   return hero.mods.dmg * (1 + TAC_GROWTH.rankBonus * ((hero.mods.ranks?.[id] || 1) - 1));
 }
-const actionDef = (id) => id.startsWith('item:') ? TAC_SUPPLIES[id.slice(5)] : TAC_ACTIONS[id];
+// Aktion auf einem Rang (1–3): Grundwerte plus Änderungen aus TAC_RANKS
+export function actionAt(id, rank = 1) {
+  const a = TAC_ACTIONS[id], rk = TAC_RANKS[id] || {};
+  let out = a;
+  for (let r = 2; r <= rank; r++) if (rk[r]) out = { ...out, ...rk[r] };
+  return out;
+}
+const actionDef = (id, hero) => (id.startsWith('item:') ? TAC_SUPPLIES[id.slice(5)] : actionAt(id, hero?.mods?.ranks?.[id] || 1));
 
 // Gültige Ziele für eine Aktion (Liste von refs)
 export function targetsFor(run, hero, id) {
-  const a = actionDef(id);
+  const a = actionDef(id, hero);
   if (!a) return [];
   const b = run.battle;
   const inReach = () => b.enemies.filter((e, i) => (a.reach || [1, 2, 3, 4]).includes(i + 1)).map(eref);
@@ -402,7 +409,7 @@ export function targetsFor(run, hero, id) {
 
 // Vorschau: Schadensspanne bzw. Heilung für ein Ziel (ohne Krit/Zufall)
 export function preview(run, hero, id, ref) {
-  const a = actionDef(id), t = unitOf(run, ref);
+  const a = actionDef(id, hero), t = unitOf(run, ref);
   if (!a || !t) return '';
   const P = actionPower(hero, id);
   if (a.heal) return t.down ? (a.cleanse ? '–' : 'aufwecken') : `+${Math.round(a.heal[0] * P)}–${Math.round(a.heal[1] * P)}`;
@@ -425,7 +432,7 @@ function damageNoCrit(run, from, t, base, element = 'phys') {
 
 export function heroAct(run, id, targetRef) {
   const hero = current(run);
-  const a = actionDef(id);
+  const a = actionDef(id, hero);
   if (!hero || hero.key || !a) return [];
   const ev = [{ t: 'act', ref: href(hero), id, name: a.name, icon: a.icon }];
   if (id.startsWith('item:')) {

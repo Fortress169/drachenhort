@@ -2,9 +2,11 @@
 import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC } from '../config/tactics.js';
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
+import * as VL from '../game/village.js';
 import { statText, sellValue, fits, itemScore } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
 import { drawHero } from './sprites.js';
+import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS } from './widgets.js';
 import { h } from './dom.js';
 import { openModal, toast } from './modal.js';
@@ -51,7 +53,7 @@ export function createHeroUI({ getState, persist, rerender }) {
         figure(id, 84),
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
-        h('small', {}, inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
+        h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
     })), h('p', { class: 'muted small center' }, 'Tippe einen Helden an: Werte, Ausrüstung, Fähigkeiten und Aufsteigen.')];
   }
 
@@ -75,7 +77,8 @@ export function createHeroUI({ getState, persist, rerender }) {
         upBtn,
         !max && !ready ? h('p', { class: 'muted small' }, `Erfahrung gibt es für jeden geschafften Kampf im Lauf, am meisten für den Boss. Aufsteigen kostet dann ${cost} Gold.`) : null,
         inj ? h('div', { class: 'injury' }, h('span', {}, `🤕 Angeschlagen: startet Läufe mit ${pct(TAC_GROWTH.injuryHp)} LP. Noch ${restText(hoursLeft(s, id))}.`),
-          h('button', { class: 'btn btn-secondary', disabled: s.gold < H.healCost(s, id), onClick: () => { if (H.healNow(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } }, `Sofort heilen · ${H.healCost(s, id)} Gold`)) : null),
+          h('button', { class: 'btn btn-secondary', disabled: !VL.freeHealReady(s) && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
+            VL.freeHealReady(s) ? 'Im Tempel heilen · heute kostenlos' : `Im Tempel heilen · ${VL.templeHealCost(s, id)} Gold`)) : null),
       h('div', { class: 'card stat-grid' },
         stat('❤️', 'Lebenspunkte', String(st.maxHp)), stat('⚔️', 'Schaden', pct(st.dmg)), stat('🎯', 'Krit-Chance', pct(TAC.crit + st.crit)),
         stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed)), stat('💪', 'Stärke', String(powerOf(id, st)))),
@@ -100,10 +103,12 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), canUp = s.heroes[id].points > 0 && r < TAC_GROWTH.maxRank;
     return h('div', { class: 'skill-row' }, h('span', { class: 'skill-ico' }, d.icon),
       h('div', {}, h('b', {}, d.name, ' ', h('span', { class: 'pips' }, '●'.repeat(r) + '○'.repeat(TAC_GROWTH.maxRank - r))),
-        h('small', {}, d.desc), r > 1 ? h('small', { class: 'rank-bonus' }, `Rang ${r}: +${Math.round(TAC_GROWTH.rankBonus * (r - 1) * 100)} % Wirkung`) : null),
+        h('small', {}, d.desc), h('small', { class: 'skill-now' }, effectText(a, r, H.stats(s, id).dmg)),
+        r < TAC_GROWTH.maxRank ? h('small', { class: 'rank-bonus' }, `Rang ${r + 1}: ` + diffText(id, a, r)) : h('small', { class: 'rank-bonus' }, 'Höchster Rang erreicht')),
       canUp ? h('button', { class: 'skill-plus', onClick: () => { if (H.rankUp(s, id, a)) { toast(`${d.name} jetzt Rang ${r + 1}`); done(); } } }, '+') : null);
   }
 
+  const diffText = (id, a, r) => rankDiff(a, r, H.stats(getState(), id).dmg).map((x) => (x.from ? `${x.from} → ${x.to}` : x.to)).join(' · ');
   function levelUp(id) {
     const s = getState(), before = H.stats(s, id);
     if (!H.levelUp(s, id)) return;
@@ -117,8 +122,9 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('p', { class: 'center' }, h('b', {}, 'Wähle eine Fähigkeit zum Verbessern:')),
         h('div', { class: 'rank-pick' }, TAC_HEROES[id].actions.map((a) => {
           const r = H.rank(s, id, a), full = r >= TAC_GROWTH.maxRank;
-          return h('button', { class: 'btn btn-secondary', disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
-            `${TAC_ACTIONS[a].icon} ${TAC_ACTIONS[a].name} · Rang ${r}${full ? ' (voll)' : ` → ${r + 1}`}`);
+          return h('button', { class: 'btn btn-secondary rank-btn', disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
+            h('b', {}, `${TAC_ACTIONS[a].icon} ${TAC_ACTIONS[a].name} · Rang ${r}${full ? ' (voll)' : ` → ${r + 1}`}`),
+            full ? null : h('small', {}, diffText(id, a, r)));
         }))),
       buttons: [{ label: 'Später entscheiden', onClick: () => { done(); } }],
     });

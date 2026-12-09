@@ -986,3 +986,46 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-find small { font-size: 12px; color: #85727A; font-weight: 700; }
 .tac-inj { font-size: 13px; background: #F6D6CB; border-radius: 10px; padding: 6px 8px; margin: 0 0 8px !important; }
 .home-hero span { white-space: nowrap; }
+/* v0.17: Fähigkeiten in Zahlen */
+.skill-row small.skill-now { color: var(--ink); font-weight: 700; }
+.rank-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
+.rank-btn small { font-size: 12px; font-weight: 700; color: #4C8A3A; }
+.tac-bagrow { grid-template-columns: 1fr 44px 28px 44px 54px; }
+.tac-have { font-size: 11px; color: #85727A; font-weight: 700; text-align: right; }
+
+/* ---------- v0.17.0: Dorf ---------- */
+.bld { display: flex; flex-direction: column; gap: 10px; }
+.bld-head { display: flex; align-items: center; gap: 10px; }
+.bld-head > div { flex: 1; display: flex; flex-direction: column; }
+.bld-head small, .bld .sub { font-size: 13px; color: #85727A; font-weight: 700; }
+.bld-ico { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; border: 2px solid var(--ink); background: var(--parchment-2); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.bld-up { min-height: 44px; font-size: 14px; }
+.chest-row { display: flex; flex-direction: column; gap: 6px; }
+.chest-fill { height: 14px; border-radius: 99px; border: 2px solid var(--ink); background: var(--parchment-2); overflow: hidden; }
+.chest-fill i { display: block; height: 100%; background: var(--honey); transition: width .4s; }
+.chest-loot { display: flex; flex-wrap: wrap; gap: 6px 12px; font-weight: 800; }
+.mis-list { display: flex; flex-direction: column; gap: 8px; }
+.mis-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 12px; background: #FFFBF0; position: relative; overflow: hidden; }
+.mis-row > div { display: flex; flex-direction: column; min-width: 0; }
+.mis-row small { font-size: 12px; color: #85727A; font-weight: 700; }
+.mis-row.ready { background: #FFF2C6; box-shadow: 0 0 0 2px var(--honey) inset; }
+.mis-row.offer { background: var(--parchment); }
+.mis-ico, .merc-pic { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: var(--parchment-2); display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; }
+.mis-btn { min-height: 44px; padding: 0 12px; font-size: 14px; }
+.mis-bar { position: absolute; left: 0; bottom: 0; right: 0; height: 4px; background: rgba(59,42,47,.12); }
+.mis-bar i { display: block; height: 100%; background: var(--moss); }
+.who-btn { display: flex; align-items: center; gap: 8px; min-height: 52px; width: 100%; justify-content: flex-start; }
+.big-gold { font-size: 26px; font-weight: 900; color: var(--honey-dark); }
+
+/* ---------- v0.17.0: Startseite = Karte ---------- */
+.home-chest {
+  position: absolute; bottom: 10px; left: 8px; min-width: 64px; min-height: 44px; padding: 4px 10px 8px;
+  display: flex; align-items: center; gap: 4px; border: 2px solid var(--ink); border-radius: 14px;
+  background: var(--parchment); font: inherit; font-weight: 900; color: var(--ink); box-shadow: 0 3px 0 var(--ink); overflow: hidden;
+}
+.home-chest span { font-size: 20px; }
+.home-chest i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--honey); }
+.home-chest.full { background: #FFF2C6; animation: shine 1.6s ease-in-out infinite; }
+.home-chest:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.home-start.waiting { filter: saturate(.55); }
+.home-start .home-reward { font-size: 12px; opacity: .9; }

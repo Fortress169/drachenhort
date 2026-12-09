@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.0 – Neuer Aufbau, Schritt 3: Dorf + Karte als Startseite
+- **Startseite = Karte:** Die Abenteuer-Seite zeigt das ganze Gebiet. Oben stehen die Stufen 1-1 bis 1-6, darunter die Räume jeder Stufe (Kampf, ★ Elite, Truhe, ? Ereignis, Lagerfeuer, 👑 Boss). Dein gegangener Weg leuchtet gelb, die erreichbaren Räume der nächsten Stufe pulsieren. Tippe einen an, dann nennt START Ziel und Belohnung. Abgeschnittene Räume werden blass.
+- **Dorf-Tab mit 4 Gebäuden** (je bis Stufe 5 ausbaubar):
+  - 🧰 **Schatztruhe:** füllt sich mit der Zeit (bis 8 Std., +2 je Stufe) mit Gold, Erfahrung für die aktuelle Gruppe und Kräutern. Auch auf der Startseite unten links antippbar.
+  - 🍺 **Taverne:** Missionen von 1, 4 und 8 Std. für Helden, die nicht in der Gruppe sind, und für angeworbene Söldner. Sie bringen Gold, Kräuter und manchmal Ausrüstung.
+  - ⛪ **Tempel:** heilt Angeschlagene, einmal am Tag kostenlos. Ausbau verkürzt die Verletzung.
+  - 🌿 **Kräuterhütte:** braut aus Kräutern Heiltränke, Verbände und Feuertränke.
+- **Vorräte sind jetzt ein Lager:** Der Rucksack wird aus dem Lager gepackt. Was übrig bleibt, kommt bei Sieg oder Umkehren zurück, bei einer Niederlage ist es weg.
+- **Willkommen zurück:** Nach mindestens 15 Min. Pause fasst ein Fenster zusammen, was die Truhe gesammelt hat, welche Missionen fertig sind und wer wieder gesund ist.
+- **Fähigkeiten zeigen ihre Wirkung:** Auf der Heldenseite und beim Aufsteigen steht, was der nächste Rang konkret bringt, z. B. „Schaden 6–9 → 7–11“ oder „nimmt 40 % → 50 % weniger Schaden“. Einige Fähigkeiten bekommen auf Rang 2/3 zusätzlich mehr Wirkung oder kürzere Abklingzeit.
+- Debug: +1 Std. / +8 Std. vorspulen, +20 Kräuter.
+
 ## 0.16.0 – Neuer Aufbau, Schritt 2: Helden, Stufen, Ausrüstung
 - **Helden-Tab wie gewünscht:** Raster mit allen 5 Helden (Bild, Stufe, Erfahrungsbalken, ⬆ wenn Aufsteigen möglich, 🤕 wenn angeschlagen). Antippen öffnet die **Heldenseite**: große Figur, Erfahrung, Aufsteigen, Werte, 4 Ausrüstungsplätze, Fähigkeiten. Mit ‹ › blätterst du zwischen den Helden.
 - **Stufen 1–10:** Jeder geschaffte Kampf gibt allen in der Gruppe Erfahrung (Kampf 10, Elite 22, Boss 60). Die Erfahrung behaltet ihr auch bei einer Niederlage. **Aufsteigen** kostet Gold (Stufe 2: 20, Stufe 3: 40 …) und bringt mehr LP und Schaden.

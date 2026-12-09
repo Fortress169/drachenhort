@@ -1,6 +1,6 @@
 // Service Worker: speichert alle Dateien für den Offline-Betrieb.
 // Bei jeder Veröffentlichung VERSION erhöhen (muss zu js/config/version.js passen).
-const VERSION = '0.16.0';
+const VERSION = '0.17.0';
 const CACHE = 'drachenhort-' + VERSION;
 const FILES = [
   './',
@@ -20,13 +20,16 @@ const FILES = [
   './js/game/heroes.js',
   './js/game/items.js',
   './js/game/tactics.js',
+  './js/game/village.js',
   './js/ui/dom.js',
   './js/ui/format.js',
   './js/ui/heroes-ui.js',
   './js/ui/home.js',
   './js/ui/modal.js',
+  './js/ui/skill-text.js',
   './js/ui/sprites.js',
   './js/ui/tactics-ui.js',
+  './js/ui/village-ui.js',
   './js/ui/widgets.js',
 ];
 

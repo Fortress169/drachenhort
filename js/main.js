@@ -10,6 +10,8 @@ import { createHome } from './ui/home.js';
 import { createHeroUI } from './ui/heroes-ui.js';
 import * as HS from './game/heroes.js';
 import { makeItem } from './game/items.js';
+import * as VL from './game/village.js';
+import { createVillageUI, fmtTime } from './ui/village-ui.js';
 import { avatar } from './ui/widgets.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
@@ -20,7 +22,8 @@ function persist() { Save.save(state); }
 const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
 const heroUI = createHeroUI({ getState, persist, rerender: () => render(true) });
-const home = createHome({ getState, persist, openRun: () => tactics.open() });
+const villageUI = createVillageUI({ getState, persist, rerender: () => render(true) });
+const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect() });
 
 // ---------- Tabs ----------
 const panel = document.getElementById('panel');
@@ -41,17 +44,16 @@ function render(keepScroll = false) {
   updateBadges();
 }
 function updateBadges() {
-  const n = HS.levelReady(state).length, b = tabbar.querySelector('[data-tab=helden]');
-  if (n) b.dataset.count = n; else delete b.dataset.count;
+  const set = (k, n) => { const b = tabbar.querySelector(`[data-tab=${k}]`); if (n) b.dataset.count = n; else delete b.dataset.count; };
+  const td = VL.todo(state);
+  set('helden', HS.levelReady(state).length);
+  set('dorf', td.missions + (VL.chestContent(state).full ? 1 : 0));
 }
 
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
 const soon = (text) => h('p', { class: 'muted small' }, text);
 const TABS = {
-  dorf: () => [
-    card(h('h3', {}, '🏘️ Das Dorf'), h('p', {}, 'Das Dorf wird gerade neu geplant.'),
-      soon('Kommt in Schritt 3: Schatztruhe, die sich mit der Zeit füllt (Gold und Erfahrung für die Gruppe), Missionen für freie Helden, Tempel und Kräuterhütte.')),
-  ],
+  dorf: () => villageUI.tab(),
   karte: () => AREAS.slice(1).map((a, i) => {
     const n = i + 1, open = n === state.progress.area;
     return h('button', { class: 'card area-card' + (open ? '' : ' locked'), style: `--a:${a.palette.skyBottom};--b:${a.palette.skyTop}`,
@@ -152,6 +154,9 @@ function openDebug() {
         r.result = null; toast('Nächste Stufe: Boss');
       }),
       btn('Gruppe heilen', () => { const r = run(); if (r) for (const x of r.heroes) { x.hp = x.maxHp; x.down = false; } toast('Geheilt'); }),
+      btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
+      btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
+      btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
       btn('Lauf abbrechen', () => { state.tactics = null; toast('Lauf gelöscht'); }),
     ),
     buttons: [{ label: 'Schließen' }],
@@ -174,20 +179,49 @@ function showNotices() {
 }
 
 // ---------- Schleife: nur Darstellung (die Logik ist rundenbasiert) ----------
-let last = performance.now();
+let last = performance.now(), tick = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!tactics.isOpen()) {
     if (tab === 'abenteuer') home.draw(dt);
+    tick += dt;
+    if (tick > 10) { tick = 0; if (tab === 'dorf' && !document.querySelector('#modal-root .overlay')) render(true); else updateBadges(); }
     updateHud();
   }
   requestAnimationFrame(frame);
 }
 
+// ---------- Willkommen zurück ----------
+const AWAY_MIN = 15 * 60e3;
+function welcomeBack(awayMs) {
+  if (awayMs < AWAY_MIN || document.querySelector('#modal-root .overlay')) return;
+  const c = VL.chestContent(state), now = Date.now();
+  const done = state.village.missions.active.filter((a) => VL.missionDone(a, now));
+  const healed = Object.keys(state.heroes).filter((id) => { const u = state.heroes[id].injuredUntil; return u && u <= now && u > now - awayMs; });
+  const rows = [h('p', { class: 'center' }, `Ihr wart ${fmtTime(awayMs)} weg.`),
+    h('p', {}, `🧰 Schatztruhe: ${c.gold} Gold · ${c.xp} EP · ${c.herbs} Kräuter${c.full ? ' (voll!)' : ''}`)];
+  if (done.length) rows.push(h('p', {}, `🍺 ${done.length} ${done.length > 1 ? 'Missionen sind' : 'Mission ist'} zurück.`));
+  if (healed.length) rows.push(h('p', {}, `⛪ ${healed.map((id) => HEROES[id].name).join(', ')} ${healed.length > 1 ? 'sind' : 'ist'} wieder fit.`));
+  openModal({
+    title: 'Willkommen zurück!',
+    body: h('div', {}, ...rows),
+    buttons: [{ label: 'Truhe abholen', primary: true, onClick: () => { setTimeout(() => villageUI.collect(), 200); } },
+      ...(done.length ? [{ label: 'Zur Taverne', onClick: () => show('dorf') }] : []), { label: 'Später' }],
+  });
+}
+const awayAtStart = Date.now() - (state.lastSeen || Date.now());
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  else if (hiddenAt) { welcomeBack(Date.now() - hiddenAt); hiddenAt = 0; render(true); }
+});
+
+VL.ensureOffers(state);
 render();
 requestAnimationFrame(frame);
 showNotices();
+welcomeBack(awayAtStart);
 
 // Im Safari-Browser (nicht installiert): Hinweis auf Vollbild-Modus
 if (navigator.standalone === false && !sessionStorage.getItem('dh.installHint')) {

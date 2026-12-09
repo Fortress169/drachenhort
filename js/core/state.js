@@ -18,6 +18,15 @@ export function createNewState(now = Date.now()) {
     },
     items: [],            // Ausrüstung in der Tasche (auch die angelegte)
     equip: { bruno: {}, wren: {}, fizzwick: {}, sela: {}, nyx: {} }, // Held → Platz → Teil-id
+    herbs: 8,             // Kräuter (für die Kräuterhütte)
+    stock: { heiltrank: 3, feuertrank: 1, verband: 2 }, // Vorräte-Lager (der Rucksack wird daraus gepackt)
+    village: {
+      levels: { truhe: 1, taverne: 1, tempel: 1, kraeuter: 1 },
+      chestSince: now,
+      missions: { offers: [], active: [] },
+      mercs: [],
+      freeHealDay: '',
+    },
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst
     progress: { area: 1, runs: 0, wins: 0, bossKills: 0 },
     tactics: null,        // laufender Dungeon-Lauf, wird nach jedem Zug gespeichert

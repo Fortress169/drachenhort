@@ -261,7 +261,7 @@ export const TAC_GROWTH = {
   base: 0.9,             // Stufe 1 hat 90 % der Grundwerte aus TAC_HEROES
   hpPerLevel: 0.09,      // +9 % LP je Stufe
   dmgPerLevel: 0.08,     // +8 % Schaden und Heilung je Stufe
-  rankBonus: 0.2,        // Fähigkeits-Rang 2/3: +20 %/+40 % Wirkung
+  rankBonus: 0.2,        // Fähigkeits-Rang 2/3: +20 %/+40 % Schaden bzw. Heilung (dazu TAC_RANKS)
   maxRank: 3,
   // Erfahrung bis zur nächsten Stufe (Index = aktuelle Stufe)
   xpNeed: [0, 60, 110, 170, 240, 320, 410, 510, 620, 740],
@@ -306,4 +306,54 @@ export const TAC_ITEMS = {
     elite: { chance: 1, odds: [0, 0, 80, 20] },  // immer, mindestens selten
     boss:  { chance: 1, odds: [0, 0, 55, 45] },
   },
+};
+
+// Was ein Fähigkeits-Rang zusätzlich ändert (überschreibt Werte aus TAC_ACTIONS). Schaden/Heilung steigen immer um rankBonus.
+export const TAC_RANKS = {
+  schildstoss: { 3: { cd: 1 } },
+  eiserner:    { 2: { guard: 0.5 }, 3: { guard: 0.6, turns: 3 } },
+  adlerauge:   { 3: { mark: 3 } },
+  frostnova:   { 3: { slow: 3 } },
+  feuerball:   { 3: { splash: 0.75 } },
+  kettenblitz: { 3: { chain: 3 } },
+  heillicht:   {},
+  segen:       { 2: { buff: 0.4 }, 3: { buff: 0.5, turns: 3 } },
+  giftklinge:  { 2: { poison: 4 }, 3: { poison: 5, turns: 4 } },
+  rauchbombe:  { 2: { blind: 3 }, 3: { blind: 3, cd: 2 } },
+  pfeilregen:  { 3: { cd: 2 } },
+  doppelschuss:{ 3: { hits: 3 } },
+};
+
+// ---------- Schritt 3: Dorf (Schatztruhe, Taverne mit Missionen/Söldnern, Tempel, Kräuterhütte) ----------
+export const TAC_VILLAGE = {
+  maxLevel: 5,
+  upgradeCost: [0, 80, 200, 400, 700],   // Gold für Stufe n → n+1 (Index = aktuelle Stufe)
+  buildings: {
+    truhe:    { name: 'Schatztruhe', icon: '🧰', desc: 'Füllt sich mit der Zeit mit Gold, Erfahrung für die Gruppe und Kräutern.' },
+    taverne:  { name: 'Taverne', icon: '🍺', desc: 'Missionen für Helden, die nicht in der Gruppe sind, und Söldner anwerben.' },
+    tempel:   { name: 'Tempel', icon: '⛪', desc: 'Heilt Angeschlagene. Einmal am Tag kostenlos.' },
+    kraeuter: { name: 'Kräuterhütte', icon: '🌿', desc: 'Braut aus Kräutern Vorräte für den Rucksack.' },
+  },
+  // Schatztruhe: je Stunde, Stufe n: × (1 + step·(n−1)); nach dem ersten Boss-Sieg × bossBonus
+  chest: { gold: 10, xp: 8, herbs: 1, step: 0.5, bossBonus: 1.5, capHours: 8, capPerLevel: 2 },
+  // Missionen: Ertrag je Stunde (vor Art und Helden-Bonus)
+  mission: {
+    hours: [1, 4, 8],
+    gold: 12, herbs: 2,
+    heroBonus: 0.1,                      // +10 % je Heldenstufe über 1 (Söldner: Stufe 1)
+    slots: [0, 2, 2, 3, 3, 4],           // gleichzeitige Missionen je Taverne-Stufe
+    kinds: {
+      kraeuter: { name: 'Kräuter sammeln', icon: '🌿', gold: 0.5, herbs: 2, item: 0 },
+      handel:   { name: 'Händler begleiten', icon: '🐴', gold: 1.6, herbs: 0.3, item: 0 },
+      jagd:     { name: 'Goblin-Spuren folgen', icon: '🐾', gold: 0.8, herbs: 0.5, item: 0.12 }, // Teil-Chance je Stunde
+    },
+    places: ['am Flüsterbach', 'im Moorwald', 'an der alten Mühle', 'auf dem Hügelpfad', 'bei den Höhlen', 'am Waldrand'],
+  },
+  mercs: { cost: 60, max: [0, 1, 2, 3, 4, 5], names: ['Hagen', 'Ida', 'Bertel', 'Runa', 'Matz', 'Elske', 'Torf', 'Wilma'] },
+  temple: { injuryCut: 0.5, costCut: 0.15 }, // je Stufe über 1: −0,5 Std. Verletzung, −15 % Heilkosten
+  // Kräuterhütte: Rezepte (Kräuter, Gold). Ab Stufe 3 kostet alles 1 Kraut weniger, ab Stufe 5 noch eins.
+  recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 } },
+  herbCut: [0, 0, 0, 1, 1, 2],
+  startStock: { heiltrank: 3, feuertrank: 1, verband: 2 },
+  startHerbs: 8,
 };

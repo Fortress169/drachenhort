@@ -57,7 +57,7 @@ export function rankUp(s, id, action) {
 }
 
 // Verletzung nach dem Lauf / sofort heilen
-export function injure(s, ids, now = Date.now()) { for (const id of ids) s.heroes[id].injuredUntil = now + G.injuryHours * 3600e3; }
+export function injure(s, ids, now = Date.now(), hours = G.injuryHours) { for (const id of ids) s.heroes[id].injuredUntil = now + hours * 3600e3; }
 export function healNow(s, id) {
   const c = healCost(s, id);
   if (!injured(s, id) || s.gold < c) return false;
