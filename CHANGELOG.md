@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.0 – Prototyp P2a: Vorbereitung, Karte, Ereignisse, Steckbrief
+- **Vorbereitung** vor jedem Lauf: 4 von 5 Helden wählen (Nyx ist jetzt dabei), Aufstellung auf Platz 1–4 festlegen, Rucksack mit bis zu 4 Vorräten packen.
+- **Karte mit Weggabelungen:** Nach dem Eingang gabelt sich der Weg 4×, du wählst jeweils zwischen 2 Räumen (Kampf, Elite, Truhe, Lagerfeuer, Ereignis). Vor dem Boss ist immer ein Lagerfeuer zur Wahl. Jeder Lauf hat eine neue Karte.
+- **Ereignis-Räume** mit Entscheidungen: gefesselter Goblin, leuchtende Pilze, alter Schrein, wackelige Brücke. Der Ausgang wird ausgewürfelt.
+- **Nyx** im Lauf: Dolchstich, Giftklinge (Gift wirkt am Rundenende), Schattenschritt (immer kritisch), Rauchbombe (blendet alle Gegner, −30 % Schaden).
+- Neuer Vorrat **Verband**: kleine Heilung, entfernt Gift und Verlangsamung.
+- **Gegner-Steckbrief:** Gegner antippen → „📖 Steckbrief“. Er wächst mit deinem Wissen: Werte sofort, Angriffe nach 1 Sieg, Schwächen nach 3 Siegen. Bosse zeigen bis zum ersten Sieg nur einen Hinweis.
+- Ein noch laufender P1-Lauf wird durch einen neuen Lauf ersetzt (das restliche Spiel bleibt unberührt).
+- Fenster des alten Spiels (Gerüchte, Boss-Sieg) erscheinen nicht mehr mitten im Lauf.
+
 ## 0.12.0 – Prototyp P1: rundenbasierter Dungeon-Lauf
 - Neu im Kampf-Tab ganz oben: **Dungeon-Lauf (Prototyp)**, eine eigene Vollbild-Ansicht. Das bisherige Spiel läuft daneben unverändert weiter.
 - Ein Lauf durch die Goblin-Höhlen: 6 Räume (2 Kämpfe, Truhe, Elite-Kampf, Lagerfeuer, Boss Brockenbauch). Lebenspunkte und Vorräte bleiben von Raum zu Raum. Nach jedem Raum: weiter oder umkehren.

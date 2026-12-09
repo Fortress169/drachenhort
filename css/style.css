@@ -758,3 +758,45 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-wait { text-align: center; font-size: 28px; padding-top: 50px; opacity: .6; }
 .tac-panel p { margin: 4px 0 10px; }
 .tac-panel .btn-row { margin-top: 8px; }
+
+/* ---------- v0.13.0: Dungeon-Lauf P2a (Vorbereitung, Karte, Ereignisse, Steckbrief) ---------- */
+.tac-ctrl { max-height: 56vh; overflow-y: auto; }
+.tac-lead { font-size: 14px; line-height: 1.35; }
+.tac-ways { display: grid; gap: 8px; }
+.tac-way {
+  min-height: 56px; border-radius: 14px; border: 2px solid var(--ink); background: var(--parchment-2); color: var(--ink);
+  display: grid; grid-template-columns: 34px 1fr; align-items: center; text-align: left; column-gap: 6px;
+  padding: 6px 10px; box-shadow: 0 3px 0 var(--ink);
+}
+.tac-way:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.tac-way small { grid-column: 2; font-size: 12px; opacity: .75; }
+.tac-way.boss { background: #F3C9B8; }
+.tac-party { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tac-hp { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; background: rgba(127,176,105,.25);
+  border-radius: 14px; padding: 2px 8px 2px 2px; }
+.tac-hp.low { background: rgba(224,122,95,.3); }
+.tac-hp.down { background: rgba(59,42,47,.18); }
+.tac-bag { flex: 1; align-self: center; font-weight: 700; font-size: 14px; }
+.tac-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tac-slot {
+  min-height: 74px; border-radius: 12px; border: 2px solid var(--ink); background: var(--parchment-2); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; font-weight: 800; font-size: 12px;
+}
+.tac-slot small { font-size: 10px; opacity: .7; font-weight: 700; }
+.tac-slot.sel { background: var(--honey); box-shadow: 0 0 0 3px var(--ink); }
+.tac-reserve { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; }
+.tac-reserve > small { font-weight: 700; opacity: .7; }
+.tac-slot.res { min-height: 52px; flex-direction: row; padding: 4px 10px; gap: 6px; border-style: dashed; }
+.tac-bagrows { display: grid; gap: 4px; }
+.tac-bagrow { display: grid; grid-template-columns: 1fr 44px 28px 44px; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; }
+.tac-bagrow b { text-align: center; }
+.tac-step { min-height: 44px; border-radius: 12px; border: 2px solid var(--ink); background: var(--parchment-2); color: var(--ink); font-size: 20px; font-weight: 800; }
+.tac-step:disabled { opacity: .35; }
+.tac-lore-btn { float: right; min-height: 44px; padding: 0 10px; font-size: 14px; margin-left: 8px; }
+.tac-lore .modal-body { text-align: left; }
+.tac-lore-pic { display: block; margin: 0 auto 6px; background: radial-gradient(circle at 50% 70%, rgba(242,193,78,.25), transparent 65%); border-radius: 16px; }
+.tac-lore-stats { font-weight: 800; text-align: center; margin: 4px 0 2px; }
+.tac-lore .muted.small { text-align: center; }
+.tac-lore-sec { margin-top: 10px; }
+.tac-lore-sec > b { display: block; color: var(--ember, #C0573E); font-size: 14px; margin-bottom: 2px; }
+.tac-lore-sec p, .tac-lore-sec .muted.small { text-align: left; margin: 2px 0; font-size: 14px; line-height: 1.35; }

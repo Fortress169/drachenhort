@@ -338,11 +338,13 @@ bus.on('bossDefeated', ({ area }) => {
   ][area];
   if (!texts) return;
   const joiner = B.bossRecruit[area];
-  setTimeout(() => openModal({
+  // Während eines Dungeon-Laufs wartet das Fenster, bis die Ansicht geschlossen ist
+  const show = () => (tactics.isOpen() ? setTimeout(show, 1000) : openModal({
     title: texts[0],
     body: h('div', {}, h('p', {}, texts[1]), h('p', { class: 'muted small' }, texts[2])),
     buttons: [{ label: 'Weiter', primary: true, onClick: () => { if (joiner && roster(state).includes(joiner)) setTimeout(() => welcomeHero(joiner), 250); } }],
-  }), 1200);
+  }));
+  setTimeout(show, 1200);
 });
 bus.on('newArea', persist);
 
@@ -357,7 +359,7 @@ bus.on('defeat', ({ stage, area }) => {
   if (fails[key] > rumors.length) return;
   const text = rumors[fails[key] - 1];
   setTimeout(() => {
-    if (document.querySelector('#modal-root .overlay')) return; // steht auch im Kampf-Tab
+    if (tactics.isOpen() || document.querySelector('#modal-root .overlay')) return; // steht auch im Kampf-Tab
     openModal({
       title: 'Gerücht aus der Taverne',
       body: h('div', {}, h('p', { class: 'muted small' }, `Nach eurer Niederlage gegen ${ENEMIES[key].name} hört ihr am Tresen:`), h('p', { class: 'rumor-big' }, `„${text}“`)),

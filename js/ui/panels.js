@@ -225,9 +225,9 @@ export function createPanels({ root, tabbar, bus, getState, getCombat, actions, 
     let lastWaves = -1;
     function update() {
       const s = getState(), c = getCombat(), p = s.progress;
-      const tr = s.tactics, going = tr && ['battle', 'chest', 'rest', 'cleared'].includes(tr.phase) && tr.room >= 0;
+      const tr = s.tactics, going = tr && tr.v === 2 && ['map', 'battle', 'chest', 'rest', 'event'].includes(tr.phase);
       setText(tacBtn, going ? 'Weiter' : 'Spielen');
-      setText(tacSub, going ? `Läuft: Raum ${tr.room + 1} von ${tr.rooms}` : 'Rundenbasiert durch die Goblin-Höhlen');
+      setText(tacSub, going ? `Läuft: Abschnitt ${tr.layer + 2} von ${tr.map.length}` : 'Rundenbasiert durch die Goblin-Höhlen');
       if (!c) return;
       areaSeg.update({ selected: p.area, visible: p.highest.map((_, i) => i) });
       const boss = p.stage === B.combat.stagesPerArea;

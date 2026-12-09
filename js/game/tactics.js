@@ -1,52 +1,129 @@
-// Rundenbasierter Dungeon-Lauf (Prototyp P1). Reine Logik, keine Darstellung.
+// Rundenbasierter Dungeon-Lauf (Prototyp P2a). Reine Logik, keine Darstellung.
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN } from '../config/tactics.js';
+// Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_EVENTS } from '../config/tactics.js';
 import { elementMult } from '../config/content.js';
 
+export const RUN_VERSION = 2;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const roll = ([a, b]) => rnd(a, b);
+const pick = (list) => list[rnd(0, list.length - 1)];
+
+// ---------- Karte ----------
+function weighted(weights, exclude) {
+  const keys = Object.keys(weights).filter((k) => k !== exclude);
+  let r = Math.random() * keys.reduce((s, k) => s + weights[k], 0);
+  for (const k of keys) { r -= weights[k]; if (r <= 0) return k; }
+  return keys[0];
+}
+function makeNode(type, used) {
+  const R = TAC_RUN, node = { type, name: pick(R.names[type]) };
+  if (type === 'fight') node.enemies = [...pick(R.fights)];
+  if (type === 'elite') { const e = pick(R.elites); node.enemies = [...e.enemies]; node.elite = e.elite; }
+  if (type === 'boss') node.enemies = [...R.boss];
+  if (type === 'event') {
+    const free = Object.keys(TAC_EVENTS).filter((k) => !used.has(k));
+    node.event = pick(free.length ? free : Object.keys(TAC_EVENTS));
+    used.add(node.event);
+  }
+  return node;
+}
+export function makeMap() {
+  const R = TAC_RUN, used = new Set(), map = [[makeNode('fight', used)]];
+  for (let i = 0; i < R.forks; i++) {
+    const last = i === R.forks - 1;
+    let a = weighted(R.weights), b = weighted(R.weights, a);
+    if (last && R.restBeforeBoss && a !== 'rest' && b !== 'rest') b = 'rest';
+    map.push([makeNode(a, used), makeNode(b, used)]);
+  }
+  map.push([makeNode('boss', used)]);
+  return map;
+}
 
 // ---------- Lauf ----------
 export function newRun() {
-  const run = {
-    v: 1, phase: 'cleared', room: -1, rooms: TAC_RUN.rooms.length,
-    heroes: TAC_PARTY.map((id) => ({ id, hp: TAC_HEROES[id].hp, maxHp: TAC_HEROES[id].hp, down: false, cds: {}, st: {} })),
-    supplies: { ...TAC_START_SUPPLIES },
-    battle: null,
+  return {
+    v: RUN_VERSION, phase: 'prep', layer: -1, node: 0, map: makeMap(), path: [],
+    heroes: [], supplies: {}, battle: null, buffNext: 0, eventResult: null,
     stats: { rounds: 0, kills: 0, falls: 0 },
   };
-  return run;
 }
-export const roomDef = (run) => TAC_RUN.rooms[run.room];
-export const nextRoomDef = (run) => TAC_RUN.rooms[run.room + 1];
+export const isCurrentRun = (run) => run && run.v === RUN_VERSION;
+export const roomDef = (run) => (run.layer >= 0 ? run.map[run.layer][run.node] : null);
+export const nextChoices = (run) => run.map[run.layer + 1] || [];
 
-// In den nächsten Raum gehen
-export function enterNext(run) {
-  run.room++;
+// Vorbereitung abschließen: Aufstellung (Platz 1–4) und Vorräte
+export function beginRun(run, ids, supplies) {
+  const party = ids.filter((id) => TAC_HEROES[id]).slice(0, TAC.partySize);
+  if (!party.length) return [];
+  run.heroes = party.map((id) => ({ id, hp: TAC_HEROES[id].hp, maxHp: TAC_HEROES[id].hp, down: false, cds: {}, st: {} }));
+  run.supplies = { ...supplies };
+  run.phase = 'map';
+  return [{ t: 'room' }];
+}
+export const suggestedParty = () => [...TAC_PARTY];
+export const suggestedSupplies = () => ({ ...TAC_START_SUPPLIES });
+
+// Einen der angebotenen Wege nehmen
+export function choosePath(run, idx) {
+  const choices = nextChoices(run);
+  if (run.phase !== 'map' || !choices[idx]) return [];
+  run.layer++; run.node = idx; run.path.push(idx); run.eventResult = null;
   const r = roomDef(run);
-  if (r.type === 'fight') return startBattle(run, r);
-  run.phase = r.type; // chest | rest
-  return [{ t: 'room', room: run.room }];
+  if (['fight', 'elite', 'boss'].includes(r.type)) return startBattle(run, r);
+  run.phase = r.type; // chest | rest | event
+  return [{ t: 'room' }];
+}
+function addSupply(run, k, n, gained) {
+  run.supplies[k] = Math.max(0, (run.supplies[k] || 0) + n);
+  if (n > 0) gained[k] = (gained[k] || 0) + n;
+}
+function randomSupplies(run, n) {
+  const gained = {};
+  for (let i = 0; i < n; i++) addSupply(run, pick(Object.keys(TAC_SUPPLIES)), 1, gained);
+  return gained;
 }
 export function claimChest(run) {
-  const r = roomDef(run);
-  for (const [k, n] of Object.entries(r.supplies)) run.supplies[k] = (run.supplies[k] || 0) + n;
-  run.phase = 'cleared';
-  return [{ t: 'chest', supplies: r.supplies }];
+  const gained = randomSupplies(run, roll(TAC_RUN.chest));
+  run.phase = 'map';
+  return [{ t: 'chest', supplies: gained }];
 }
 export function rest(run) {
   const ev = [];
   for (const h of run.heroes) {
+    if (h.down) { h.down = false; h.hp = 0; ev.push({ t: 'revive', ref: href(h) }); }
     const amount = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * TAC.restHeal));
-    if (h.down) { h.down = false; ev.push({ t: 'revive', ref: href(h) }); }
-    h.hp += amount; if (h.hp < 1) h.hp = 1;
+    h.hp = Math.max(1, h.hp + amount);
     ev.push({ t: 'heal', ref: href(h), amount });
   }
-  run.phase = 'cleared';
+  run.phase = 'map';
   return ev;
 }
 export function retreat(run) { run.phase = 'retreat'; return []; }
+
+// ---------- Ereignisse ----------
+export const eventDef = (run) => TAC_EVENTS[roomDef(run)?.event];
+export function optionOk(run, opt) { return !opt.needs || (run.supplies[opt.needs] || 0) > 0; }
+export function resolveEvent(run, optIdx) {
+  const def = eventDef(run), opt = def?.options[optIdx];
+  if (run.phase !== 'event' || !opt || !optionOk(run, opt) || run.eventResult) return [];
+  let r = Math.random(), out = opt.outcomes[opt.outcomes.length - 1];
+  for (const o of opt.outcomes) { r -= o.p; if (r <= 0) { out = o; break; } }
+  const ev = [], gained = {};
+  if (out.maxHp) for (const h of run.heroes) { h.maxHp += out.maxHp; if (!h.down) h.hp += out.maxHp; }
+  if (out.heal) for (const h of run.heroes) if (!h.down) { const a = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * out.heal)); h.hp += a; ev.push({ t: 'heal', ref: href(h), amount: a }); }
+  if (out.dmg) for (const h of run.heroes) if (!h.down) {
+    const a = Math.min(h.hp - 1, Math.round(h.maxHp * out.dmg)); // Ereignisse lassen niemanden fallen
+    h.hp -= a; ev.push({ t: 'hit', ref: href(h), amount: a, eff: 1, element: 'phys' });
+  }
+  if (out.supply) for (const [k, n] of Object.entries(out.supply)) addSupply(run, k, n, gained);
+  if (out.buff) run.buffNext = out.buff;
+  if (Object.keys(gained).length) ev.push({ t: 'chest', supplies: gained });
+  run.eventResult = { option: opt.label, text: out.text };
+  return ev;
+}
+export function leaveEvent(run) { if (run.phase === 'event' && run.eventResult) run.phase = 'map'; return []; }
 
 // ---------- Kampf aufbauen ----------
 function makeEnemy(run, key, elite = false) {
@@ -57,10 +134,18 @@ function makeEnemy(run, key, elite = false) {
 function startBattle(run, r) {
   run.phase = 'battle';
   run.battle = { round: 0, order: [], turn: 0, enemies: [], nextUid: 1 };
-  run.battle.enemies = r.enemies.map((k, i) => makeEnemy(run, k, r.elite && i === r.eliteIndex));
-  for (const h of run.heroes) { h.st = {}; h.cds = {}; }
-  return [{ t: 'room', room: run.room }, ...startRound(run)];
+  run.battle.enemies = r.enemies.map((k, i) => makeEnemy(run, k, r.type === 'elite' && i === r.elite));
+  for (const h of run.heroes) {
+    h.st = {}; h.cds = {};
+    if (run.buffNext && !h.down) { h.st.buff = run.buffNext; h.st.buffV = 0.3; }
+  }
+  run.buffNext = 0;
+  return [{ t: 'room' }, { t: 'seen', keys: run.battle.enemies.map((e) => e.key) }, ...startRound(run)];
 }
+
+// ---------- Bestiarium (bleibt über alle Läufe) ----------
+export function noteSeen(bestiary, keys) { for (const k of keys) (bestiary[k] ||= { kills: 0 }); }
+export function noteKill(bestiary, key) { (bestiary[key] ||= { kills: 0 }).kills++; }
 
 // ---------- Hilfen ----------
 export const href = (h) => ({ s: 'h', id: h.id });
@@ -94,17 +179,27 @@ function startRound(run) {
   return [{ t: 'round', n: b.round }, ...beginTurn(run)];
 }
 function endRound(run) {
+  const ev = [];
+  // Gift wirkt am Rundenende
+  for (const e of [...run.battle.enemies]) {
+    if (e.st.poison > 0) applyHit(run, e, { amount: e.st.poisonV || 1, crit: false, eff: 1 }, ev, 'poison');
+  }
   // Zustände laufen am Rundenende ab
   for (const u of [...run.heroes, ...run.battle.enemies]) {
-    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
+    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow', 'blind', 'poison']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
   }
+  return ev;
 }
 
 // Nächsten handlungsfähigen Zug suchen; Betäubte setzen aus.
 function beginTurn(run) {
   const b = run.battle, ev = [];
   for (;;) {
-    if (b.turn >= b.order.length) { endRound(run); return [...ev, ...startRound(run)]; }
+    if (b.turn >= b.order.length) {
+      const pe = endRound(run);
+      if (!b.enemies.length) return [...ev, ...pe, ...winBattle(run)];
+      return [...ev, ...pe, ...startRound(run)];
+    }
     const ref = b.order[b.turn], u = unitOf(run, ref);
     if (!u || u.hp <= 0 || u.down) { b.turn++; continue; }
     if (u.st.stun > 0) {
@@ -126,16 +221,19 @@ function finishTurn(run, ev) {
   return [...ev, ...beginTurn(run)];
 }
 function winBattle(run) {
-  const boss = roomDef(run).boss;
+  const type = roomDef(run).type, boss = type === 'boss';
   run.battle = null;
   for (const h of run.heroes) h.st = {};
-  run.phase = boss ? 'won' : 'cleared';
-  return [{ t: 'win', boss: !!boss }];
+  run.phase = boss ? 'won' : 'map';
+  const ev = [{ t: 'win', boss }];
+  if (type === 'elite') ev.push({ t: 'chest', supplies: randomSupplies(run, TAC_RUN.eliteReward) });
+  return ev;
 }
 
 // ---------- Schaden ----------
-function damage(run, from, target, base, element = 'phys', isHero = true) {
+function damage(run, from, target, base, element = 'phys', sureCrit = false) {
   let m = 1 + (from?.st?.buff ? (from.st.buffV || 0) : 0);
+  if (from?.key && from.st.blind) m *= TAC.blindMult;
   if (target.st.mark) m *= TAC.markMult;
   let eff = 1, shield = false;
   if (target.key) {
@@ -144,7 +242,7 @@ function damage(run, from, target, base, element = 'phys', isHero = true) {
     if (sb && run.battle.enemies.some((e) => e.key === sb && e.hp > 0)) { m *= 1 - TAC.shamanShield; shield = true; }
   }
   if (target.st.guard) m *= 1 - (target.st.guardV || 0);
-  const crit = Math.random() < TAC.crit;
+  const crit = sureCrit || Math.random() < TAC.crit;
   if (crit) m *= TAC.critMult;
   return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield };
 }
@@ -196,7 +294,7 @@ export function targetsFor(run, hero, id) {
   const inReach = () => b.enemies.filter((e, i) => (a.reach || [1, 2, 3, 4]).includes(i + 1)).map(eref);
   switch (a.target) {
     case 'enemy': case 'enemies': return inReach();
-    case 'ally': return run.heroes.map(href);
+    case 'ally': return run.heroes.filter((h) => !(a.cleanse && h.down)).map(href);
     case 'allies': return run.heroes.filter((h) => !h.down).map(href);
     case 'self': return [href(hero)];
     case 'swap': { const i = heroSlot(run, hero.id) - 1; return [run.heroes[i - 1], run.heroes[i + 1]].filter(Boolean).map(href); }
@@ -208,9 +306,10 @@ export function targetsFor(run, hero, id) {
 export function preview(run, hero, id, ref) {
   const a = actionDef(id), t = unitOf(run, ref);
   if (!a || !t) return '';
-  if (a.heal) return t.down ? 'aufwecken' : `+${a.heal[0]}–${a.heal[1]}`;
+  if (a.heal) return t.down ? (a.cleanse ? '–' : 'aufwecken') : `+${a.heal[0]}–${a.heal[1]}`;
   if (!a.dmg) return '';
-  const lo = damageNoCrit(run, hero, t, a.dmg[0], a.element), hi = damageNoCrit(run, hero, t, a.dmg[1], a.element);
+  const cm = a.sureCrit ? TAC.critMult : 1;
+  const lo = damageNoCrit(run, hero, t, a.dmg[0] * cm, a.element), hi = damageNoCrit(run, hero, t, a.dmg[1] * cm, a.element);
   return (a.hits ? `${a.hits}× ` : '') + (lo === hi ? `${lo}` : `${lo}–${hi}`);
 }
 function damageNoCrit(run, from, t, base, element = 'phys') {
@@ -248,21 +347,24 @@ export function heroAct(run, id, targetRef) {
   } else if (a.target === 'allies') {
     for (const h of run.heroes) if (!h.down && a.buff) { h.st.buff = a.turns; h.st.buffV = a.buff; ev.push({ t: 'status', ref: href(h), text: '+Schaden' }); }
   } else if (a.target === 'ally' && target) {
-    healUnit(target, roll(a.heal), ev);
+    if (a.cleanse) { delete target.st.slow; delete target.st.poison; }
+    if (!(a.cleanse && target.down)) healUnit(target, roll(a.heal), ev); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;
-      applyHit(run, e, damage(run, hero, e, roll(a.dmg), el), ev, el);
+      if (a.dmg) applyHit(run, e, damage(run, hero, e, roll(a.dmg), el), ev, el);
       if (a.slow && e.hp > 0) { e.st.slow = a.slow; ev.push({ t: 'status', ref, text: 'verlangsamt' }); }
+      if (a.blind && e.hp > 0) { e.st.blind = a.blind; ev.push({ t: 'status', ref, text: 'geblendet' }); }
     }
   } else if (a.target === 'enemy' && target) {
     const slot = enemySlot(run, target.uid);
     const hits = a.hits || 1;
     for (let k = 0; k < hits && target.hp > 0; k++) {
       if (enemyDef(target).dodge && Math.random() < enemyDef(target).dodge) { ev.push({ t: 'miss', ref: eref(target) }); continue; }
-      applyHit(run, target, damage(run, hero, target, roll(a.dmg), el), ev, el);
+      applyHit(run, target, damage(run, hero, target, roll(a.dmg), el, !!a.sureCrit), ev, el);
     }
     if (target.hp > 0) {
+      if (a.poison) { target.st.poison = a.turns; target.st.poisonV = a.poison; ev.push({ t: 'status', ref: eref(target), text: 'vergiftet' }); }
       if (a.stun) { target.st.stun = a.stun; ev.push({ t: 'status', ref: eref(target), text: 'betäubt' }); }
       if (a.mark) { target.st.mark = a.mark; ev.push({ t: 'status', ref: eref(target), text: 'markiert' }); }
     }
