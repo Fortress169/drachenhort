@@ -1,12 +1,14 @@
 // Einstieg: Laden, Speichern, untere Leiste (Dorf · Karte · Abenteuer · Helden · Tasche), Einstellungen, Updates.
 // Die Spiellogik liegt in js/game, die Darstellung in js/ui.
 import { VERSION } from './config/version.js';
-import { AREAS, ENEMIES, HEROES } from './config/content.js';
-import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ENEMIES, TAC_BOSS_LORE } from './config/tactics.js';
+import { ENEMIES, HEROES } from './config/content.js';
+import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ENEMIES, TAC_BOSS_LORE, TAC_AREAS } from './config/tactics.js';
 import * as Save from './core/save.js';
 import * as T from './game/tactics.js';
 import { createTactics } from './ui/tactics-ui.js';
 import { createHome } from './ui/home.js';
+import { createWorldMap } from './ui/world-map.js';
+import * as WD from './game/world.js';
 import { createHeroUI } from './ui/heroes-ui.js';
 import * as HS from './game/heroes.js';
 import { makeItem } from './game/items.js';
@@ -23,6 +25,13 @@ const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
 const heroUI = createHeroUI({ getState, persist, rerender: () => render(true) });
 const villageUI = createVillageUI({ getState, persist, rerender: () => render(true) });
+const worldMap = createWorldMap({ getState, pick: pickArea });
+function pickArea(n) {
+  if (!TAC_AREAS[n] || !WD.AREA_IDS.includes(n)) { toast('❄️ Der Frostgipfel kommt im nächsten Update.'); return; }
+  if (!WD.isOpen(state, n)) { toast(`🔒 Erst ${ENEMIES[T.bossKey(n - 1)].name} besiegen, dann ist der Weg frei.`, { duration: 3000 }); return; }
+  if ((state.tactics?.area || 1) !== n && WD.runActive(state)) { toast('Deine Gruppe ist noch unterwegs. Beende den Lauf oder kehre um, dann kannst du reisen.', { duration: 3500 }); return; }
+  WD.selectArea(state, n); persist(); show('abenteuer');
+}
 const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect() });
 
 // ---------- Tabs ----------
@@ -37,9 +46,9 @@ function show(name) { if (name !== tab || name === 'helden') heroUI.reset(); if 
 function render(keepScroll = false) {
   const top = panel.scrollTop;
   for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === tab);
-  const scene = tab === 'dorf' && villageUI.isScene();
+  const scene = (tab === 'dorf' && villageUI.isScene()) || tab === 'karte';
   panel.classList.toggle('panel-home', tab === 'abenteuer' || scene);
-  panel.replaceChildren(tab === 'abenteuer' ? home.el : scene ? villageUI.sceneEl : h('div', { class: 'tab' }, ...TABS[tab]()));
+  panel.replaceChildren(tab === 'abenteuer' ? home.el : scene ? (tab === 'karte' ? worldMap.sceneEl : villageUI.sceneEl) : h('div', { class: 'tab' }, ...TABS[tab]()));
   home.refresh();
   panel.scrollTop = keepScroll ? top : 0;
   updateBadges();
@@ -55,13 +64,6 @@ const card = (...kids) => h('div', { class: 'card' }, ...kids);
 const soon = (text) => h('p', { class: 'muted small' }, text);
 const TABS = {
   dorf: () => villageUI.tab(),
-  karte: () => AREAS.slice(1).map((a, i) => {
-    const n = i + 1, open = n === state.progress.area;
-    return h('button', { class: 'card area-card' + (open ? '' : ' locked'), style: `--a:${a.palette.skyBottom};--b:${a.palette.skyTop}`,
-      onClick: () => (open ? show('abenteuer') : toast('Weitere Gebiete kommen in Schritt 4.')) },
-    h('span', { class: 'area-no' }, String(n)),
-    h('span', { class: 'area-name' }, h('b', {}, a.name), h('small', {}, open ? `Boss: ${ENEMIES[a.boss].name}` + (state.progress.wins ? ` · ${state.progress.wins}× befreit` : '') : '🔒 noch verschlossen')));
-  }),
   helden: () => heroUI.heroesTab(),
   tasche: () => [
     ...heroUI.bagTab(),
@@ -193,6 +195,7 @@ function frame(now) {
   if (!tactics.isOpen()) {
     if (tab === 'abenteuer') home.draw(dt);
     if (tab === 'dorf') villageUI.draw(dt);
+    if (tab === 'karte') worldMap.draw(dt);
     tick += dt;
     if (tick > 10) { tick = 0; if (tab === 'dorf' && !villageUI.isScene() && !document.querySelector('#modal-root .overlay')) render(true); else updateBadges(); }
     updateHud();

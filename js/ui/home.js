@@ -1,10 +1,12 @@
 // Abenteuer-Startseite = Karte des Gebiets. Spalten sind die Stufen 1-1 … 1-6, darin 1–3 Räume.
 // Dein Weg leuchtet; den nächsten Raum tippst du direkt an, START geht hinein. Nach jeder Stufe kommst du hierher zurück.
 import { TAC_RUN, TAC_ROOMS, TAC_ITEMS } from '../config/tactics.js';
-import { AREAS, ENEMIES, HEROES } from '../config/content.js';
+import { ENEMIES, HEROES } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
 import * as VL from '../game/village.js';
+import * as WD from '../game/world.js';
+import { drawAreaBackdrop } from './area-bg.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -13,11 +15,11 @@ import { openModal, toast } from './modal.js';
 const ENDED = ['won', 'lost', 'retreat'];
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
 // Belohnung eines Raums als kurzer Text
-export function rewardText(type) {
-  const g = TAC_RUN.gold[type], item = TAC_ITEMS.drops[type];
+export function rewardText(type, area = 1) {
+  const R = TAC_RUN, g = T.goldRange(area, type), item = TAC_ITEMS.drops[type];
   if (!g) return type === 'rest' ? 'Rast: heilt die Gruppe' : type === 'event' ? 'Überraschung' : '';
   const it = !item ? '' : item.chance >= 1 ? ' + sicher Ausrüstung' : ` + ${Math.round(item.chance * 100)} % Ausrüstung`;
-  const sup = type === 'elite' ? ` + ${TAC_RUN.eliteReward} Vorräte` : type === 'chest' ? ` + ${TAC_RUN.chest[0]}–${TAC_RUN.chest[1]} Vorräte` : '';
+  const sup = type === 'elite' ? ` + ${R.eliteReward} Vorräte` : type === 'chest' ? ` + ${R.chest[0]}–${R.chest[1]} Vorräte` : '';
   return `💰 ${g[0]}–${g[1]} Gold${sup}${it}`;
 }
 
@@ -33,11 +35,13 @@ export function createHome({ getState, persist, openRun, collectChest }) {
   // Es gibt immer einen Lauf (zur Not in der Vorbereitung), damit die Karte sichtbar ist
   function run() {
     const s = getState();
-    if (!T.isCurrentRun(s.tactics)) { s.tactics = T.newRun(); sel = -1; persist(); }
+    const a = s.progress.area || 1;
+    // Neuer Lauf, wenn keiner da ist – oder wenn auf der Weltkarte ein anderes Gebiet gewählt wurde und noch nichts begonnen ist
+    if (!T.isCurrentRun(s.tactics) || ((s.tactics.area || 1) !== a && s.tactics.phase === 'prep')) { s.tactics = T.newRun(a); sel = -1; persist(); }
     return s.tactics;
   }
   const active = (r) => r.phase !== 'prep' && !ENDED.includes(r.phase);
-  const stageName = (i) => `${getState().progress.area}-${i + 1}`;
+  const stageName = (i) => `${run().area || 1}-${i + 1}`;
   const picking = (r) => r.phase === 'map' && !r.result;
   const choices = (r) => (picking(r) ? T.nextChoices(r) : []);
   function selected(r) {
@@ -64,7 +68,7 @@ export function createHome({ getState, persist, openRun, collectChest }) {
       const c = selected(r), n = r.layer + 1;
       if (!c) return ['START', `Stufe ${stageName(n)} · Tippe einen leuchtenden Raum an`, true];
       const room = TAC_ROOMS[c.node.type];
-      return ['START', `Stufe ${stageName(n)} · ${room.icon} ${c.node.type === 'boss' ? ENEMIES[T.bossKey()].name : `${room.name}: ${c.node.name}`}`, false, rewardText(c.node.type)];
+      return ['START', `Stufe ${stageName(n)} · ${room.icon} ${c.node.type === 'boss' ? ENEMIES[T.bossKey(r)].name : `${room.name}: ${c.node.name}`}`, false, rewardText(c.node.type, r.area || 1)];
     }
     if (r.phase === 'ready' || r.phase === 'battle') return ['WEITER', `Stufe ${stageName(r.layer)} · Kampf fortsetzen`];
     return ['WEITER', `Stufe ${stageName(r.layer)} · ${TAC_ROOMS[r.phase]?.name || 'Raum'}`];
@@ -76,7 +80,7 @@ export function createHome({ getState, persist, openRun, collectChest }) {
     const k = JSON.stringify([r.phase, r.layer, r.result, r.heroes.map((x) => x.hp), sel, s.party, s.progress, s.heroes, s.equip]);
     if (k === infoKey) return;
     infoKey = k;
-    const area = AREAS[s.progress.area];
+    const area = T.areaDef(r), won = WD.cleared(s, r.area || 1);
     const [label, sub, waiting, reward] = startInfo(r);
     const heroes = active(r) ? r.heroes : s.party.map((id) => { const x = HS.stats(s, id); return { id, hp: x.hp, maxHp: x.maxHp, inj: x.injured }; });
     const party = h('div', { class: 'home-party' }, heroes.map((x) => h('div', { class: 'home-hero' + (x.down ? ' down' : '') },
@@ -84,7 +88,7 @@ export function createHome({ getState, persist, openRun, collectChest }) {
       h('div', { class: 'home-hp' }, h('i', { style: `width:${Math.round(100 * x.hp / x.maxHp)}%` })))));
     const sub2 = active(r)
       ? `Beute bisher: ${r.loot.gold} Gold${r.loot.items?.length ? ` + ${r.loot.items.length} Ausrüstung` : ''} · weg bei Niederlage`
-      : s.progress.wins ? `${area.name} ${s.progress.wins}× befreit` : `Besiege ${ENEMIES[T.bossKey()].name} auf Stufe ${stageName(r.map.length - 1)}.`;
+      : won ? `${area.name} ${won}× befreit` : `Besiege ${ENEMIES[T.bossKey(r)].name} auf Stufe ${stageName(r.map.length - 1)}.`;
     infoEl.replaceChildren(...[
       h('div', { class: 'home-title' }, h('b', {}, area.name), h('small', {}, sub2)),
       party,
@@ -132,18 +136,9 @@ export function createHome({ getState, persist, openRun, collectChest }) {
     renderInfo(); updateChest();
     if (!W || W !== sceneEl.clientWidth || H !== sceneEl.clientHeight) resize();
     if (!W || !H) return;
-    const pal = AREAS[s.progress.area].palette, G = H * 0.93;
+    const G = H * 0.93;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const g = ctx.createLinearGradient(0, 0, 0, G);
-    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = pal.far; ctx.strokeStyle = 'rgba(59,42,47,.5)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 10; i++) {
-      const x = (i + 0.5) * W / 10, l = 10 + ((i * 37) % 5) * 5;
-      ctx.beginPath(); ctx.moveTo(x - 11, 0); ctx.lineTo(x, l); ctx.lineTo(x + 11, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = pal.ground; ctx.fillRect(0, G, W, H - G);
-    ctx.fillStyle = pal.groundTop; ctx.fillRect(0, G, W, 4);
+    drawAreaBackdrop(ctx, r.area || 1, W, H, G, t, { small: true });
 
     // erreichbar = vom aktuellen Raum aus noch über die Wege zu erreichen
     const n = r.map.length, R = radius(n), started = r.phase !== 'prep';
@@ -197,7 +192,7 @@ export function createHome({ getState, persist, openRun, collectChest }) {
       ctx.globalAlpha = 1;
     }));
     // Boss lauert neben dem letzten Raum
-    drawEnemy(ctx, T.bossKey(), colX(n - 1, n), rowY(1, 0) - R * 1.4, { t, scale: 0.26 });
+    drawEnemy(ctx, T.bossKey(r), colX(n - 1, n), rowY(1, 0) - R * 1.4, { t, scale: 0.26 });
     // Kleine Figur auf dem aktuellen Raum
     if (r.layer >= 0 && active(r)) {
       const hx = colX(r.layer, n), hy = rowY(r.map[r.layer].length, r.path[r.layer]);

@@ -21,6 +21,11 @@ export function migrate(data) {
     if (!step) throw new Error(`Keine Migration von Version ${s.version}`);
     s = step(s);
   }
+  // v0.18: Welt-Fortschritt aus den bisherigen Boss-Siegen ableiten (Brockenbauch besiegt → Friedhof offen)
+  if (s.progress && !s.progress.unlocked) {
+    s.progress.cleared = { 1: s.progress.wins || 0 };
+    s.progress.unlocked = s.progress.wins > 0 ? 2 : 1;
+  }
   // Fehlende Felder aus dem Grundgerüst ergänzen (robust gegen Teil-Stände)
   return deepFill(s, createNewState(s.createdAt || Date.now()));
 }

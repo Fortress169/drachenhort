@@ -122,6 +122,43 @@ export const TAC_ENEMIES = {
     { id: 'ausholen', name: 'Holt aus …', icon: '⏳', charge: 'felsschlag', weight: 2, every: 3 },
     { id: 'rufen', name: 'Ruft einen Schamanen', icon: '📣', summon: 'schamane', weight: 9, needsNo: 'schamane', cooldown: 3 } ],
     special: { felsschlag: { id: 'felsschlag', name: 'Felsschlag!', icon: '💥', reach: [1, 2], all: true, dmg: [16, 20] } } },
+
+  // ---------- Nebelfriedhof (Untote: Feuer und Licht stark; Irrlichter sind Geister: Waffen nur halb) ----------
+  // reassemble: setzt sich einmal mit diesem LP-Anteil wieder zusammen – außer Feuer oder Licht hat es erledigt
+  klapperskelett: { hp: 20, speed: 3, reassemble: 0.5, moves: [
+    { id: 'knochenhieb', name: 'Knochenhieb', icon: '🦴', reach: [1, 2], dmg: [6, 8], weight: 3 },
+    { id: 'schaedelwurf', name: 'Schädelwurf', icon: '💀', reach: [2, 3], dmg: [4, 6], weight: 1 } ] },
+  skelettBogner: { hp: 13, speed: 5, moves: [
+    { id: 'knochenpfeil', name: 'Knochenpfeil', icon: '🏹', reach: [3, 4], dmg: [6, 8], weight: 3 },
+    { id: 'bogenstoss', name: 'Bogenstoß', icon: '🦴', reach: [1, 2], dmg: [3, 4], weight: 1 } ] },
+  irrlicht: { hp: 14, speed: 6, moves: [
+    { id: 'spukhauch', name: 'Spukhauch', icon: '👻', reach: [1, 2, 3, 4], dmg: [4, 6], slow: 1, weight: 2 },
+    { id: 'flackern', name: 'Flackerlicht', icon: '✨', reach: [1, 2, 3, 4], dmg: [3, 4], weight: 1 } ] },
+  grabwichtel: { hp: 11, speed: 7, dodge: 0.2, moves: [
+    { id: 'kratzen', name: 'Kratzen', icon: '🪦', reach: [1, 2, 3], dmg: [4, 6], weight: 2 },
+    { id: 'erdklumpen', name: 'Erdklumpen', icon: '🟤', reach: [3, 4], dmg: [4, 5], weight: 1 } ] },
+  rasselbein: { hp: 150, speed: 3, boss: true, rage: true, moves: [
+    { id: 'zepter', name: 'Knochenzepter', icon: '⚔️', reach: [1, 2], dmg: [9, 12], weight: 3 },
+    { id: 'stundenglas', name: 'Dreht das Stundenglas …', icon: '⏳', charge: 'knochensturm', weight: 3, every: 4 },
+    { id: 'rufen', name: 'Ruft ein Skelett', icon: '📣', summon: 'klapperskelett', weight: 6, maxCount: { klapperskelett: 2 }, cooldown: 3 } ],
+    special: { knochensturm: { id: 'knochensturm', name: 'Knochensturm!', icon: '🌪️', reach: [1, 2, 3, 4], all: true, dmg: [5, 7], unstoppable: true } } },
+
+  // ---------- Ork-Steppe (gepanzerte Orks: Blitz, Gift und Betäuben helfen) ----------
+  orkRaufbold: { hp: 24, speed: 3, armor: 0.35, moves: [
+    { id: 'axthieb', name: 'Axthieb', icon: '🪓', reach: [1, 2], dmg: [7, 9], weight: 3 },
+    { id: 'kopfnuss', name: 'Kopfnuss', icon: '💢', reach: [1], dmg: [9, 11], weight: 1 } ] },
+  wargReiter: { hp: 16, speed: 7, moves: [
+    { id: 'ueberrennen', name: 'Überrennen', icon: '🐺', reach: [3, 4], dmg: [5, 7], weight: 2 },
+    { id: 'wargbiss', name: 'Wargbiss', icon: '🦷', reach: [1, 2], dmg: [5, 7], weight: 2 } ] },
+  orkSchamane: { hp: 15, speed: 3, moves: [
+    { id: 'heilung', name: 'Heilzauber', icon: '✚', heal: [10, 13], weight: 3, needsHurt: 0.75 },
+    { id: 'trommel', name: 'Kriegstrommel', icon: '🥁', rally: 0.3, turns: 2, weight: 2, cooldown: 3 },
+    { id: 'ahnenblitz', name: 'Ahnenblitz', icon: '⚡', reach: [2, 3, 4], dmg: [5, 7], weight: 1 } ] },
+  // horde: +Schaden je anderem Gegner, der noch steht
+  grimmzahn: { hp: 190, speed: 4, boss: true, rage: true, armor: 0.3, horde: 0.15, moves: [
+    { id: 'kriegsaxt', name: 'Kriegsaxt', icon: '🪓', reach: [1, 2], dmg: [10, 13], weight: 3 },
+    { id: 'kriegshorn', name: 'Bläst ins Kriegshorn', icon: '📯', summon: 'orkRaufbold', weight: 6, maxCount: { orkRaufbold: 2 }, cooldown: 2 },
+    { id: 'schlachtruf', name: 'Schlachtruf', icon: '📣', rally: 0.25, turns: 2, weight: 2, cooldown: 4 } ] },
 };
 
 // Raumtypen auf der Karte
@@ -167,6 +204,56 @@ export const TAC_RUN = {
            chest: ['Vergessene Truhe', 'Goblin-Versteck'], rest: ['Lagerfeuer', 'Stille Nische'], event: ['Seltsamer Ort', 'Dunkle Ecke'],
            boss: ['Brockenbauchs Höhle'] },
 };
+
+// Gebiete als Läufe. scale = Stärke der Gegner, reward = Gold-Faktor, xp = Erfahrungs-Faktor, Beute-Stufe = Gebiet − 1.
+// events: welche Ereignisse unterwegs vorkommen. Die übrigen Regeln (Bahnen, Raum-Gewichte …) stehen in TAC_RUN.
+export const TAC_AREAS = {
+  1: { name: 'Goblin-Höhlen', short: 'die Höhlen', level: '1–3', scale: { hp: 1, dmg: 1 }, reward: 1, xp: 1,
+    entry: TAC_RUN.entry, fights: TAC_RUN.fights, elites: TAC_RUN.elites, boss: TAC_RUN.boss, names: TAC_RUN.names,
+    events: ['kritzeleien', 'goblin', 'pilze', 'schrein', 'bruecke'],
+    won: 'Brockenbauch ist besiegt, die Goblin-Höhlen sind frei.' },
+  2: { name: 'Nebelfriedhof', short: 'den Friedhof', level: '3–5', scale: { hp: 1.25, dmg: 1.15 }, reward: 1.5, xp: 1.8,
+    entry: ['klapperskelett', 'klapperskelett', 'irrlicht'],
+    fights: [
+      ['klapperskelett', 'klapperskelett', 'skelettBogner'],
+      ['klapperskelett', 'irrlicht', 'skelettBogner'],
+      ['grabwichtel', 'klapperskelett', 'irrlicht'],
+      ['irrlicht', 'irrlicht', 'skelettBogner'],
+      ['klapperskelett', 'grabwichtel', 'grabwichtel'],
+      ['klapperskelett', 'grabwichtel', 'skelettBogner'],
+    ],
+    elites: [
+      { enemies: ['klapperskelett', 'klapperskelett', 'skelettBogner', 'irrlicht'], elite: 0 },
+      { enemies: ['grabwichtel', 'irrlicht', 'skelettBogner', 'skelettBogner'], elite: 1 },
+      { enemies: ['klapperskelett', 'irrlicht', 'irrlicht', 'skelettBogner'], elite: 0 },
+    ],
+    boss: ['rasselbein', 'klapperskelett', 'skelettBogner'],
+    names: { fight: ['Moosige Gräber', 'Knochenacker', 'Verfallene Kapelle', 'Nebelpfad', 'Alte Gruft'], elite: ['Mausoleum', 'Glockenturm', 'Beinhaus'],
+             chest: ['Vergessenes Grab', 'Opferstock'], rest: ['Laternenschein', 'Stille Kapelle'], event: ['Flüsternder Stein', 'Nebelbank'], boss: ['Rasselbeins Thron'] },
+    events: ['grabstein', 'gruft', 'nebel', 'schrein', 'bruecke'],
+    won: 'Rasselbein ist besiegt, der Nebel über dem Friedhof lichtet sich.' },
+  3: { name: 'Ork-Steppe', short: 'die Steppe', level: '5–7', scale: { hp: 1.5, dmg: 1.38 }, reward: 2.1, xp: 3,
+    entry: ['orkRaufbold', 'wargReiter', 'wargReiter'],
+    fights: [
+      ['orkRaufbold', 'orkRaufbold', 'wargReiter'],
+      ['orkRaufbold', 'wargReiter', 'orkSchamane'],
+      ['steingolem', 'orkRaufbold', 'wargReiter'],
+      ['wargReiter', 'wargReiter', 'orkSchamane'],
+      ['orkRaufbold', 'steingolem', 'orkSchamane'],
+      ['orkRaufbold', 'orkRaufbold', 'orkSchamane'],
+    ],
+    elites: [
+      { enemies: ['orkRaufbold', 'orkRaufbold', 'wargReiter', 'orkSchamane'], elite: 0 },
+      { enemies: ['steingolem', 'orkRaufbold', 'wargReiter', 'orkSchamane'], elite: 0 },
+      { enemies: ['orkRaufbold', 'wargReiter', 'wargReiter', 'orkSchamane'], elite: 3 },
+    ],
+    boss: ['grimmzahn', 'orkRaufbold', 'orkSchamane'],
+    names: { fight: ['Staubige Ebene', 'Wargpfad', 'Felsenring', 'Verlassenes Lager', 'Dornensenke'], elite: ['Kriegslager', 'Totempfahl', 'Golemfelsen'],
+             chest: ['Ork-Beutekiste', 'Händlerkarren'], rest: ['Wasserloch', 'Windschatten'], event: ['Rauchzeichen', 'Seltsamer Ort'], boss: ['Grimmzahns Zelt'] },
+    events: ['orklager', 'wasserloch', 'sturm', 'schrein', 'bruecke'],
+    won: 'Grimmzahn ist besiegt, seine Horde zerstreut sich in alle Winde.' },
+};
+export const TAC_MAX_AREA = 3; // Frostgipfel folgt in Teil 2
 
 // Ereignisse: Text, dann 2 Möglichkeiten. Ergebnisse werden ausgewürfelt (p = Wahrscheinlichkeit).
 // Wirkungen: heal/dmg (je Held, Anteil der max. LP), supply, maxHp (je Held, bleibt für diesen Lauf), buff (nächster Kampf, Runden)
@@ -221,6 +308,66 @@ export const TAC_EVENTS = {
       { label: 'Umweg', outcomes: [{ p: 1, text: 'Matschig, aber sicher. Bruno flucht über seine Stiefel.' }] },
     ],
   },
+  // Nebelfriedhof
+  grabstein: {
+    title: 'Ein sprechender Grabstein',
+    text: 'Ein alter Grabstein räuspert sich. „Wollt ihr wissen, was der Knochenkönig fürchtet? Oder legt ihr mir lieber ein paar Blumen hin?“',
+    options: [
+      { label: 'Zuhören', outcomes: [{ p: 1, text: 'Der Stein erzählt lange und umständlich – aber ein Teil davon ist sehr nützlich.', secret: true }] },
+      { label: 'Blumen hinlegen', outcomes: [
+        { p: 0.7, text: 'Der Stein seufzt zufrieden. Eine warme Brise heilt eure Kratzer.', heal: 0.25 },
+        { p: 0.3, text: 'Nichts passiert. Der Stein schnarcht.' } ] },
+    ],
+  },
+  gruft: {
+    title: 'Eine offene Gruft',
+    text: 'Eine Steintür steht einen Spalt offen. Drinnen glitzert etwas zwischen den Spinnweben.',
+    options: [
+      { label: 'Hineinklettern', outcomes: [
+        { p: 0.6, text: 'Zwei verstaubte Fläschchen – noch gut!', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.4, text: 'Ein Knochenarm greift nach euch! Ihr entkommt mit blauen Flecken.', dmg: 0.15 } ] },
+      { label: 'Tür zuschieben', outcomes: [{ p: 1, text: 'Rumms. Irgendwie fühlt ihr euch mutiger: Im nächsten Kampf macht ihr 2 Runden lang mehr Schaden.', buff: 2 }] },
+    ],
+  },
+  nebel: {
+    title: 'Dichter Nebel',
+    text: 'Der Nebel wird so dicht, dass ihr eure eigenen Füße nicht mehr seht. Irgendwo kichert etwas.',
+    options: [
+      { label: 'Zusammenbleiben', outcomes: [{ p: 1, text: 'Ihr haltet euch an den Händen. Sela summt ein Lied – allen geht es besser.', heal: 0.15 }] },
+      { label: 'Abkürzung suchen', outcomes: [
+        { p: 0.5, text: 'Ihr stolpert über eine verlorene Tasche.', supply: { verband: 1, heiltrank: 1 } },
+        { p: 0.5, text: 'Ihr stolpert über eine Grabkante. Autsch.', dmg: 0.12 } ] },
+    ],
+  },
+  // Ork-Steppe
+  orklager: {
+    title: 'Ein schlafender Ork-Späher',
+    text: 'Hinter einem Felsen schnarcht ein Ork. Neben ihm liegt eine Karte voller Kritzeleien.',
+    options: [
+      { label: 'Karte stibitzen', outcomes: [
+        { p: 0.7, text: 'Die Karte zeigt Grimmzahns Zelt – mit Notizen, wie er kämpft.', secret: true },
+        { p: 0.3, text: 'Er wacht auf und brüllt! Ihr rennt, aber nicht schnell genug.', dmg: 0.15 } ] },
+      { label: 'Vorbeischleichen', outcomes: [{ p: 1, text: 'Leise, leise … geschafft. Nyx grinst.' }] },
+    ],
+  },
+  wasserloch: {
+    title: 'Ein klares Wasserloch',
+    text: 'Mitten in der staubigen Steppe: kühles, klares Wasser. Ein paar Gazellen schauen euch misstrauisch an.',
+    options: [
+      { label: 'Trinken und rasten', outcomes: [{ p: 1, text: 'Herrlich. Alle kommen wieder zu Kräften.', heal: 0.3 }] },
+      { label: 'Flaschen füllen', outcomes: [{ p: 1, text: 'Sela mischt Kräuter hinein: ein Heiltrank für später.', supply: { heiltrank: 1 } }] },
+    ],
+  },
+  sturm: {
+    title: 'Ein Staubsturm zieht auf',
+    text: 'Am Horizont wächst eine braune Wand. In wenigen Augenblicken ist sie da.',
+    options: [
+      { label: 'Durchlaufen', outcomes: [
+        { p: 0.6, text: 'Ihr kämpft euch durch und seid danach hellwach: Im nächsten Kampf 2 Runden mehr Schaden.', buff: 2 },
+        { p: 0.4, text: 'Sand überall. Wirklich überall.', dmg: 0.15 } ] },
+      { label: 'Unterstellen', outcomes: [{ p: 1, text: 'Ihr wartet unter einem Felsvorsprung und verschnauft.', heal: 0.1 }] },
+    ],
+  },
 };
 
 // Boss-Steckbrief: Werte und einfache Angriffe sind sofort bekannt, die Geheimnisse lernt man
@@ -235,6 +382,24 @@ export const TAC_BOSS_LORE = {
       { id: 'wut', text: '😡 Unter der Hälfte seiner LP wird er wütend und macht 30 % mehr Schaden. Dann schnell sein.' },
     ],
   },
+  rasselbein: {
+    hint: 'Der Knochenkönig zählt die Zeit. Wenn sein Stundenglas abläuft, fliegen Knochen. Und seine Diener bleiben selten liegen …',
+    secrets: [
+      { id: 'knochensturm', text: '⏳ „Dreht das Stundenglas“ kündigt einen Knochensturm auf die ganze Gruppe an. Den kann niemand unterbrechen – vorher heilen, Eiserner Wille oder Rauchbombe dämpfen ihn.' },
+      { id: 'aufstehen', text: '🦴 Klapperskelette setzen sich einmal wieder zusammen – außer Feuer oder Licht erledigt sie.' },
+      { id: 'rufen', text: '📣 Stehen weniger als zwei Klapperskelette neben ihm, ruft er alle paar Runden ein neues.' },
+      { id: 'wut', text: '😡 Unter der Hälfte seiner LP macht er 30 % mehr Schaden.' },
+    ],
+  },
+  grimmzahn: {
+    hint: 'Grimmzahn kämpft nie allein. Je größer seine Horde, desto lauter brüllt er – und desto härter schlägt er zu.',
+    secrets: [
+      { id: 'horde', text: '🪓 Für jeden Gegner, der noch neben ihm steht, macht er 15 % mehr Schaden. Erst die Horde ausdünnen!' },
+      { id: 'rufen', text: '📯 Mit dem Kriegshorn ruft er Raufbolde, bis zwei neben ihm stehen.' },
+      { id: 'panzer', text: '🛡️ Sein Panzer schluckt 30 % Schaden. Blitz und Gift gehen hindurch, Betäuben bricht ihn.' },
+      { id: 'wut', text: '😡 Unter der Hälfte seiner LP macht er 30 % mehr Schaden.' },
+    ],
+  },
 };
 
 // Wer kommentiert was (Bildkarten). hero: bevorzugter Sprecher, sonst jemand aus der Gruppe.
@@ -244,6 +409,10 @@ export const TAC_LINES = {
   win:    [{ hero: 'bruno', text: 'Das wäre geschafft. Weiter!' }, { hero: 'wren', text: 'Sauber getroffen. Wer ist der Nächste?' },
            { hero: 'fizzwick', text: 'Hab ich das angezündet? Hab ich das angezündet!' }, { hero: 'nyx', text: 'Leise rein, leise raus.' }],
   boss:   [{ hero: 'bruno', text: 'Brockenbauch liegt am Boden. Die Höhlen sind frei!' }],
+  bossByArea: {
+    2: [{ hero: 'sela', text: 'Rasselbein ruht. Endlich können die Toten schlafen.' }],
+    3: [{ hero: 'bruno', text: 'Grimmzahns Horde ist zerstreut. Die Steppe atmet auf!' }],
+  },
   ready:  [{ hero: 'bruno', text: 'Aufstellung prüfen, dann los!' }, { hero: 'wren', text: 'Ich hab sie im Blick.' }],
   bossReady: [{ hero: 'bruno', text: 'Da ist er. Denkt an das, was wir über ihn wissen.' }],
   lost:   [{ hero: 'sela', text: 'Wir müssen zurück … das nächste Mal schaffen wir es.' }],
@@ -253,6 +422,12 @@ export const TAC_LINES = {
     pilze: { hero: 'sela', text: 'Die riechen heilsam. Glaube ich. Hoffe ich.' },
     schrein: { hero: 'sela', text: 'Ein Ort des Lichts. Hier dürfen wir um Segen bitten.' },
     bruecke: { hero: 'bruno', text: 'Die hält. Bestimmt. Ziemlich sicher.' },
+    grabstein: { hero: 'fizzwick', text: 'Ein sprechender Stein! Ich habe SO viele Fragen.' },
+    gruft: { hero: 'nyx', text: 'Glitzert da was? Ich hol es. Ganz leise.' },
+    nebel: { hero: 'wren', text: 'Ich sehe nichts. Und ich sehe sonst alles.' },
+    orklager: { hero: 'nyx', text: 'Schläft wie ein Stein. Das ist meine Spezialität.' },
+    wasserloch: { hero: 'sela', text: 'Frisches Wasser. Ein Geschenk in dieser Hitze.' },
+    sturm: { hero: 'bruno', text: 'Augen zu und durch. Oder lieber nicht durch?' },
   },
 };
 
@@ -267,7 +442,7 @@ export const TAC_GROWTH = {
   xpNeed: [0, 60, 110, 170, 240, 320, 410, 510, 620, 740],
   // Gold-Kosten fürs Aufsteigen (Index = aktuelle Stufe)
   goldCost: [0, 20, 40, 65, 95, 130, 170, 215, 265, 320],
-  areaCap: { 1: 3 },     // über dieser Stufe gibt das Gebiet nur noch wenig Erfahrung
+  areaCap: { 1: 3, 2: 5, 3: 7, 4: 10 },     // über dieser Stufe gibt das Gebiet nur noch wenig Erfahrung
   overCap: 0.25,
   // Erfahrung je geschafftem Raum, für jeden Helden der Gruppe (auch bei späterer Niederlage behalten)
   xp: { fight: 10, elite: 22, boss: 60, chest: 0, rest: 0, event: 4 },

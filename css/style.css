@@ -1087,3 +1087,19 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .bld-upbtn small { font-size: 11.5px; font-weight: 800; }
 .bld-upbox.ready .bld-upbtn { animation: shine 1.6s ease-in-out infinite; }
 .vl-plate.canup .vl-badge { display: flex; background: var(--moss); }
+
+/* v0.18 Weltkarte */
+.wm-scene { min-height: 460px; }
+.wm-plate {
+  position: absolute; transform: translateY(-50%); max-width: 56%; min-height: 44px; padding: 4px 10px 5px; display: flex; flex-direction: column; gap: 1px;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--parchment); color: var(--ink); font: inherit; box-shadow: 0 3px 0 var(--ink); text-align: left;
+}
+.wm-plate.left { align-items: flex-end; text-align: right; }
+.wm-plate b { font-size: 14px; line-height: 1.15; }
+.wm-plate small { font-size: 11px; font-weight: 700; color: #85727A; line-height: 1.2; }
+.wm-state { font-size: 12px; font-weight: 800; color: #4E7F3C; }
+.wm-plate.here { background: #FFF2C6; border-color: #B8862B; }
+.wm-plate.here .wm-state { color: #9A6A12; }
+.wm-plate.locked, .wm-plate.soon { background: #E4DED6; opacity: .92; }
+.wm-plate.locked .wm-state, .wm-plate.soon .wm-state { color: #85727A; }
+.wm-plate:active { transform: translateY(calc(-50% + 2px)); box-shadow: 0 1px 0 var(--ink); }

@@ -1,0 +1,153 @@
+// Weltkarte (Karte-Tab): gemalte Landschaft mit einem Weg von Gebiet zu Gebiet.
+// Jedes Gebiet ist ein Medaillon mit seinem Hintergrund und Boss, daneben ein Schild mit Stufe und Fortschritt.
+import { TAC_AREAS } from '../config/tactics.js';
+import { AREAS, ENEMIES } from '../config/content.js';
+import * as T from '../game/tactics.js';
+import * as WD from '../game/world.js';
+import { drawAreaBackdrop } from './area-bg.js';
+import { drawEnemy, drawHero, INK, circle, ellipse } from './sprites.js';
+import { h, setText } from './dom.js';
+
+// Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
+const SPOTS = { 1: { x: 0.27, y: 0.83 }, 2: { x: 0.73, y: 0.6 }, 3: { x: 0.27, y: 0.37 }, 4: { x: 0.73, y: 0.14 } };
+const SOON = { 4: { level: '7–10' } };
+const IDS = [1, 2, 3, 4];
+
+export function createWorldMap({ getState, pick }) {
+  const canvas = h('canvas', { class: 'vl-canvas' });
+  const plates = Object.fromEntries(IDS.map((n) => [n, h('button', { class: 'wm-plate', onClick: () => pick(n) },
+    h('b', {}, ''), h('small', {}, ''), h('span', { class: 'wm-state' }, ''))]));
+  const sceneEl = h('div', { class: 'vl-scene wm-scene' }, canvas, ...Object.values(plates));
+  canvas.addEventListener('click', (ev) => {
+    const r = canvas.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+    for (const n of IDS) { const sp = SPOTS[n]; if (Math.hypot(px - sp.x * r.width, py - sp.y * r.height) < rad(r.width, r.height) * 1.1) { pick(n); return; } }
+  });
+  let t = 0, W = 0, Hh = 0, key = '';
+  const rad = (w, hh) => Math.min(w * 0.17, hh * 0.1);
+  const name = (n) => (TAC_AREAS[n]?.name || AREAS[n].name);
+  const bossOf = (n) => (TAC_AREAS[n] ? T.bossKey(n) : AREAS[n].boss);
+  const level = (n) => TAC_AREAS[n]?.level || SOON[n]?.level || '?';
+  const ready = (n) => !!TAC_AREAS[n] && WD.AREA_IDS.includes(n);
+
+  function info(s, n) {
+    if (!ready(n)) return ['soon', '❄️ kommt bald'];
+    if (!WD.isOpen(s, n)) return ['locked', `🔒 Besiege ${ENEMIES[bossOf(n - 1)].name}`];
+    const c = WD.cleared(s, n), here = (s.progress.area || 1) === n;
+    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : '')];
+  }
+  function updatePlates(s) {
+    const k = JSON.stringify([s.progress, W, Hh]);
+    if (k === key) return;
+    key = k;
+    const R = rad(W, Hh);
+    for (const n of IDS) {
+      const sp = SPOTS[n], p = plates[n], [cls, txt] = info(s, n), left = sp.x < 0.5;
+      p.className = 'wm-plate ' + cls + (left ? ' right' : ' left');
+      // Schild neben das Medaillon, zur Kartenmitte hin
+      p.style.top = `${sp.y * Hh}px`;
+      if (left) { p.style.left = `${sp.x * W + R + 6}px`; p.style.right = ''; } else { p.style.right = `${W - sp.x * W + R + 6}px`; p.style.left = ''; }
+      setText(p.children[0], `${n} · ${name(n)}`);
+      setText(p.children[1], `Stufe ${level(n)} · Boss ${ENEMIES[bossOf(n)].name}`);
+      setText(p.children[2], txt);
+    }
+  }
+
+  function ground(ctx) {
+    // von unten nach oben: Wiese → Dämmerung → Steppe → Schnee
+    const g = ctx.createLinearGradient(0, Hh, 0, 0);
+    g.addColorStop(0, '#7FA86C'); g.addColorStop(0.3, '#8F8DB0'); g.addColorStop(0.55, '#D7A877'); g.addColorStop(0.8, '#C9DDEC'); g.addColorStop(1, '#EAF3FA');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    // Hügelbänder
+    const band = (y, amp, col, ph) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, Hh);
+      for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, y + Math.sin(x / 47 + ph) * amp + Math.sin(x / 19 + ph * 2) * amp * 0.3);
+      ctx.lineTo(W, Hh); ctx.closePath(); ctx.fill();
+    };
+    band(Hh * 0.47, 8, 'rgba(201,138,99,.45)', 1);
+    band(Hh * 0.7, 7, 'rgba(110,104,152,.45)', 2);
+    band(Hh * 0.92, 6, 'rgba(94,148,80,.6)', 3);
+    // Berge oben
+    ctx.strokeStyle = 'rgba(59,42,47,.45)'; ctx.lineWidth = 2;
+    for (const [x, w, hh] of [[0.12, 0.3, 0.16], [0.42, 0.26, 0.12], [0.95, 0.34, 0.2]]) {
+      ctx.fillStyle = '#A5C3DC'; ctx.beginPath(); ctx.moveTo((x - w / 2) * W, Hh * 0.27); ctx.lineTo(x * W, Hh * (0.27 - hh)); ctx.lineTo((x + w / 2) * W, Hh * 0.27); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F4F8FC'; ctx.beginPath(); ctx.moveTo((x - w * 0.14) * W, Hh * (0.27 - hh * 0.62)); ctx.lineTo(x * W, Hh * (0.27 - hh)); ctx.lineTo((x + w * 0.14) * W, Hh * (0.27 - hh * 0.62)); ctx.closePath(); ctx.fill();
+    }
+    // Bäumchen, Gräser, Kakteen-Felsen als Streudeko
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 97) % 100) / 100 * W, y = Hh * (0.3 + ((i * 53) % 70) / 100);
+      if (Object.values(SPOTS).some((sp) => Math.hypot(x - sp.x * W, (y - sp.y * Hh)) < rad(W, Hh) * 1.6)) continue;
+      if (y > Hh * 0.72) { ctx.fillStyle = '#5E9450'; circle(ctx, x, y - 8, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7A5A3A'; ctx.fillRect(x - 1.5, y - 2, 3, 5); }
+      else if (y > Hh * 0.5) { ctx.fillStyle = '#57527E'; ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.closePath(); ctx.fill(); ctx.fillRect(x - 6, y - 10, 12, 2); }
+      else { ctx.fillStyle = '#B4704C'; ellipse(ctx, x, y, 7, 4); ctx.fill(); ctx.stroke(); }
+    }
+  }
+  function road(ctx, s) {
+    const pts = IDS.map((n) => [SPOTS[n].x * W, SPOTS[n].y * Hh]);
+    pts.unshift([SPOTS[1].x * W - 30, Hh + 10]);
+    const seg = (a, b, open) => {
+      const [x1, y1] = a, [x2, y2] = b, my = (y1 + y2) / 2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1, my, x2, my, x2, y2);
+      ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(59,42,47,.35)'; ctx.setLineDash([]); ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = open ? '#F0DDB0' : 'rgba(240,221,176,.45)'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = open ? 'rgba(59,42,47,.5)' : 'rgba(59,42,47,.2)'; ctx.setLineDash([5, 7]); ctx.stroke(); ctx.setLineDash([]);
+    };
+    for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], ready(i + 1) && WD.isOpen(s, i + 1));
+  }
+  function medallion(ctx, s, n) {
+    const sp = SPOTS[n], x = sp.x * W, y = sp.y * Hh, R = rad(W, Hh), [cls] = info(s, n), open = cls !== 'locked' && cls !== 'soon';
+    const pulse = cls === 'here' ? 1 + Math.sin(t * 3) * 0.04 : 1;
+    if (cls === 'here') { ctx.fillStyle = 'rgba(242,193,78,.35)'; circle(ctx, x, y, R * 1.25 * pulse); ctx.fill(); }
+    ctx.save();
+    circle(ctx, x, y, R); ctx.clip();
+    ctx.translate(x - R, y - R);
+    if (TAC_AREAS[n]) drawAreaBackdrop(ctx, n, R * 2, R * 2, R * 1.55, t, { small: true });
+    else frostMini(ctx, R);
+    drawEnemy(ctx, bossOf(n), R * 1.05, R * 1.62, { t, scale: R / 95 });
+    if (!open) { ctx.fillStyle = 'rgba(40,34,52,.55)'; ctx.fillRect(0, 0, R * 2, R * 2); }
+    ctx.restore();
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; circle(ctx, x, y, R); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = cls === 'here' ? '#F2C14E' : open ? '#FBF3E0' : '#8E8798'; circle(ctx, x, y, R - 3.5); ctx.stroke();
+    // Nummer
+    ctx.fillStyle = open ? '#F2C14E' : '#B9B2C2'; ctx.lineWidth = 2.5; ctx.strokeStyle = INK;
+    circle(ctx, x - R * 0.72, y - R * 0.72, 13); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = '900 14px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), x - R * 0.72, y - R * 0.72 + 1);
+    if (!open) { ctx.font = `${Math.round(R * 0.5)}px system-ui, sans-serif`; ctx.fillText(cls === 'soon' ? '❄️' : '🔒', x, y - R * 0.1); }
+    // Befreit: kleine Fahne
+    if (WD.cleared(s, n)) {
+      const fx = x + R * 0.7, fy = y - R * 0.55;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(fx, fy + 20); ctx.lineTo(fx, fy - 14); ctx.stroke();
+      ctx.fillStyle = '#7BC47F'; ctx.beginPath(); ctx.moveTo(fx, fy - 14); ctx.lineTo(fx + 18, fy - 8 + Math.sin(t * 4) * 2); ctx.lineTo(fx, fy - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  function frostMini(ctx, R) {
+    const g = ctx.createLinearGradient(0, 0, 0, R * 2); g.addColorStop(0, '#9CC3E4'); g.addColorStop(1, '#E3F0FA');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, R * 2, R * 2);
+    ctx.fillStyle = '#C3DAEC'; ctx.strokeStyle = 'rgba(59,42,47,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-5, R * 1.55); ctx.lineTo(R * 0.6, R * 0.5); ctx.lineTo(R * 1.1, R * 1.1); ctx.lineTo(R * 1.5, R * 0.6); ctx.lineTo(R * 2.1, R * 1.55); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F7FBFF'; ctx.fillRect(0, R * 1.55, R * 2, R);
+  }
+  function traveller(ctx, s) {
+    const sp = SPOTS[s.progress.area || 1], R = rad(W, Hh);
+    const id = s.party?.[0] || 'bruno', bob = Math.abs(Math.sin(t * 2.4)) * 3;
+    const x = sp.x * W + (sp.x < 0.5 ? -R * 0.95 : R * 0.95), y = sp.y * Hh + R * 0.95 - bob;
+    drawHero(ctx, id, x, y, { t, scale: R / 120 });
+  }
+
+  function draw(dt) {
+    t += dt;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    W = canvas.clientWidth; Hh = canvas.clientHeight;
+    if (!W || !Hh) return;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(Hh * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hh * dpr); }
+    const s = getState(), ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ground(ctx);
+    road(ctx, s);
+    for (const n of IDS) medallion(ctx, s, n);
+    traveller(ctx, s);
+    updatePlates(s);
+  }
+  return { sceneEl, draw };
+}

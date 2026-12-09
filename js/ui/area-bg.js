@@ -1,0 +1,82 @@
+// Hintergrund je Gebiet (Kampf und Startseite): Himmel, Deko, Boden. G = Höhe der Bodenlinie.
+import { AREAS } from '../config/content.js';
+import { INK, circle, ellipse } from './sprites.js';
+
+export function drawAreaBackdrop(ctx, area, W, H, G, t = 0, o = {}) {
+  const A = AREAS[area] || AREAS[1], pal = A.palette;
+  const g = ctx.createLinearGradient(0, 0, 0, G);
+  g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.5)'; ctx.lineJoin = 'round';
+  const big = o.small ? 0.55 : 1;
+  if (A.graveyard) graveyard(ctx, pal, W, G, t, big);
+  else if (A.steppe) steppe(ctx, pal, W, G, t, big);
+  else cave(ctx, pal, W, G, big);
+  ctx.restore();
+  ctx.fillStyle = pal.ground; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = pal.groundTop; ctx.fillRect(0, G, W, 5);
+}
+
+function cave(ctx, pal, W, G, k) {
+  ctx.fillStyle = pal.far;
+  for (let i = 0; i < 9; i++) {
+    const x = (i + 0.5) * W / 9, l = (22 + ((i * 37) % 5) * 9) * k;
+    ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.lineTo(x, l); ctx.lineTo(x + 14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = pal.crystal;
+  for (const cx of [0.08, 0.92]) {
+    const x = W * cx;
+    for (let j = -1; j <= 1; j++) { ctx.beginPath(); ctx.moveTo(x + j * 9 - 4, G); ctx.lineTo(x + j * 9, G - (26 - Math.abs(j) * 9) * k); ctx.lineTo(x + j * 9 + 4, G); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+}
+
+function graveyard(ctx, pal, W, G, t, k) {
+  // Mond
+  ctx.fillStyle = pal.moon; circle(ctx, W * 0.82, G * 0.22, 18 * k + 4); ctx.fill();
+  ctx.fillStyle = 'rgba(93,90,142,.35)'; circle(ctx, W * 0.82 + 7, G * 0.22 - 4, 5 * k + 1); ctx.fill();
+  // kahle Bäume und Hügel
+  ctx.fillStyle = pal.far; ctx.beginPath(); ctx.moveTo(0, G);
+  for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, G - 30 * k - Math.sin(x / 60) * 10 * k);
+  ctx.lineTo(W, G); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = pal.trunk; ctx.lineWidth = 3;
+  for (const bx of [0.12, 0.9]) {
+    const x = W * bx, y = G - 26 * k;
+    ctx.beginPath(); ctx.moveTo(x, G); ctx.lineTo(x, y - 30 * k); ctx.moveTo(x, y - 14 * k); ctx.lineTo(x - 12 * k, y - 26 * k); ctx.moveTo(x, y - 20 * k); ctx.lineTo(x + 10 * k, y - 34 * k); ctx.stroke();
+  }
+  // Grabsteine
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(59,42,47,.6)';
+  for (const [gx, s] of [[0.22, 1], [0.34, 0.8], [0.66, 0.9], [0.78, 1.1]]) {
+    const x = W * gx, w = 12 * s * k + 4, hh = 18 * s * k + 5;
+    ctx.fillStyle = pal.stone;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, G); ctx.lineTo(x - w / 2, G - hh + w / 2); ctx.arc(x, G - hh + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w / 2, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Nebelschwaden
+  for (let i = 0; i < 4; i++) {
+    const x = ((t * 8 + i * W / 3) % (W + 120)) - 60;
+    ctx.fillStyle = 'rgba(244,241,255,.22)'; ellipse(ctx, x, G - 6 - (i % 2) * 8, 60 * k + 20, 9 * k + 3); ctx.fill();
+  }
+}
+
+function steppe(ctx, pal, W, G, t, k) {
+  // Sonne
+  ctx.fillStyle = pal.sun; circle(ctx, W * 0.2, G * 0.3, 22 * k + 6); ctx.fill();
+  // Tafelberge
+  ctx.fillStyle = pal.far;
+  for (const [mx, mw, mh] of [[0.62, 0.3, 46], [0.88, 0.22, 34], [0.05, 0.18, 28]]) {
+    const x = W * mx, w = W * mw, hh = mh * k;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, G); ctx.lineTo(x - w / 2 + 10, G - hh); ctx.lineTo(x + w / 2 - 10, G - hh); ctx.lineTo(x + w / 2, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Zelt
+  const tx = W * 0.8, th = 26 * k + 6;
+  ctx.fillStyle = pal.tent; ctx.beginPath(); ctx.moveTo(tx - th * 0.8, G); ctx.lineTo(tx, G - th); ctx.lineTo(tx + th * 0.8, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(tx - 4, G); ctx.lineTo(tx, G - th * 0.45); ctx.lineTo(tx + 4, G); ctx.closePath(); ctx.fill();
+  // Grasbüschel, die im Wind wippen
+  ctx.strokeStyle = pal.grass; ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const x = (i + 0.3) * W / 12, sw = Math.sin(t * 2 + i) * 2;
+    ctx.beginPath(); ctx.moveTo(x, G); ctx.lineTo(x - 3 + sw, G - 9 * k - 2); ctx.moveTo(x, G); ctx.lineTo(x + 3 + sw, G - 7 * k - 2); ctx.stroke();
+  }
+  // Staubwolke
+  ctx.fillStyle = 'rgba(255,240,210,.3)';
+  const dx = ((t * 14) % (W + 100)) - 50; ellipse(ctx, dx, G - 4, 34 * k + 10, 6); ctx.fill();
+}

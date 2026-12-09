@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
@@ -18,22 +18,27 @@ function weighted(weights, exclude = []) {
   for (const k of keys) { r -= weights[k]; if (r <= 0) return k; }
   return keys[0];
 }
-function makeNode(type, used) {
-  const R = TAC_RUN, node = { type, name: pick(R.names[type]), links: [] };
+// Gebiet eines Laufs (oder einer Zahl). Alte Läufe ohne Angabe sind die Goblin-Höhlen.
+const areaNo = (x) => (typeof x === 'number' ? x : x?.area || 1);
+export const areaDef = (x) => TAC_AREAS[areaNo(x)] || TAC_AREAS[1];
+// Beute-Gold je Raum in diesem Gebiet
+export const goldRange = (x, type) => { const g = TAC_RUN.gold[type], k = areaDef(x).reward; return g ? [Math.round(g[0] * k), Math.round(g[1] * k)] : null; };
+function makeNode(type, used, R) {
+  const node = { type, name: pick(R.names[type]), links: [] };
   if (type === 'fight') node.enemies = [...pick(R.fights)];
   if (type === 'elite') { const e = pick(R.elites); node.enemies = [...e.enemies]; node.elite = e.elite; }
   if (type === 'boss') node.enemies = [...R.boss];
   if (type === 'event') {
-    const free = Object.keys(TAC_EVENTS).filter((k) => !used.has(k));
-    node.event = pick(free.length ? free : Object.keys(TAC_EVENTS));
+    const all = R.events.filter((k) => TAC_EVENTS[k]), free = all.filter((k) => !used.has(k));
+    node.event = pick(free.length ? free : all);
     used.add(node.event);
   }
   return node;
 }
 // Karte: Eingang → `forks` Ebenen mit je `lanes` Räumen → Boss. links = erreichbare Räume der nächsten Ebene.
-export function makeMap() {
-  const R = TAC_RUN, used = new Set();
-  const entry = makeNode('fight', used); entry.enemies = [...R.entry];
+export function makeMap(area = 1) {
+  const R = { ...TAC_RUN, ...areaDef(area) }, used = new Set();
+  const entry = makeNode('fight', used, R); entry.enemies = [...R.entry];
   const map = [[entry]];
   for (let i = 0; i < R.forks; i++) {
     const layer = [];
@@ -41,12 +46,12 @@ export function makeMap() {
       const ex = i === 0 && R.noRestFirst ? ['rest'] : [];
       // nicht dreimal derselbe Raumtyp auf einer Ebene
       if (j === R.lanes - 1 && layer.every((n) => n.type === layer[0].type)) ex.push(layer[0].type);
-      layer.push(makeNode(weighted(R.weights, ex), used));
+      layer.push(makeNode(weighted(R.weights, ex), used, R));
     }
-    if (i === R.forks - 1 && R.restBeforeBoss && !layer.some((n) => n.type === 'rest')) layer[rnd(0, R.lanes - 1)] = makeNode('rest', used);
+    if (i === R.forks - 1 && R.restBeforeBoss && !layer.some((n) => n.type === 'rest')) layer[rnd(0, R.lanes - 1)] = makeNode('rest', used, R);
     map.push(layer);
   }
-  map.push([makeNode('boss', used)]);
+  map.push([makeNode('boss', used, R)]);
   entry.links = map[1].map((_, j) => j);
   for (let i = 1; i < map.length - 1; i++) {
     const A = map[i], next = map[i + 1];
@@ -65,9 +70,9 @@ export function makeMap() {
 }
 
 // ---------- Lauf ----------
-export function newRun() {
+export function newRun(area = 1) {
   return {
-    v: RUN_VERSION, phase: 'prep', layer: -1, node: 0, map: makeMap(), path: [],
+    v: RUN_VERSION, area, phase: 'prep', layer: -1, node: 0, map: makeMap(area), path: [],
     heroes: [], supplies: {}, battle: null, buffNext: 0, eventResult: null,
     loot: { gold: 0, items: [] }, result: null, settled: false,
     stats: { rounds: 0, kills: 0, falls: 0 },
@@ -82,7 +87,7 @@ export function nextChoices(run) {
   const links = run.layer < 0 ? next.map((_, i) => i) : roomDef(run).links;
   return links.map((i) => ({ i, node: next[i] }));
 }
-export const bossKey = () => TAC_RUN.boss[0];
+export const bossKey = (x) => areaDef(x).boss[0];
 
 // Vorbereitung abschließen: Aufstellung (Platz 1–4) und Vorräte
 // stats: { id: { maxHp, hp, dmg, crit, armor, ranks } } aus game/heroes.js (fehlt es, gelten die Grundwerte)
@@ -120,10 +125,10 @@ function randomSupplies(run, n) {
 }
 export function claimChest(run) {
   const gained = randomSupplies(run, roll(TAC_RUN.chest));
-  const gold = roll(TAC_RUN.gold.chest);
+  const gold = roll(goldRange(run, 'chest'));
   run.loot.gold += gold;
   run.phase = 'map';
-  const item = rollDrop('chest', run.heroes.map((h) => h.id));
+  const item = rollDrop('chest', run.heroes.map((h) => h.id), areaNo(run));
   if (item) run.loot.items.push(item);
   run.result = { kind: 'chest', gold, supplies: gained, item };
   return [{ t: 'chest', supplies: gained }];
@@ -154,12 +159,12 @@ export function heroPower(id, hp, mods) {
   const d = TAC_HEROES[id], best = Math.max(0, ...d.actions.map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) : 0; }));
   return Math.round((hp ?? d.hp) * (1 + (mods?.armor || 0)) + best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)));
 }
-export function enemyPower(key, elite = false) {
-  const d = TAC_ENEMIES[key], dmg = Math.max(0, ...d.moves.map((m) => (m.dmg ? avg(m.dmg) : 0)));
-  return Math.round(d.hp * (elite ? TAC.eliteHp : 1) + dmg * TAC.enemyDmg * (elite ? TAC.eliteDmg : 1) * 6);
+export function enemyPower(key, elite = false, area = 1) {
+  const d = TAC_ENEMIES[key], sc = areaDef(area).scale, dmg = Math.max(0, ...d.moves.map((m) => (m.dmg ? avg(m.dmg) : 0)));
+  return Math.round(d.hp * sc.hp * (elite ? TAC.eliteHp : 1) + dmg * sc.dmg * TAC.enemyDmg * (elite ? TAC.eliteDmg : 1) * 6);
 }
 export const partyPower = (run) => run.heroes.reduce((s, h) => s + (h.down ? 0 : heroPower(h.id, h.hp, h.mods)), 0);
-export const roomPower = (node) => (node.enemies || []).reduce((s, k, i) => s + enemyPower(k, node.type === 'elite' && i === node.elite), 0);
+export const roomPower = (node, area = 1) => (node.enemies || []).reduce((s, k, i) => s + enemyPower(k, node.type === 'elite' && i === node.elite, area), 0);
 export function rest(run) {
   const ev = [];
   for (const h of run.heroes) {
@@ -193,7 +198,7 @@ export function resolveEvent(run, optIdx) {
   if (out.buff) run.buffNext = out.buff;
   if (Object.keys(gained).length) ev.push({ t: 'chest', supplies: gained });
   run.eventResult = { option: opt.label, text: out.text };
-  if (out.secret) { run.eventResult.secret = true; ev.push({ t: 'secret', key: bossKey(), id: null }); }
+  if (out.secret) { run.eventResult.secret = true; ev.push({ t: 'secret', key: bossKey(run), id: null }); }
   return ev;
 }
 export function leaveEvent(run) { if (run.phase === 'event' && run.eventResult) run.phase = 'map'; return []; }
@@ -201,7 +206,7 @@ export function leaveEvent(run) { if (run.phase === 'event' && run.eventResult) 
 // ---------- Kampf aufbauen ----------
 function makeEnemy(run, key, elite = false) {
   const d = TAC_ENEMIES[key], b = run.battle;
-  const hp = Math.round(d.hp * (elite ? TAC.eliteHp : 1));
+  const hp = Math.round(d.hp * areaDef(run).scale.hp * (elite ? TAC.eliteHp : 1));
   return { uid: b.nextUid++, key, hp, maxHp: hp, elite, st: {}, cd: {}, intent: null, charging: null, acted: false };
 }
 function startBattle(run, r) {
@@ -278,7 +283,7 @@ function beginTurn(run) {
     if (!u || u.hp <= 0 || u.down) { b.turn++; continue; }
     if (u.st.stun > 0) {
       u.st.stun--; if (!u.st.stun) delete u.st.stun;
-      if (ref.s === 'e') { u.acted = true; if (u.charging) { u.charging = null; u.intent = null; ev.push({ t: 'interrupt', ref }); } }
+      if (ref.s === 'e') { u.acted = true; if (u.charging && !enemyDef(u).special?.[u.charging]?.unstoppable) { u.charging = null; u.intent = null; ev.push({ t: 'interrupt', ref }); } }
       ev.push({ t: 'stunned', ref });
       b.turn++; continue;
     }
@@ -299,13 +304,13 @@ function winBattle(run) {
   run.battle = null;
   for (const h of run.heroes) h.st = {};
   run.phase = boss ? 'won' : 'map';
-  const gold = roll(TAC_RUN.gold[type]);
+  const gold = roll(goldRange(run, type));
   run.loot.gold += gold;
-  const xp = TAC_GROWTH.xp[type] || 0;
+  const xp = Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp);
   const ev = [{ t: 'win', boss, xp }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
-  const item = rollDrop(type, run.heroes.map((h) => h.id));
+  const item = rollDrop(type, run.heroes.map((h) => h.id), areaNo(run));
   if (item) run.loot.items.push(item);
   run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, item };
   return ev;
@@ -338,12 +343,21 @@ function applyHit(run, target, d, ev, element) {
   target.hp -= d.amount;
   ev.push({ t: 'hit', ref, amount: d.amount, crit: d.crit, eff: d.eff, shield: d.shield, armor: d.armor, element });
   if (d.shield) secret(ev, target.key, 'schutz');
+  if (d.armor) secret(ev, target.key, 'panzer');
   if (target.key && target.hp > 0 && enemyDef(target).rage && !target.st.rage && target.hp < target.maxHp * TAC.rageAt) {
     target.st.rage = 1;
     ev.push({ t: 'enrage', ref });
     secret(ev, target.key, 'wut');
   }
   if (target.hp <= 0) {
+    const rise = target.key && enemyDef(target).reassemble;
+    if (rise && !target.st.risen && element !== 'feuer' && element !== 'licht') {
+      // Klapperskelett: setzt sich einmal wieder zusammen (Feuer und Licht verhindern es)
+      target.st = { risen: 1 }; target.hp = Math.max(1, Math.round(target.maxHp * rise)); target.charging = null;
+      ev.push({ t: 'status', ref, text: 'setzt sich wieder zusammen!' });
+      if (run.battle.enemies.some((e) => e.key === 'rasselbein')) secret(ev, 'rasselbein', 'aufstehen');
+      return;
+    }
     if (target.key) {
       run.battle.enemies = run.battle.enemies.filter((e) => e !== target);
       run.stats.kills++;
@@ -507,6 +521,7 @@ function decideIntent(run, e) {
   const moves = d.moves.filter((m) => {
     if (m.needsHurt && !b.enemies.some((x) => x.hp / x.maxHp < m.needsHurt)) return false;
     if (m.needsNo && (b.enemies.some((x) => x.key === m.needsNo) || b.enemies.length >= 4)) return false;
+    if (m.maxCount && (b.enemies.length >= 4 || Object.entries(m.maxCount).some(([k, n]) => b.enemies.filter((x) => x.key === k).length >= n))) return false;
     if (m.cooldown && b.round - (e.cd[m.id] ?? -99) < m.cooldown) return false;
     if (m.every && (b.round < 2 || b.round - (e.cd[m.id] ?? -99) < m.every)) return false;
     return true;
@@ -540,7 +555,9 @@ export function enemyAct(run) {
   const ev = [{ t: 'act', ref: eref(e), id: m.id, name: m.name, icon: m.icon }];
   e.acted = true;
   e.cd[m.id] = b.round;
-  const mult = (e.elite ? TAC.eliteDmg : 1) * TAC.enemyDmg * (e.st.rage ? TAC.rageMult : 1);
+  const others = b.enemies.filter((x) => x !== e).length;
+  const mult = (e.elite ? TAC.eliteDmg : 1) * TAC.enemyDmg * areaDef(run).scale.dmg * (e.st.rage ? TAC.rageMult : 1) * (d.horde ? 1 + d.horde * others : 1);
+  if (d.horde && others && m.dmg) secret(ev, e.key, 'horde');
   if (m.charge) {
     e.charging = m.charge;
     ev.push({ t: 'charge', ref: eref(e) });
@@ -552,9 +569,11 @@ export function enemyAct(run) {
     b.enemies.push(add);
     ev.push({ t: 'summon', ref: eref(add), key: add.key });
     secret(ev, e.key, 'rufen');
+  } else if (m.rally) {
+    for (const x of b.enemies) { x.st.buff = m.turns; x.st.buffV = m.rally; ev.push({ t: 'status', ref: eref(x), text: `+${Math.round(m.rally * 100)} % Schaden` }); }
   } else if (m.heal) {
     const t = b.enemies.find((x) => x.uid === e.intent.target) || mostHurt(run);
-    if (t) healUnit(t, roll(m.heal), ev);
+    if (t) healUnit(t, Math.round(roll(m.heal) * areaDef(run).scale.hp), ev);
   } else if (m.reach) {
     if (e.intent.special) e.charging = null;
     let targets;

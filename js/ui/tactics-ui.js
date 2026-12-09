@@ -1,17 +1,19 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
 import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS } from '../config/tactics.js';
-import { AREAS, ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
+import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
 import * as VL from '../game/village.js';
+import * as WD from '../game/world.js';
+import { drawAreaBackdrop } from './area-bg.js';
 import { statText } from '../game/items.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { h, setText } from './dom.js';
-import { openModal } from './modal.js';
+import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
@@ -26,13 +28,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Zurück');
   const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = s.tacSpeed === 2 ? 1 : 2; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
   const roomsEl = h('div', { class: 'tac-rooms' });
+  const titleEl = h('b', {}, '');
   const orderEl = h('div', { class: 'tac-order' });
   const canvas = h('canvas', { class: 'tac-canvas' });
   const sceneWrap = h('div', { class: 'tac-scene' }, canvas);
   const infoEl = h('div', { class: 'tac-info' });
   const ctrlEl = h('div', { class: 'tac-ctrl' });
   const root = h('div', { class: 'tac', hidden: true },
-    h('header', { class: 'tac-head' }, backBtn, h('div', { class: 'tac-title' }, h('b', {}, TAC_RUN.name), roomsEl), speedBtn),
+    h('header', { class: 'tac-head' }, backBtn, h('div', { class: 'tac-title' }, titleEl, roomsEl), speedBtn),
     orderEl, sceneWrap, infoEl, ctrlEl);
   document.body.append(root);
   const ctx = canvas.getContext('2d');
@@ -160,7 +163,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
         case 'room': pos.clear(); break;
         case 'win': if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
-          banner = { text: ev.boss ? `${ENEMIES[TAC_RUN.boss[0]].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
+          banner = { text: ev.boss ? `${ENEMIES[T.bossKey(r)].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
         case 'lose': banner = { text: 'Die Gruppe ist erschöpft …', life: 2, max: 2, color: '#F08A70' }; dur = Math.max(dur, 1.2); break;
         case 'chest': floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
       }
@@ -325,7 +328,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return b;
   }
   // ---------- Bildkarten mit Sprecher ----------
-  const stage = (r) => `${getState().progress.area}-${r.layer + 1}`;
+  const stage = (r) => `${r.area || 1}-${r.layer + 1}`;
   // Ein Held der Gruppe kommentiert (fester Sprecher je Raum, damit nichts flackert)
   function speaker(r, lines) {
     if (!lines) return null;
@@ -342,9 +345,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   // Was ein Raum einbringt (Gold geht bei einer Niederlage mit der restlichen Beute verloren)
   function rewardText(type) {
-    const g = TAC_RUN.gold[type];
-    if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${TAC_RUN.eliteReward} Vorräte`;
-    if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${TAC_RUN.chest[0]}–${TAC_RUN.chest[1]} Vorräte`;
+    const R = TAC_RUN, g = T.goldRange(run(), type);
+    if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${R.eliteReward} Vorräte`;
+    if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${R.chest[0]}–${R.chest[1]} Vorräte`;
     if (g) return `💰 ${g[0]}–${g[1]} Gold`;
     return '';
   }
@@ -376,7 +379,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;
-    if (r.phase === 'won') { s.progress.wins++; s.progress.bossKills++; }
+    if (r.phase === 'won') {
+      const opened = WD.recordBossWin(s, r.area || 1);
+      if (opened) { r.opened = opened; toast(`🗺️ Neues Gebiet offen: ${T.areaDef(opened).name}`); }
+    }
     persist();
   }
   function finishRun() { getState().tactics = null; close(); }
@@ -426,9 +432,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes), rewardText(n.type) ? h('small', { class: 'tac-reward' }, 'Belohnung: ' + rewardText(n.type)) : null);
       });
       return h('div', { class: 'tac-panel' },
-        h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${getState().progress.area}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
+        h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${r.area || 1}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
         h('div', { class: 'tac-ways' }, road),
-        h('div', { class: 'tac-row wrap' }, smallBtn('📖 ' + ENEMIES[T.bossKey()].name, () => openLore(T.bossKey()))));
+        h('div', { class: 'tac-row wrap' }, smallBtn('📖 ' + ENEMIES[T.bossKey(r)].name, () => openLore(T.bossKey(r)))));
     }
     if (r.phase === 'ready') return readyPanel(r, big);
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
@@ -441,7 +447,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
         picCard('❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event'),
-        r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey()].name}: `), r.eventResult.secretText) : null,
+        r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
         picCard('❓', ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
@@ -456,10 +462,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       settleRun(r);
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
-        picCard('👑', 'Sieg!', `${ENEMIES[T.bossKey()].name} ist besiegt, die Goblin-Höhlen sind frei.`, 'victory'),
-        lootLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
+        picCard('👑', 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
+        lootLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
-        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt in den Höhlen. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
+        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
         injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));
       return h('div', { class: 'tac-panel' },
         picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
@@ -471,7 +477,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- Vor dem Kampf ----------
   function readyPanel(r, big) {
     const def = T.roomDef(r), boss = def.type === 'boss';
-    const ours = T.partyPower(r), theirs = T.roomPower(def);
+    const ours = T.partyPower(r), theirs = T.roomPower(def, r.area);
     const ratio = ours / Math.max(1, theirs);
     const verdict = ratio >= 1.4 ? ['gut', 'Ihr seid klar im Vorteil.'] : ratio >= 1 ? ['mittel', 'Ein fairer Kampf.'] : ['schwer', 'Das wird hart – nutzt die Schwächen der Gegner.'];
     const foes = h('div', { class: 'tac-foes' }, def.enemies.map((k, i) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
@@ -528,7 +534,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
       bag,
-      h('p', { class: 'tac-lead' }, h('b', {}, 'In den Höhlen lauern: '), 'Antippen öffnet den Steckbrief.'),
+      h('p', { class: 'tac-lead' }, h('b', {}, 'Hier lauern: '), 'Antippen öffnet den Steckbrief.'),
       h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
         enemyMini(k), h('span', {}, ENEMIES[k].name)))),
       h('div', { class: 'btn-row' }, big('Los geht\'s', () => {
@@ -543,7 +549,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
 
   // Alle Gegnerarten des Gebiets (Boss zuerst)
   function areaFoes() {
-    const ks = new Set([...TAC_RUN.boss.slice(0, 1), ...TAC_RUN.entry, ...TAC_RUN.fights.flat(), ...TAC_RUN.elites.flatMap((e) => e.enemies), ...TAC_RUN.boss]);
+    const R = T.areaDef(run());
+    const ks = new Set([...R.boss.slice(0, 1), ...R.entry, ...R.fights.flat(), ...R.elites.flatMap((e) => e.enemies), ...R.boss]);
     return [...ks];
   }
   // ---------- Steckbrief (wächst mit dem Wissen) ----------
@@ -603,6 +610,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const hk = r.layer + r.phase + r.path.join('');
     if (hk !== headKey) {
       headKey = hk;
+      setText(titleEl, T.areaDef(r).name);
       const inside = ['ready', 'battle', 'chest', 'rest', 'event'].includes(r.phase);
       roomsEl.replaceChildren(...r.map.map((nodes, i) => {
         const walked = i < r.layer || (i === r.layer && !inside);
@@ -651,7 +659,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
 
   function draw(r, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawBg();
+    drawBg(r);
     if (r.phase === 'map' && !r.result && busy <= 0) { drawMap(r); drawTexts(dt); return; }
     const G = gy();
     const b = r.battle;
@@ -783,27 +791,12 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
   }
 
-  function drawBg() {
-    const pal = AREAS[TAC_RUN.area].palette, G = gy();
-    const g = ctx.createLinearGradient(0, 0, 0, G);
-    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // Tropfsteine
-    ctx.fillStyle = pal.far; ctx.strokeStyle = 'rgba(59,42,47,.5)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 9; i++) {
-      const x = (i + 0.5) * W / 9, l = 22 + ((i * 37) % 5) * 9;
-      ctx.beginPath(); ctx.moveTo(x - 14, 0); ctx.lineTo(x, l); ctx.lineTo(x + 14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    // Kristalle hinten
-    ctx.fillStyle = pal.crystal;
-    for (const cx of [0.08, 0.92]) {
-      const x = W * cx;
-      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * 9 - 4, G); ctx.lineTo(x + k * 9, G - 26 + Math.abs(k) * 9); ctx.lineTo(x + k * 9 + 4, G); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    }
-    ctx.fillStyle = pal.ground; ctx.fillRect(0, G, W, H - G);
-    ctx.fillStyle = pal.groundTop; ctx.fillRect(0, G, W, 5);
+  let bgT = 0;
+  function drawBg(r) {
+    const G = gy(); bgT += 1 / 60;
+    drawAreaBackdrop(ctx, r.area || 1, W, H, G, bgT);
     // Mittellinie zwischen den Seiten
-    ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
   }
   function groundRing(x, G, color, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 3;
@@ -868,7 +861,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.layer >= 0) reach[r.layer].add(r.path[r.layer]); else reach[0].add(0);
     for (let i = Math.max(0, r.layer); i < r.map.length - 1; i++) for (const j of reach[i]) for (const k of r.map[i][j].links) reach[i + 1].add(k);
     ctx.font = '800 15px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FBF3E0'; ctx.fillText(next === 0 ? 'Betritt die Höhlen' : 'Wähle deinen Weg', W / 2, H * 0.1);
+    ctx.fillStyle = '#FBF3E0'; ctx.fillText(next === 0 ? 'Betritt ' + (T.areaDef(r).short || 'das Gebiet') : 'Wähle deinen Weg', W / 2, H * 0.1);
     // Wege
     for (let i = 0; i < r.map.length - 1; i++) {
       const A = r.map[i], B = r.map[i + 1];

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0 – Weltkarte, Nebelfriedhof und Ork-Steppe (Schritt 4, Teil 1)
+- **Weltkarte** im Karte-Tab: eine gemalte Landschaft mit Weg von den Goblin-Höhlen hinauf zum Frostgipfel. Jedes Gebiet ist ein Medaillon mit Boss, daneben ein Schild mit empfohlener Stufe und Fortschritt (📍 Hier bist du, ✔ n× befreit, 🔒 gesperrt). Antippen reist dorthin und öffnet das Abenteuer. Während ein Lauf unterwegs ist, kannst du nicht reisen.
+- **Nebelfriedhof** (Stufe 3–5, Boss Rasselbein): Klapperskelette setzen sich nach dem Fall einmal wieder zusammen (außer durch Feuer oder Licht), Skelett-Bogner, Irrlichter, flinke Grabwichtel. Rasselbein holt neue Skelette und lädt den Knochensturm, der die ganze Gruppe trifft und sich nicht unterbrechen lässt.
+- **Ork-Steppe** (Stufe 5–7, Boss Grimmzahn): gepanzerte Raufbolde, Warg-Reiter, Schamanen mit Kriegstrommel. Grimmzahn ruft Verstärkung und wird mit jedem Ork an seiner Seite stärker.
+- Neue Ereignisse je Gebiet, eigene Raumnamen, eigener Kampf-Hintergrund; mehr Gold und Erfahrung in den späteren Gebieten, Beute-Teile eine Stufe besser.
+- Ein Boss-Sieg öffnet das nächste Gebiet. Alte Spielstände: Wer Brockenbauch schon besiegt hat, hat den Friedhof gleich offen.
+
 ## 0.17.5 – Ausbau gut sichtbar
 - In jedem Gebäude steht der Ausbau jetzt direkt unter dem Bild in einem eigenen Kasten: „Ausbau auf Stufe n“, was er bringt, und ein großer goldener Knopf. Reicht das Gold, leuchtet der Kasten; sonst steht dort, wie viel noch fehlt.
 - Sterne neben dem Gebäudenamen zeigen die Stufe (★★☆☆☆).
