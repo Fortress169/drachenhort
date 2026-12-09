@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.21.1 – Kampf-Ansicht bei wenig Platz
+- Infozeile wird nicht mehr abgeschnitten; der untere Bereich (Aufstellung, Aktionen) scrollt, wenn der Bildschirm knapp ist (z. B. Safari mit Adressleiste).
+
 ## 0.21.0 – Drei neue Helden
 - **Theo, Paladin:** vorne, Lichthieb, Lichtschild für einen Verbündeten, Richtspruch, Weihe (heilt alle ein wenig).
 - **Linde, Druidin:** Dornenpeitsche, Ranken (verlangsamen), Giftsporen, Heilkräuter.

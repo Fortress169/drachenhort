@@ -760,7 +760,9 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-panel .btn-row { margin-top: 8px; }
 
 /* ---------- v0.13.0: Dungeon-Lauf P2a (Vorbereitung, Karte, Ereignisse, Steckbrief) ---------- */
-.tac-ctrl { max-height: 56vh; overflow-y: auto; }
+.tac-ctrl { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.tac-head, .tac-order, .tac-info { flex: 0 0 auto; }
+.tac-scene { min-height: 170px; }
 .tac-lead { font-size: 14px; line-height: 1.35; }
 .tac-ways { display: grid; gap: 8px; }
 .tac-way {
