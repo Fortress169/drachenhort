@@ -10,7 +10,7 @@ export const TAC = {
   shamanShield: 0.7,     // Brockenbauch nimmt so viel weniger Schaden, solange ein Schamane steht
   restHeal: 0.4,         // Rastplatz: Anteil der max. LP
   eliteHp: 1.5, eliteDmg: 1.3,
-  enemyDmg: 1.55,       // globaler Regler für Gegnerschaden
+  enemyDmg: 1.68,       // globaler Regler für Gegnerschaden
   enemyDelay: 0.85,      // Sekunden zwischen Gegner-Zügen (Darstellung)
   blindMult: 0.7,        // Geblendete Gegner (Rauchbombe) machen so viel Schaden
   brokenTurns: 2,        // Betäuben bricht einen Panzer für so viele Runden
@@ -87,6 +87,38 @@ export const TAC_ACTIONS = {
   passen:      { name: 'Abwarten', icon: '⏭', from: ALL, target: 'self',
                  desc: 'Nichts tun und den Zug beenden.' },
 };
+
+// Kombos: Ein Held bereitet vor (Zustand am Gegner), ein anderer nutzt es aus.
+// by = wer auslöst, actions = nur diese Aktionen (sonst alle mit Schaden), needs = Zustand am Ziel, from = wer vorbereitet.
+// mult = Schaden ×, sureCrit = sicher kritisch, breakArmor = Panzer brechen, burst = Gift wirkt sofort ganz, fullSplash = Nachbarn voll
+export const TAC_COMBOS = {
+  hinterhalt:    { name: 'Hinterhalt', icon: '🗡️', by: 'nyx', needs: 'stun', from: 'bruno', mult: 2,
+                   text: 'Nyx trifft betäubte Gegner doppelt. Bruno betäubt mit dem Schildstoß.' },
+  zielfeuer:     { name: 'Zielfeuer', icon: '🎯', by: 'fizzwick', actions: ['feuerball'], needs: 'mark', from: 'wren', mult: 1.25, fullSplash: true,
+                   text: 'Feuerball auf ein markiertes Ziel: +25 %, und die Nachbarn bekommen den vollen Schaden. Wren markiert mit dem Adlerauge.' },
+  zerschmettern: { name: 'Zerschmettern', icon: '💥', by: 'bruno', needs: 'slow', from: 'fizzwick', mult: 1.5, breakArmor: true,
+                   text: 'Bruno trifft verlangsamte Gegner mit +50 % und bricht ihren Panzer. Fizzwick verlangsamt mit der Frostnova.' },
+  giftbrand:     { name: 'Giftbrand', icon: '☀️', by: 'sela', actions: ['laeuterung', 'kolben'], needs: 'poison', from: 'nyx', burst: true,
+                   text: 'Selas Licht lässt Gift sofort ganz wirken (alle restlichen Runden auf einmal). Nyx vergiftet mit der Giftklinge.' },
+  imrauch:       { name: 'Aus dem Rauch', icon: '💨', by: 'wren', needs: 'blind', from: 'nyx', sureCrit: true,
+                   text: 'Wren trifft geblendete Gegner immer kritisch. Nyx blendet mit der Rauchbombe.' },
+};
+// Duos: stehen diese zwei Helden direkt nebeneinander, bekommen sie einen Bonus.
+// dmg/crit/heal = mehr Schaden/Krit/Heilung, armor = weniger erlittener Schaden
+export const TAC_DUOS = [
+  { id: 'schildsegen', a: 'bruno', b: 'sela', name: 'Schild & Segen', icon: '🛡️', bonus: { bruno: { armor: 0.06 }, sela: { heal: 0.15 } },
+    text: 'Bruno nimmt 6 % weniger Schaden, Sela heilt 15 % mehr.' },
+  { id: 'deckung', a: 'bruno', b: 'wren', name: 'Deckung', icon: '🏹', bonus: { wren: { armor: 0.08 }, bruno: { dmg: 0.04 } },
+    text: 'Wren nimmt 8 % weniger Schaden, Bruno macht 4 % mehr.' },
+  { id: 'vorhut', a: 'bruno', b: 'nyx', name: 'Vorhut', icon: '⚔️', bonus: { bruno: { dmg: 0.05 }, nyx: { dmg: 0.06 } },
+    text: 'Bruno +5 %, Nyx +6 % Schaden.' },
+  { id: 'jaegerinnen', a: 'wren', b: 'nyx', name: 'Jägerinnen', icon: '🐾', bonus: { wren: { crit: 0.06 }, nyx: { crit: 0.06 } },
+    text: 'Beide +6 % Chance auf kritische Treffer.' },
+  { id: 'fernfeuer', a: 'wren', b: 'fizzwick', name: 'Fernfeuer', icon: '🔥', bonus: { wren: { dmg: 0.05 }, fizzwick: { dmg: 0.05 } },
+    text: 'Beide machen 5 % mehr Schaden.' },
+  { id: 'lichtflamme', a: 'fizzwick', b: 'sela', name: 'Licht & Flamme', icon: '✨', bonus: { fizzwick: { dmg: 0.05 }, sela: { heal: 0.1, dmg: 0.05 } },
+    text: 'Fizzwick +5 % Schaden, Sela +10 % Heilung und +5 % Schaden.' },
+];
 
 // Vorräte (zählen als Aktion des Helden, der am Zug ist)
 export const TAC_SUPPLIES = {

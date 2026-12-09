@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS } from '../config/tactics.js';
 import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -156,6 +156,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'enrage': floatText(x, headY(ev.ref, r) - 34, '😡 Wütend!', '#F08A70', 16, 1.4); dur = Math.max(dur, 0.6); break;
         case 'secret': if (learnSecret(r, ev)) { floatText(W / 2, H * 0.3, '📖 Neu im Steckbrief!', '#F2C14E', 16, 1.8); dur = Math.max(dur, 0.5); } break;
         case 'down': floatText(x, headY(ev.ref, r) - 30, HEROES[ev.ref.id].name + ' fällt!', '#F08A70', 13, 1.3); dur = Math.max(dur, 0.8); break;
+        case 'combo':
+          banner = { text: `⚡ Kombo: ${ev.name}!`, life: 1.3, max: 1.3, color: '#F2C14E' };
+          rings.push({ x, y: gy() - 40, r: 8, max: 60, life: 0.6, maxLife: 0.6, color: '#F2C14E' }); dur = Math.max(dur, 0.6); break;
         case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0);
           if (/Eispanzer schmilzt/.test(ev.text)) { banner = { text: '🔥 Eispanzer geschmolzen!', life: 1.6, max: 1.6, color: '#F39237' }; dur = Math.max(dur, 0.9); }
           break;
@@ -255,6 +258,29 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  // Kombos rund um eine Aktion: was sie auslöst bzw. vorbereitet
+  const PREP = { stun: 'stun', mark: 'mark', slow: 'slow', poison: 'poison', blind: 'blind' };
+  function comboHelp(id, cur) {
+    const a = TAC_ACTIONS[id]; if (!a || !cur || cur.key) return '';
+    const out = [];
+    for (const c of Object.values(TAC_COMBOS)) {
+      if (c.by === cur.id && a.dmg && (!c.actions || c.actions.includes(id))) out.push(`⚡ Kombo ${c.icon} ${c.name}: ${c.text}`);
+      if (c.from === cur.id && a[PREP[c.needs]]) out.push(`⚡ Bereitet ${c.icon} ${c.name} für ${HEROES[c.by].name} vor.`);
+    }
+    return out.length ? '\n' + out.join('\n') : '';
+  }
+  // Zusammenspiel einer Aufstellung: aktive Duos, mögliche Duos, Kombos der Gruppe
+  function teamBox(ids) {
+    const act = T.activeDuos(ids.map((id) => ({ id })));
+    const could = TAC_DUOS.filter((d) => ids.includes(d.a) && ids.includes(d.b) && !act.some((x) => x.id === d.id));
+    const combos = Object.values(TAC_COMBOS).filter((c) => ids.includes(c.by) && ids.includes(c.from));
+    return h('div', { class: 'tac-team' },
+      h('b', {}, '🔗 Duos – nebeneinander stark'),
+      act.length ? act.map((d) => h('p', { class: 'on' }, `${d.icon} ${HEROES[d.a].name} + ${HEROES[d.b].name} · ${d.name}: ${d.text}`)) : h('p', { class: 'muted' }, 'Gerade steht kein Duo nebeneinander.'),
+      could.map((d) => h('p', { class: 'off' }, `○ ${HEROES[d.a].name} + ${HEROES[d.b].name} · ${d.name} – dafür nebeneinander stellen`)),
+      h('b', {}, '⚡ Kombos dieser Gruppe'),
+      combos.length ? combos.map((c) => h('p', { class: 'on' }, `${c.icon} ${c.name}: ${c.text}`)) : h('p', { class: 'muted' }, 'Keine – nimm Helden mit, die sich ergänzen.'));
+  }
   function actionInfo(a, reason) {
     const where = a.from && a.from.length < 4 ? `Von Platz ${slots(a.from)}` : 'Von jedem Platz';
     const reach = a.reach && a.reach.length < 4 ? ` · trifft Platz ${slots(a.reach)}` : '';
@@ -262,7 +288,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const cd = a.cd ? ` · danach ${a.cd} Züge Pause` : '';
     const cur = run() && run().battle ? T.current(run()) : null, rk = cur?.mods?.ranks?.[a.id] || 1;
     const fx = TAC_ACTIONS[a.id] && cur && !cur.key ? `\n${rk > 1 ? `Rang ${rk}: ` : ''}${effectText(a.id, rk, cur.mods?.dmg || 1)}` : '';
-    return { title: `${a.icon} ${a.name}${reason ? ' – ' + reason : ''}`, text: `${a.desc}${fx}\n${where}${reach}${el}${cd}` };
+    return { title: `${a.icon} ${a.name}${reason ? ' – ' + reason : ''}`, text: `${a.desc}${fx}\n${where}${reach}${el}${cd}${comboHelp(a.id, cur)}` };
   }
 
   function choose(id, a) {
@@ -327,8 +353,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   function actBtn(a) {
     const sub = a.reason || (a.count !== undefined ? `noch ${a.count}` : a.element && a.element !== 'phys' ? ELEMENTS[a.element].name : a.from.length < 4 ? `Platz ${slots(a.from)}` : '');
-    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') },
-      h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub));
+    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : '') },
+      h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub), a.combo ? h('i', { class: 'tac-combo-badge' }, '⚡ Kombo') : null);
     pressable(b, () => choose(a.id, a), () => { info = actionInfo(a, a.reason); ctrlKey = ''; });
     return b;
   }
@@ -511,9 +537,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const verdict = ratio >= 1.4 ? ['gut', 'Ihr seid klar im Vorteil.'] : ratio >= 1 ? ['mittel', 'Ein fairer Kampf.'] : ['schwer', 'Das wird hart – nutzt die Schwächen der Gegner.'];
     const foes = h('div', { class: 'tac-foes' }, def.enemies.map((k, i) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
       enemyMini(k), h('span', {}, ENEMIES[k].name + (def.type === 'elite' && i === def.elite ? ' ★' : '')))));
+    const links = T.activeDuos(r.heroes).map((d) => d.slot);
     const slotsRow = h('div', { class: 'tac-slots' }, r.heroes.map((x, i) =>
       h('button', { class: 'tac-slot' + (readyPick === i ? ' sel' : '') + (x.down ? ' down' : ''), onClick: () => readyTap(i) },
-        h('small', {}, `Platz ${i + 1}`), avatar(x.id, 30), h('span', {}, x.down ? '💤' : `${x.hp}/${x.maxHp}`))));
+        h('small', {}, `Platz ${i + 1}`), avatar(x.id, 30), h('span', {}, x.down ? '💤' : `${x.hp}/${x.maxHp}`), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
     return h('div', { class: 'tac-panel' },
       h('p', { class: 'tac-lead' }, h('b', {}, `Vor dem Kampf · Stufe ${stage(r)}${boss ? ' · Boss' : def.type === 'elite' ? ' · Elite' : ''}`)),
       h('div', { class: 'tac-vs ' + verdict[0] },
@@ -525,6 +552,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
       h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.'),
       slotsRow,
+      teamBox(r.heroes.map((x) => x.id)),
       speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),
       h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })));
   }
@@ -544,9 +572,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   function prepPanel(r, big) {
     const used = Object.values(prepSup).reduce((a, n) => a + n, 0);
+    const links = T.activeDuos(prepIds.map((id) => ({ id }))).map((d) => d.slot);
     const slotsRow = h('div', { class: 'tac-slots' }, prepIds.map((id, i) =>
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
-        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
+        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
     const reserve = TAC_ROSTER.filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
     const resRow = h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve:'), reserve.map((id) =>
       h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
@@ -559,7 +588,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }));
     return h('div', { class: 'tac-panel' },
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
-      slotsRow, resRow,
+      slotsRow, resRow, teamBox(prepIds),
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
       bag,
@@ -734,6 +763,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       }
     }
 
+    // Duo-Verbindungen zwischen Nachbarn
+    for (const d of T.activeDuos(r.heroes)) {
+      const xa = pos.get(key(T.href(r.heroes[d.slot - 1]))), xb = pos.get(key(T.href(r.heroes[d.slot])));
+      if (xa == null || xb == null) continue;
+      ctx.save(); ctx.globalAlpha = 0.55 + Math.sin(performance.now() / 500) * 0.15; ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 2.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(xa + 8, G + 3); ctx.quadraticCurveTo((xa + xb) / 2, G + 12, xb - 8, G + 3); ctx.stroke(); ctx.restore();
+    }
     // Helden
     heroes.forEach((hero, i) => {
       const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale();

@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
@@ -330,8 +330,8 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false) {
     if (iced(target, element)) { m *= 1 - enemyDef(target).iceArmor; armor = true; }
   }
   if (target.st.guard) m *= 1 - (target.st.guardV || 0);
-  if (!target.key && target.mods?.armor) m *= 1 - target.mods.armor;
-  const crit = sureCrit || Math.random() < TAC.crit + (from?.mods?.crit || 0);
+  if (!target.key) { const ar = (target.mods?.armor || 0) + duoMods(run, target).armor; if (ar) m *= 1 - ar; }
+  const crit = sureCrit || Math.random() < TAC.crit + (from?.mods?.crit || 0) + (from && !from.key ? duoMods(run, from).crit : 0);
   if (crit) m *= TAC.critMult;
   return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield, armor };
 }
@@ -384,6 +384,41 @@ function healUnit(target, amount, ev) {
   ev.push({ t: 'heal', ref, amount: a });
 }
 
+// ---------- Zusammenspiel: Duos und Kombos ----------
+// Aktive Duos: Paare, die gerade nebeneinander stehen (beide auf den Beinen)
+export function activeDuos(heroes) {
+  const out = [];
+  for (let i = 0; i < heroes.length - 1; i++) {
+    const x = heroes[i], y = heroes[i + 1];
+    if (!x || !y || x.down || y.down) continue;
+    const d = TAC_DUOS.find((q) => (q.a === x.id && q.b === y.id) || (q.a === y.id && q.b === x.id));
+    if (d) out.push({ ...d, slot: i + 1 });
+  }
+  return out;
+}
+// Bonus eines Helden aus seinen aktiven Duos
+export function duoMods(run, hero) {
+  const m = { dmg: 0, crit: 0, armor: 0, heal: 0 };
+  if (!hero || hero.key) return m;
+  for (const d of activeDuos(run.heroes)) for (const [k, v] of Object.entries(d.bonus[hero.id] || {})) m[k] += v;
+  return m;
+}
+// Löst diese Aktion gegen dieses Ziel eine Kombo aus?
+export function comboFor(hero, id, target) {
+  if (!hero || hero.key || !target?.key || id.startsWith('item:')) return null;
+  for (const [k, c] of Object.entries(TAC_COMBOS)) {
+    if (c.by !== hero.id || (c.actions && !c.actions.includes(id))) continue;
+    if (!TAC_ACTIONS[id]?.dmg) continue;
+    if (target.st[c.needs] > 0) return { id: k, ...c };
+  }
+  return null;
+}
+// Kann die Aktion gerade irgendwo eine Kombo auslösen? (für die Knöpfe)
+export function comboReady(run, hero, id) {
+  return targetsFor(run, hero, id).some((ref) => comboFor(hero, id, unitOf(run, ref)));
+}
+const powerIn = (run, hero, id) => actionPower(hero, id) * (id.startsWith('item:') ? 1 : 1 + duoMods(run, hero).dmg);
+
 // ---------- Helden-Aktionen ----------
 // Liste der Aktionen für den Helden am Zug, mit Grund, falls nicht nutzbar
 export function heroActions(run, hero) {
@@ -395,7 +430,7 @@ export function heroActions(run, hero) {
     if (!a.from.includes(slot)) reason = `nur von Platz ${a.from.length > 1 ? a.from[0] + '–' + a.from[a.from.length - 1] : a.from[0]}`;
     else if (hero.cds[id] > 0) reason = `noch ${hero.cds[id]} ${hero.cds[id] === 1 ? 'Zug' : 'Züge'}`;
     else if (!targetsFor(run, hero, id).length) reason = 'kein Ziel in Reichweite';
-    return { id, ...a, reason, ok: !reason };
+    return { id, ...a, reason, ok: !reason, combo: !reason && comboReady(run, hero, id) };
   });
 }
 // Stärke einer Aktion: Stufe/Ausrüstung (mods.dmg) × Fähigkeits-Rang. Vorräte wirken immer gleich.
@@ -432,12 +467,13 @@ export function targetsFor(run, hero, id) {
 export function preview(run, hero, id, ref) {
   const a = actionDef(id, hero), t = unitOf(run, ref);
   if (!a || !t) return '';
-  const P = actionPower(hero, id);
-  if (a.heal) return t.down ? (a.cleanse ? '–' : 'aufwecken') : `+${Math.round(a.heal[0] * P)}–${Math.round(a.heal[1] * P)}`;
+  const P = powerIn(run, hero, id);
+  if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); return t.down ? (a.cleanse ? '–' : 'aufwecken') : `+${Math.round(a.heal[0] * H)}–${Math.round(a.heal[1] * H)}`; }
   if (!a.dmg) return '';
-  const cm = (a.sureCrit ? TAC.critMult : 1) * P;
+  const c = comboFor(hero, id, t);
+  const cm = (a.sureCrit || c?.sureCrit ? TAC.critMult : 1) * P * (c?.mult || 1);
   const lo = damageNoCrit(run, hero, t, a.dmg[0] * cm, a.element), hi = damageNoCrit(run, hero, t, a.dmg[1] * cm, a.element);
-  return (a.hits ? `${a.hits}× ` : '') + (lo === hi ? `${lo}` : `${lo}–${hi}`);
+  return (c ? '⚡ ' : '') + (a.hits ? `${a.hits}× ` : '') + (lo === hi ? `${lo}` : `${lo}–${hi}`);
 }
 function damageNoCrit(run, from, t, base, element = 'phys') {
   let m = 1 + (from.st.buff ? from.st.buffV : 0);
@@ -452,6 +488,16 @@ function damageNoCrit(run, from, t, base, element = 'phys') {
   return Math.max(1, Math.round(base * m));
 }
 
+function comboStart(run, e, c, ev) { ev.push({ t: 'combo', ref: eref(e), id: c.id, name: c.name, icon: c.icon }); run.stats.combos = (run.stats.combos || 0) + 1; }
+function comboEnd(run, e, c, ev) {
+  if (!run.battle.enemies.includes(e) || e.hp <= 0) return;
+  if (c.breakArmor && enemyDef(e).armor) { e.st.broken = TAC.brokenTurns; ev.push({ t: 'status', ref: eref(e), text: 'Panzer gebrochen!' }); }
+  if (c.burst && e.st.poison > 0) {
+    const amount = (e.st.poisonV || 1) * e.st.poison;
+    delete e.st.poison; delete e.st.poisonV;
+    applyHit(run, e, { amount, crit: false, eff: 1 }, ev, 'poison');
+  }
+}
 export function heroAct(run, id, targetRef) {
   const hero = current(run);
   const a = actionDef(id, hero);
@@ -464,7 +510,7 @@ export function heroAct(run, id, targetRef) {
   } else if (a.cd) hero.cds[id] = a.cd + 1;
   const target = unitOf(run, targetRef);
   const el = a.element || 'phys';
-  const P = actionPower(hero, id), dmgRoll = () => Math.round(roll(a.dmg) * P);
+  const P = powerIn(run, hero, id), dmgRoll = () => Math.round(roll(a.dmg) * P);
 
   if (a.target === 'swap' && target) {
     const i = heroSlot(run, hero.id) - 1, j = heroSlot(run, target.id) - 1;
@@ -478,21 +524,26 @@ export function heroAct(run, id, targetRef) {
     for (const h of run.heroes) if (!h.down && a.buff) { h.st.buff = a.turns; h.st.buffV = a.buff; ev.push({ t: 'status', ref: href(h), text: '+Schaden' }); }
   } else if (a.target === 'ally' && target) {
     if ((a.cleanse || a.purify) && (target.st.poison || target.st.slow)) { delete target.st.slow; delete target.st.poison; ev.push({ t: 'status', ref: href(target), text: 'gereinigt' }); }
-    if (!(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P), ev); // Verband weckt niemanden auf
+    if (!(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal)), ev); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;
-      if (a.dmg) applyHit(run, e, damage(run, hero, e, dmgRoll(), el), ev, el);
+      const c = a.dmg && comboFor(hero, id, e);
+      if (c) comboStart(run, e, c, ev);
+      if (a.dmg) applyHit(run, e, damage(run, hero, e, Math.round(dmgRoll() * (c?.mult || 1)), el, !!c?.sureCrit), ev, el);
+      if (c) comboEnd(run, e, c, ev);
       if (a.slow && e.hp > 0) { e.st.slow = a.slow; ev.push({ t: 'status', ref, text: 'verlangsamt' }); }
       if (a.blind && e.hp > 0) { e.st.blind = a.blind; ev.push({ t: 'status', ref, text: 'geblendet' }); }
     }
   } else if (a.target === 'enemy' && target) {
     const slot = enemySlot(run, target.uid);
-    const hits = a.hits || 1;
+    const hits = a.hits || 1, c = comboFor(hero, id, target);
+    if (c) comboStart(run, target, c, ev);
     for (let k = 0; k < hits && target.hp > 0; k++) {
-      if (enemyDef(target).dodge && Math.random() < enemyDef(target).dodge) { ev.push({ t: 'miss', ref: eref(target) }); continue; }
-      applyHit(run, target, damage(run, hero, target, dmgRoll(), el, !!a.sureCrit), ev, el);
+      if (!c && enemyDef(target).dodge && Math.random() < enemyDef(target).dodge) { ev.push({ t: 'miss', ref: eref(target) }); continue; }
+      applyHit(run, target, damage(run, hero, target, Math.round(dmgRoll() * (c?.mult || 1)), el, !!(a.sureCrit || c?.sureCrit)), ev, el);
     }
+    if (c) comboEnd(run, target, c, ev);
     if (target.hp > 0) {
       if (a.poison) { target.st.poison = a.turns; target.st.poisonV = a.poison; ev.push({ t: 'status', ref: eref(target), text: 'vergiftet' }); }
       if (a.stun) {
@@ -505,7 +556,7 @@ export function heroAct(run, id, targetRef) {
       // Nachbarn des ursprünglichen Platzes (die Reihe kann nachgerückt sein)
       const list = run.battle.enemies;
       const near = target.hp > 0 ? [list[slot - 2], list[slot]] : [list[slot - 2], list[slot - 1]];
-      for (const n of near.filter((x) => x && x !== target)) applyHit(run, n, damage(run, hero, n, Math.round(dmgRoll() * a.splash), el), ev, el);
+      for (const n of near.filter((x) => x && x !== target)) applyHit(run, n, damage(run, hero, n, Math.round(dmgRoll() * (c?.fullSplash ? 1 : a.splash)), el), ev, el);
     }
     if (a.chain) {
       const others = run.battle.enemies.filter((x) => x !== target).slice(0, a.chain);

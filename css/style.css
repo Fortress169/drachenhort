@@ -1109,3 +1109,15 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-first { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 2px solid #B8862B; border-radius: 14px; background: #FFF2C6; color: var(--ink); }
 .tac-first b { font-size: 16px; }
 .tac-first small { color: #85727A; font-weight: 700; }
+
+/* Synergien: Kombos & Duos */
+.tac-act.combo { position: relative; box-shadow: 0 0 0 2px #F2C14E, 0 0 12px rgba(242,193,78,.8); animation: comboPulse 1.2s ease-in-out infinite; }
+.tac-combo-badge { position: absolute; top: -8px; right: -4px; background: #F2C14E; color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; font-style: normal; font-size: 10px; font-weight: 900; padding: 0 4px; line-height: 14px; }
+@keyframes comboPulse { 50% { box-shadow: 0 0 0 2px #F2C14E, 0 0 20px rgba(242,193,78,1); } }
+.tac-slot { position: relative; }
+.tac-link { position: absolute; right: -11px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 14px; z-index: 2; }
+.tac-team { background: var(--parchment-2); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; margin: 6px 0 8px; text-align: left; font-size: 13px; }
+.tac-team b { display: block; margin-top: 4px; font-size: 13px; }
+.tac-team p { margin: 2px 0; line-height: 1.3; }
+.tac-team p.on { font-weight: 700; }
+.tac-team p.off, .tac-team p.muted { opacity: .65; }

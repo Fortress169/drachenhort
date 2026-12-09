@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 – Synergien: Kombos & Duos
+- **Kombos:** Ein Held bereitet vor, ein anderer nutzt es aus. Hinterhalt (Bruno betäubt → Nyx ×2), Zielfeuer (Wren markiert → Feuerball voll auf alle), Zerschmettern (verlangsamt → Bruno ×1,5 + Rüstung bricht), Giftbrand (Gift → Sela lässt es sofort wirken), Im Rauch (geblendet → Wren trifft sicher kritisch).
+- Kombo-bereite Aktionen leuchten golden mit „⚡ Kombo“, im Kampf erscheint ein Banner. Langes Drücken erklärt, welche Kombo eine Aktion auslöst oder vorbereitet.
+- **Duos:** Sechs Paare geben kleine Boni (Schaden, Krit, Rüstung, Heilung), aber nur nebeneinander. Goldene Kette am Boden und 🔗 in der Aufstellung; Liste aktiver und möglicher Duos samt Kombos der Gruppe.
+- Gegner etwas stärker (Schaden ×1,68 statt ×1,55), damit Zusammenspiel zählt.
+
 ## 0.19.1 – Reisen auf der Weltkarte, Eispanzer verständlicher
 - Weltkarte: Der erste Tipp auf ein anderes Gebiet lässt dein Männchen den Weg entlang dorthin laufen. Der zweite Tipp betritt das Gebiet („📍 Hier bist du · Tippen: betreten“).
 - Glitzerkralle: Der Eispanzer ist als glitzernde Eis-Hülle zu sehen, geschmolzen tropft es. Treffer zeigen „🧊 Eis halbiert – Feuer nutzen!“, das Schmelzen kommt mit großem Banner. Die Infozeile erklärt, was zu tun ist und wie lange der Panzer noch weg ist.
