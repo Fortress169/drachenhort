@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22.0 – Eigenheiten: jeder Held spielt sich anders
+- **Bruno – Wut:** jeder eingesteckte Treffer +8 % Schaden (bis 5×).
+- **Wren – Ruhige Hand:** seit dem letzten Zug nicht getroffen → +25 % Krit-Chance.
+- **Fizzwick – Elementmischung:** anderes Element als zuletzt → Zauber 30 % stärker.
+- **Sela – Schutzlicht:** Heilung über volle LP wird zu einem Lichtschild (bis 12).
+- **Nyx – Schattenpunkte:** Dolchstich/Giftklinge sammeln, Schattenschritt verbraucht (+40 % je Punkt).
+- **Theo – Vergeltung:** wird ein Held unter seinem Lichtschild angegriffen, schlägt Theo zurück. Richtspruch geht durch Panzer.
+- **Linde – Bärengestalt:** neue Aktion statt Heilkräuter; 2 Runden Bär mit Prankenhieb (durch Panzer) und Bärengebrüll, −30 % Schaden.
+- **Pip – Melodie:** jeder Zug baut sie auf; bei voller Melodie wirken Spottvers, Schlaflied und Mutmacher auf alle.
+- Zähler über den Köpfen (😠 🎵 🌑 🔆 🐻), Eigenheit auf der Heldenseite und beim Antippen im Kampf.
+- Grimmzahns Horde-Bonus etwas kleiner (15 → 10 % je Begleiter).
+
 ## 0.21.1 – Kampf-Ansicht bei wenig Platz
 - Infozeile wird nicht mehr abgeschnitten; der untere Bereich (Aufstellung, Aktionen) scrollt, wenn der Bildschirm knapp ist (z. B. Safari mit Adressleiste).
 

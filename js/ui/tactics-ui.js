@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS } from '../config/tactics.js';
 import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -19,9 +19,11 @@ const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
-const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡' };
+const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡', bear: '🐻', ward: '🔆', wut: '😠', shadow: '🌑', melody: '🎵' };
+const STACKS = ['wut', 'shadow', 'melody', 'ward'];
 const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard: 'geschützt', taunt: 'zieht Angriffe auf sich', buff: 'gesegnet (+30 % Schaden)', slow: 'verlangsamt',
-  poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)' };
+  poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)',
+  bear: 'Bärengestalt (−30 % Schaden)', ward: 'Lichtschild', wut: 'Wut', shadow: 'Schattenpunkte', melody: 'Melodie' };
 
 export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- DOM ----------
@@ -228,10 +230,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
 
   function describe(r, ref) {
     const u = T.unitOf(r, ref); if (!u) return null;
-    const st = Object.keys(u.st).filter((k) => STATUS_ICON[k]).map((k) => STATUS_ICON[k] + ' ' + STATUS_NAME[k]).join(' · ');
+    const st = Object.keys(u.st).filter((k) => STATUS_ICON[k]).map((k) => STATUS_ICON[k] + ' ' + STATUS_NAME[k] + (STACKS.includes(k) ? ' ' + u.st[k] : '')).join(' · ');
     if (ref.s === 'h') {
       const d = HEROES[u.id];
-      return { title: `${d.name} · Platz ${heroIdx(r, u.id)}`, text: `${u.down ? 'Am Boden – Heillicht oder Heiltrank weckt auf.' : `LP ${u.hp}/${u.maxHp} · Tempo ${TAC_HEROES[u.id].speed}`}${st ? ' · ' + st : ''}` };
+      const tr = TAC_TRAITS[u.id];
+      return { title: `${d.name} · Platz ${heroIdx(r, u.id)}`, text: `${u.down ? 'Am Boden – Heillicht oder Heiltrank weckt auf.' : `LP ${u.hp}/${u.maxHp} · Tempo ${TAC_HEROES[u.id].speed}`}${st ? ' · ' + st : ''}${tr ? `\n${tr.icon} ${tr.name}: ${tr.text}` : ''}` };
     }
     const d = TAC_ENEMIES[u.key], name = ENEMIES[u.key].name + (u.elite ? ' (Elite)' : '');
     const m = T.moveOf(u);
@@ -357,8 +360,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   function actBtn(a) {
     const sub = a.reason || (a.count !== undefined ? `noch ${a.count}` : a.element && a.element !== 'phys' ? ELEMENTS[a.element].name : a.from.length < 4 ? `Platz ${slots(a.from)}` : '');
-    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : '') },
-      h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub), a.combo ? h('i', { class: 'tac-combo-badge' }, '⚡ Kombo') : null);
+    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : a.all ? ' combo all' : '') },
+      h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub),
+      a.combo ? h('i', { class: 'tac-combo-badge' }, '⚡ Kombo') : a.all ? h('i', { class: 'tac-combo-badge' }, '🎵 auf alle') : null);
     pressable(b, () => choose(a.id, a), () => { info = actionInfo(a, a.reason); ctrlKey = ''; });
     return b;
   }
@@ -779,7 +783,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale();
       if (doomed.has(hero.id) && !hero.down) dangerZone(x, G, sc);
       ctx.save(); ctx.translate(x, G); ctx.scale(sc, sc);
-      drawHero(ctx, hero.id, 0, 0, { t, lunge: f.lunge, shake: f.shake, down: hero.down });
+      drawHero(ctx, hero.id, 0, 0, { t, lunge: f.lunge, shake: f.shake, down: hero.down, bear: !!hero.st.bear });
       ctx.restore();
       if (!hero.down) hpBar(x, G + 8, hero.hp, hero.maxHp, '#7FB069');
       statusIcons(hero, x, G - 78 * sc);
@@ -891,10 +895,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.fillStyle = 'rgba(251,243,224,.35)'; ctx.fillText(n, x, y + 4);
   }
   function statusIcons(u, x, y) {
-    const icons = Object.keys(u.st).filter((k) => STATUS_ICON[k]).map((k) => STATUS_ICON[k]);
+    const icons = Object.keys(u.st).filter((k) => STATUS_ICON[k] && u.st[k]).map((k) => STATUS_ICON[k] + (STACKS.includes(k) ? u.st[k] : ''));
     if (!icons.length) return;
-    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    icons.forEach((ic, i) => ctx.fillText(ic, x + (i - (icons.length - 1) / 2) * 14, y));
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#FBF3E0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    icons.forEach((ic, i) => ctx.fillText(ic, x + (i - (icons.length - 1) / 2) * 18, y));
   }
   function intentBubble(r, e, x, y) {
     const m = T.moveOf(e); if (!m) return;

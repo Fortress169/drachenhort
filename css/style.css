@@ -1133,3 +1133,7 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .mis-row.recruit .mis-btn { grid-column: 1 / -1; }
 .mis-row.recruit.locked { opacity: .7; border-style: dashed; }
 .hero-tile.locked { opacity: .6; border-style: dashed; }
+.trait-card { background: #FFF2C6; }
+.trait-card h3 { margin-bottom: 4px; }
+.trait-card p { margin: 0; }
+.tac-act { position: relative; }

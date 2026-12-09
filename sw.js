@@ -1,6 +1,6 @@
 // Service Worker: speichert alle Dateien für den Offline-Betrieb.
 // Bei jeder Veröffentlichung VERSION erhöhen (muss zu js/config/version.js passen).
-const VERSION = '0.21.1';
+const VERSION = '0.22.0';
 const CACHE = 'drachenhort-' + VERSION;
 const FILES = [
   './',

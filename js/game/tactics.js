@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
@@ -264,7 +264,7 @@ function endRound(run) {
   }
   // Zustände laufen am Rundenende ab
   for (const u of [...run.heroes, ...run.battle.enemies]) {
-    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow', 'blind', 'poison', 'broken', 'melted']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
+    for (const k of ['mark', 'guard', 'taunt', 'buff', 'slow', 'blind', 'poison', 'broken', 'melted', 'bear']) if (u.st[k] > 0 && --u.st[k] === 0) delete u.st[k];
   }
   return ev;
 }
@@ -317,7 +317,7 @@ function winBattle(run) {
 }
 
 // ---------- Schaden ----------
-function damage(run, from, target, base, element = 'phys', sureCrit = false) {
+function damage(run, from, target, base, element = 'phys', sureCrit = false, pierce = false) {
   let m = 1 + (from?.st?.buff ? (from.st.buffV || 0) : 0);
   if (from?.key && from.st.blind) m *= TAC.blindMult;
   if (target.st.mark) m *= TAC.markMult;
@@ -326,12 +326,14 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false) {
     eff = elementMult(element, target.key); m *= eff;
     const sb = enemyDef(target).shieldBy;
     if (sb && run.battle.enemies.some((e) => e.key === sb && e.hp > 0)) { m *= 1 - TAC.shamanShield; shield = true; }
-    if (armored(target, element)) { m *= 1 - enemyDef(target).armor; armor = true; }
+    if (!pierce && armored(target, element)) { m *= 1 - enemyDef(target).armor; armor = true; }
     if (iced(target, element)) { m *= 1 - enemyDef(target).iceArmor; armor = true; }
   }
   if (target.st.guard) m *= 1 - (target.st.guardV || 0);
+  if (target.st.bear) m *= 0.7;
   if (!target.key) { const ar = (target.mods?.armor || 0) + duoMods(run, target).armor; if (ar) m *= 1 - ar; }
-  const crit = sureCrit || Math.random() < TAC.crit + (from?.mods?.crit || 0) + (from && !from.key ? duoMods(run, from).crit : 0);
+  const steady = from?.id === 'wren' && !from.st.hit ? TR.wren.crit : 0;
+  const crit = sureCrit || Math.random() < TAC.crit + steady + (from?.mods?.crit || 0) + (from && !from.key ? duoMods(run, from).crit : 0);
   if (crit) m *= TAC.critMult;
   return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield, armor };
 }
@@ -343,7 +345,15 @@ const iced = (t, element) => !!(t.key && enemyDef(t).iceArmor && element !== 'fe
 function secret(ev, key, id) { if (TAC_BOSS_LORE[key]?.secrets.some((x) => x.id === id)) ev.push({ t: 'secret', key, id }); }
 function applyHit(run, target, d, ev, element) {
   const ref = target.key ? eref(target) : href(target);
+  if (!target.key && target.st.ward > 0) {
+    const w = Math.min(target.st.ward, d.amount); target.st.ward -= w; if (!target.st.ward) delete target.st.ward;
+    d = { ...d, amount: d.amount - w }; ev.push({ t: 'status', ref, text: `🔆 −${w} aufgefangen` });
+  }
   target.hp -= d.amount;
+  if (!target.key && element !== 'poison' && d.amount > 0) {
+    if (target.id === 'wren') target.st.hit = 1;
+    if (target.id === 'bruno' && target.hp > 0 && (target.st.wut || 0) < TR.bruno.max) { target.st.wut = (target.st.wut || 0) + 1; ev.push({ t: 'status', ref, text: `😠 Wut ${target.st.wut}` }); }
+  }
   ev.push({ t: 'hit', ref, amount: d.amount, crit: d.crit, eff: d.eff, shield: d.shield, armor: d.armor, element });
   if (d.shield) secret(ev, target.key, 'schutz');
   if (d.armor) secret(ev, target.key, enemyDef(target).iceArmor ? 'eispanzer' : 'panzer');
@@ -376,12 +386,16 @@ function applyHit(run, target, d, ev, element) {
     }
   }
 }
-function healUnit(target, amount, ev) {
+function healUnit(target, amount, ev, healer = null) {
   const ref = target.key ? eref(target) : href(target);
   if (target.down) { target.down = false; target.hp = 0; amount = Math.max(1, Math.round(amount * 0.5)); ev.push({ t: 'revive', ref }); }
   const a = Math.min(target.maxHp - target.hp, amount);
   target.hp += a;
   ev.push({ t: 'heal', ref, amount: a });
+  if (healer?.id === 'sela' && amount > a && !target.key) {
+    const w = Math.min(TR.sela.max, (target.st.ward || 0) + amount - a);
+    if (w > (target.st.ward || 0)) { target.st.ward = w; ev.push({ t: 'status', ref, text: `🔆 Lichtschild ${w}` }); }
+  }
 }
 
 // ---------- Zusammenspiel: Duos und Kombos ----------
@@ -417,12 +431,26 @@ export function comboFor(hero, id, target) {
 export function comboReady(run, hero, id) {
   return targetsFor(run, hero, id).some((ref) => comboFor(hero, id, unitOf(run, ref)));
 }
-const powerIn = (run, hero, id) => actionPower(hero, id) * (id.startsWith('item:') ? 1 : 1 + duoMods(run, hero).dmg);
+const powerIn = (run, hero, id) => actionPower(hero, id) * traitMult(hero, id) * (id.startsWith('item:') ? 1 : 1 + duoMods(run, hero).dmg);
 
 // ---------- Helden-Aktionen ----------
 // Liste der Aktionen für den Helden am Zug, mit Grund, falls nicht nutzbar
+const BEAR_ACTIONS = ['prankenhieb', 'bruellen'];
+// Eigenheiten: Faktor auf die Stärke einer Aktion (Wut, Elementmischung, Schattenpunkte)
+export function traitMult(hero, id) {
+  if (!hero || hero.key || id.startsWith('item:')) return 1;
+  const a = TAC_ACTIONS[id] || {};
+  if (hero.id === 'bruno' && hero.st.wut) return 1 + TR.bruno.per * hero.st.wut;
+  if (hero.id === 'fizzwick' && isMix(hero, a.element)) return TR.fizzwick.mult;
+  if (hero.id === 'nyx' && id === TR.nyx.spend && hero.st.shadow) return 1 + TR.nyx.per * hero.st.shadow;
+  return 1;
+}
+const MAGIC = ['feuer', 'eis', 'blitz'];
+const isMix = (hero, el) => MAGIC.includes(el) && MAGIC.includes(hero.st.lastEl) && hero.st.lastEl !== el;
+// Pip: volle Melodie – das nächste Lied wirkt auf alle
+export const melodyFull = (hero, id) => hero?.id === 'pip' && (hero.st.melody || 0) >= TR.pip.max && TR.pip.songs.includes(id);
 export function heroActions(run, hero) {
-  const ids = [...TAC_HEROES[hero.id].actions];
+  const ids = hero.st?.bear ? [...BEAR_ACTIONS] : [...TAC_HEROES[hero.id].actions];
   return ids.map((id) => {
     const a = actionDef(id, hero);
     const slot = heroSlot(run, hero.id);
@@ -430,7 +458,7 @@ export function heroActions(run, hero) {
     if (!a.from.includes(slot)) reason = `nur von Platz ${a.from.length > 1 ? a.from[0] + '–' + a.from[a.from.length - 1] : a.from[0]}`;
     else if (hero.cds[id] > 0) reason = `noch ${hero.cds[id]} ${hero.cds[id] === 1 ? 'Zug' : 'Züge'}`;
     else if (!targetsFor(run, hero, id).length) reason = 'kein Ziel in Reichweite';
-    return { id, ...a, reason, ok: !reason, combo: !reason && comboReady(run, hero, id) };
+    return { id, ...a, reason, ok: !reason, combo: !reason && comboReady(run, hero, id), all: !reason && melodyFull(hero, id) };
   });
 }
 // Stärke einer Aktion: Stufe/Ausrüstung (mods.dmg) × Fähigkeits-Rang. Vorräte wirken immer gleich.
@@ -472,17 +500,17 @@ export function preview(run, hero, id, ref) {
   if (!a.dmg) return '';
   const c = comboFor(hero, id, t);
   const cm = (a.sureCrit || c?.sureCrit ? TAC.critMult : 1) * P * (c?.mult || 1);
-  const lo = damageNoCrit(run, hero, t, a.dmg[0] * cm, a.element), hi = damageNoCrit(run, hero, t, a.dmg[1] * cm, a.element);
+  const lo = damageNoCrit(run, hero, t, a.dmg[0] * cm, a.element, a.pierce), hi = damageNoCrit(run, hero, t, a.dmg[1] * cm, a.element, a.pierce);
   return (c ? '⚡ ' : '') + (a.hits ? `${a.hits}× ` : '') + (lo === hi ? `${lo}` : `${lo}–${hi}`);
 }
-function damageNoCrit(run, from, t, base, element = 'phys') {
+function damageNoCrit(run, from, t, base, element = 'phys', pierce = false) {
   let m = 1 + (from.st.buff ? from.st.buffV : 0);
   if (t.st.mark) m *= TAC.markMult;
   if (t.key) {
     m *= elementMult(element, t.key);
     const sb = enemyDef(t).shieldBy;
     if (sb && run.battle.enemies.some((e) => e.key === sb)) m *= 1 - TAC.shamanShield;
-    if (armored(t, element)) m *= 1 - enemyDef(t).armor;
+    if (!pierce && armored(t, element)) m *= 1 - enemyDef(t).armor;
     if (iced(t, element)) m *= 1 - enemyDef(t).iceArmor;
   }
   return Math.max(1, Math.round(base * m));
@@ -500,9 +528,12 @@ function comboEnd(run, e, c, ev) {
 }
 export function heroAct(run, id, targetRef) {
   const hero = current(run);
-  const a = actionDef(id, hero);
+  let a = actionDef(id, hero);
   if (!hero || hero.key || !a) return [];
   const ev = [{ t: 'act', ref: href(hero), id, name: a.name, icon: a.icon }];
+  const full = melodyFull(hero, id);
+  if (full) { a = { ...a, target: a.target === 'enemy' ? 'enemies' : 'allies', reach: [1, 2, 3, 4] }; ev.push({ t: 'status', ref: href(hero), text: '🎵 Volle Melodie – auf alle!' }); }
+  if (hero.id === 'fizzwick' && isMix(hero, a.element)) ev.push({ t: 'status', ref: href(hero), text: '🌀 Elementmischung!' });
   if (id.startsWith('item:')) {
     const k = id.slice(5);
     if (!(run.supplies[k] > 0)) return [];
@@ -512,38 +543,62 @@ export function heroAct(run, id, targetRef) {
   const el = a.element || 'phys';
   const P = powerIn(run, hero, id), dmgRoll = () => Math.round(roll(a.dmg) * P);
 
+  const out = heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el);
+  // Eigenheiten nach der Aktion
+  if (!id.startsWith('item:') && id !== 'tauschen' && id !== 'passen') {
+    if (hero.id === 'wren') delete hero.st.hit;
+    if (hero.id === 'fizzwick' && MAGIC.includes(a.element)) hero.st.lastEl = a.element;
+    if (hero.id === 'nyx') {
+      if (id === TR.nyx.spend) delete hero.st.shadow;
+      else if (TR.nyx.gain.includes(id)) hero.st.shadow = Math.min(TR.nyx.max, (hero.st.shadow || 0) + 1);
+    }
+    if (hero.id === 'pip') hero.st.melody = full ? 0 : Math.min(TR.pip.max, (hero.st.melody || 0) + 1);
+  }
+  return finishTurn(run, out);
+}
+function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
   if (a.target === 'swap' && target) {
     const i = heroSlot(run, hero.id) - 1, j = heroSlot(run, target.id) - 1;
     [run.heroes[i], run.heroes[j]] = [run.heroes[j], run.heroes[i]];
     ev.push({ t: 'swap', a: href(hero), b: href(target) });
   } else if (a.target === 'self') {
-    if (a.guard) { hero.st.guard = a.turns; hero.st.guardV = a.guard; }
+    if (a.guard) { hero.st.guard = a.turns; hero.st.guardV = a.guard; hero.st.guardBy = hero.id; }
     if (a.taunt) hero.st.taunt = a.turns;
-    if (a.guard || a.taunt) ev.push({ t: 'status', ref: href(hero), text: a.name });
+    if (a.bear) { hero.st.bear = a.bear; ev.push({ t: 'status', ref: href(hero), text: '🐻 Bärengestalt!' }); }
+    else if (a.guard || a.taunt) ev.push({ t: 'status', ref: href(hero), text: a.name });
   } else if (a.target === 'allies') {
     for (const h of run.heroes) if (!h.down && a.buff) { h.st.buff = a.turns; h.st.buffV = a.buff; ev.push({ t: 'status', ref: href(h), text: '+Schaden' }); }
-    if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down) healUnit(h, Math.round(roll(a.heal) * H), ev); }
+    if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down) {
+      if (a.purify && (h.st.poison || h.st.slow)) { delete h.st.slow; delete h.st.poison; }
+      healUnit(h, Math.round(roll(a.heal) * H), ev, hero); } }
   } else if (a.target === 'ally' && target) {
     if ((a.cleanse || a.purify) && (target.st.poison || target.st.slow)) { delete target.st.slow; delete target.st.poison; ev.push({ t: 'status', ref: href(target), text: 'gereinigt' }); }
-    if (a.guard && !target.down) { target.st.guard = a.turns; target.st.guardV = a.guard; ev.push({ t: 'status', ref: href(target), text: a.name }); }
-    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal)), ev); // Verband weckt niemanden auf
+    if (a.guard && !target.down) { target.st.guard = a.turns; target.st.guardV = a.guard; target.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(target), text: a.name }); }
+    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal)), ev, hero); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;
       const c = a.dmg && comboFor(hero, id, e);
       if (c) comboStart(run, e, c, ev);
-      if (a.dmg) applyHit(run, e, damage(run, hero, e, Math.round(dmgRoll() * (c?.mult || 1)), el, !!c?.sureCrit), ev, el);
+      if (a.dmg) applyHit(run, e, damage(run, hero, e, Math.round(dmgRoll() * (c?.mult || 1)), el, !!c?.sureCrit, a.pierce), ev, el);
       if (c) comboEnd(run, e, c, ev);
       if (a.slow && e.hp > 0) { e.st.slow = a.slow; ev.push({ t: 'status', ref, text: 'verlangsamt' }); }
       if (a.blind && e.hp > 0) { e.st.blind = a.blind; ev.push({ t: 'status', ref, text: 'geblendet' }); }
+      if (a.mark && e.hp > 0) { e.st.mark = a.mark; ev.push({ t: 'status', ref, text: 'markiert' }); }
+      if (a.poison && e.hp > 0) { e.st.poison = a.turns; e.st.poisonV = a.poison; ev.push({ t: 'status', ref, text: 'vergiftet' }); }
+      if (a.stun && e.hp > 0) {
+        e.st.stun = a.stun; ev.push({ t: 'status', ref, text: 'betäubt' });
+        if (enemyDef(e).armor) e.st.broken = TAC.brokenTurns;
+      }
     }
+    if (a.taunt) { hero.st.taunt = a.taunt + 1; ev.push({ t: 'status', ref: href(hero), text: 'zieht Angriffe auf sich' }); }
   } else if (a.target === 'enemy' && target) {
     const slot = enemySlot(run, target.uid);
     const hits = a.hits || 1, c = comboFor(hero, id, target);
     if (c) comboStart(run, target, c, ev);
     for (let k = 0; k < hits && target.hp > 0; k++) {
       if (!c && enemyDef(target).dodge && Math.random() < enemyDef(target).dodge) { ev.push({ t: 'miss', ref: eref(target) }); continue; }
-      applyHit(run, target, damage(run, hero, target, Math.round(dmgRoll() * (c?.mult || 1)), el, !!(a.sureCrit || c?.sureCrit)), ev, el);
+      applyHit(run, target, damage(run, hero, target, Math.round(dmgRoll() * (c?.mult || 1)), el, !!(a.sureCrit || c?.sureCrit), a.pierce), ev, el);
     }
     if (c) comboEnd(run, target, c, ev);
     if (target.hp > 0) {
@@ -565,7 +620,7 @@ export function heroAct(run, id, targetRef) {
       for (const n of others) applyHit(run, n, damage(run, hero, n, Math.round(dmgRoll() * 0.5), el), ev, el);
     }
   }
-  return finishTurn(run, ev);
+  return ev;
 }
 
 // ---------- Gegner ----------
@@ -647,7 +702,13 @@ export function enemyAct(run) {
       targets = t ? [t] : [];
     }
     for (const t of targets) {
+      const guarded = t.st.guard && t.st.guardBy === 'theo';
       applyHit(run, t, damage(run, e, t, Math.round(roll(m.dmg) * mult), m.element || 'phys', false), ev, m.element || 'phys');
+      const theo = guarded && run.heroes.find((x) => x.id === 'theo' && !x.down);
+      if (theo && b.enemies.includes(e)) {
+        ev.push({ t: 'status', ref: href(theo), text: '⚖️ Vergeltung!' });
+        applyHit(run, e, damage(run, theo, e, Math.round(roll(TR.theo.dmg) * actionPower(theo, 'lichthieb')), 'licht'), ev, 'licht');
+      }
       if (m.slow && !t.down) { t.st.slow = m.slow; ev.push({ t: 'status', ref: href(t), text: 'verlangsamt' }); }
       if (m.poison && !t.down) { t.st.poison = m.turns; t.st.poisonV = m.poison; ev.push({ t: 'status', ref: href(t), text: 'vergiftet' }); }
     }

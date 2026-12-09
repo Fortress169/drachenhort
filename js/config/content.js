@@ -261,7 +261,7 @@ export const HEROES = {
            weapon: { gender: 'p', nouns: ['Holzdolche', 'Wurfdolche', 'Schattendolche', 'Nachtdolche'] } },
   theo: { name: 'Theo', className: 'Paladin', role: 'Steht vorne, schützt andere mit Lichtschilden.',
            weapon: { gender: 'm', nouns: ['Holzhammer', 'Streithammer', 'Sonnenhammer', 'Himmelshammer'] } },
-  linde: { name: 'Linde', className: 'Druidin', role: 'Ranken, Sporen und heilende Kräuter.',
+  linde: { name: 'Linde', className: 'Druidin', role: 'Ranken, Sporen – und verwandelt sich in einen Bären.',
            weapon: { gender: 'm', nouns: ['Zweigstab', 'Wurzelstab', 'Blütenstab', 'Weltenstab'] } },
   pip: { name: 'Pip', className: 'Barde', role: 'Lieder, die Gegner einlullen und Freunde stärken.',
            weapon: { gender: 'f', nouns: ['Holzflöte', 'Laute', 'Silberlaute', 'Sternenharfe'] } },

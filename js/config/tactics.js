@@ -29,8 +29,27 @@ export const TAC_HEROES = {
   sela:     { hp: 32, speed: 2, actions: ['kolben', 'heillicht', 'segen', 'laeuterung'] },
   nyx:      { hp: 28, speed: 7, actions: ['stich', 'giftklinge', 'schattenschritt', 'rauchbombe'] },
   theo:     { hp: 40, speed: 3, actions: ['lichthieb', 'schutzschild', 'richtspruch', 'weihe'] },
-  linde:    { hp: 28, speed: 4, actions: ['dornen', 'ranken', 'sporen', 'kraeuter'] },
+  linde:    { hp: 28, speed: 4, actions: ['dornen', 'ranken', 'sporen', 'baer'] },
   pip:      { hp: 26, speed: 5, actions: ['spottvers', 'schlaflied', 'kriegslied', 'mutmacher'] },
+};
+// Eigenheiten: eine Spielregel, die nur dieser Held hat (Werte hier, Wirkung in js/game/tactics.js)
+export const TAC_TRAITS = {
+  bruno:    { name: 'Wut', icon: '😠', per: 0.08, max: 5,
+              text: 'Jeder Treffer, den Bruno einsteckt, macht ihn wütender: +8 % Schaden je Wut (bis 5). Gilt für den ganzen Kampf.' },
+  wren:     { name: 'Ruhige Hand', icon: '🍃', crit: 0.25,
+              text: 'Wurde Wren seit ihrem letzten Zug nicht getroffen, hat sie +25 % Chance auf kritische Treffer.' },
+  fizzwick: { name: 'Elementmischung', icon: '🌀', mult: 1.3,
+              text: 'Zaubert Fizzwick ein anderes Element als in seinem letzten Zug, wirkt der Zauber 30 % stärker.' },
+  sela:     { name: 'Schutzlicht', icon: '🔆', max: 12,
+              text: 'Heilung über die vollen LP hinaus wird zu einem Lichtschild, der Schaden auffängt (bis 12).' },
+  nyx:      { name: 'Schattenpunkte', icon: '🌑', max: 3, per: 0.4, gain: ['stich', 'giftklinge'], spend: 'schattenschritt',
+              text: 'Dolchstich und Giftklinge geben je einen Schattenpunkt (bis 3). Schattenschritt verbraucht alle: +40 % Schaden je Punkt.' },
+  theo:     { name: 'Vergeltung', icon: '⚖️', dmg: [3, 5],
+              text: 'Wird ein Held unter Theos Lichtschild angegriffen, schlägt Theo sofort mit Licht zurück.' },
+  linde:    { name: 'Bärengestalt', icon: '🐻',
+              text: 'Linde kann sich für 2 Runden in einen Bären verwandeln: dann hat sie andere, kräftige Aktionen und viel mehr Ausdauer.' },
+  pip:      { name: 'Melodie', icon: '🎵', max: 3, songs: ['spottvers', 'schlaflied', 'mutmacher'],
+              text: 'Jeder Zug von Pip baut die Melodie auf (bis 3). Bei voller Melodie wirkt sein nächster Spottvers, sein Schlaflied oder Mutmacher auf alle!' },
 };
 export const TAC_ROSTER = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela', 'theo', 'linde', 'pip'];
 export const TAC_BASE_HEROES = ['bruno', 'nyx', 'wren', 'fizzwick', 'sela'];
@@ -96,8 +115,8 @@ export const TAC_ACTIONS = {
                  desc: 'Hammerschlag mit Licht gegen die vorderen Gegner. Stark gegen Untote.' },
   schutzschild:{ name: 'Lichtschild', icon: '🛡️', from: ALL, target: 'ally', guard: 0.5, turns: 2, cd: 3,
                  desc: 'Ein Verbündeter (oder Theo selbst) nimmt 2 Runden lang 50 % weniger Schaden.' },
-  richtspruch: { name: 'Richtspruch', icon: '⚖️', from: [1, 2], target: 'enemy', reach: [1, 2, 3], dmg: [9, 12], element: 'licht', cd: 2,
-                 desc: 'Schwerer Lichtschlag bis Platz 3.' },
+  richtspruch: { name: 'Richtspruch', icon: '⚖️', from: [1, 2], target: 'enemy', reach: [1, 2, 3], dmg: [9, 12], element: 'licht', cd: 2, pierce: true,
+                 desc: 'Heiliges Urteil bis Platz 3. Geht durch jeden Panzer.' },
   weihe:       { name: 'Weihe', icon: '🕯️', from: ALL, target: 'allies', heal: [3, 5], cd: 3,
                  desc: 'Heilt alle stehenden Verbündeten ein wenig.' },
   // Linde
@@ -116,6 +135,12 @@ export const TAC_ACTIONS = {
                  desc: 'Lullt einen beliebigen Gegner ein: Er setzt seinen nächsten Zug aus. Unterbricht Ausholen.' },
   kriegslied:  { name: 'Kriegslied', icon: '🥁', from: ALL, target: 'allies', buff: 0.25, turns: 2, cd: 3,
                  desc: 'Alle Verbündeten machen 2 Runden lang 25 % mehr Schaden.' },
+  baer:        { name: 'Bärengestalt', icon: '🐻', from: ALL, target: 'self', bear: 3, cd: 4,
+                 desc: 'Linde wird für 2 Runden zum Bären: kräftige Prankenhiebe, Brüllen, und sie nimmt 30 % weniger Schaden.' },
+  prankenhieb: { name: 'Prankenhieb', icon: '🐾', from: ALL, target: 'enemy', reach: [1, 2], dmg: [8, 11], pierce: true,
+                 desc: 'Der Bär schlägt kräftig zu – von jedem Platz aus, gegen die vorderen Gegner. Geht durch Panzer.' },
+  bruellen:    { name: 'Bärengebrüll', icon: '🐻', from: ALL, target: 'enemies', reach: ALL, dmg: [2, 3], blind: 1, taunt: 1,
+                 desc: 'Alle Gegner sind 1 Runde eingeschüchtert (−30 % Schaden), und der Bär zieht die Angriffe auf sich.' },
   mutmacher:   { name: 'Mutmacher', icon: '🎶', from: ALL, target: 'ally', heal: [5, 7], purify: true,
                  desc: 'Ein Lied, das Mut macht: heilt etwas und vertreibt Gift.' },
   // für alle
@@ -171,8 +196,8 @@ export const TAC_DUOS = [
     text: 'Beide +5 % Chance auf kritische Treffer.' },
   { id: 'giftgarten', a: 'nyx', b: 'linde', name: 'Giftgarten', icon: '🍄', bonus: { nyx: { dmg: 0.05 }, linde: { dmg: 0.05 } },
     text: 'Beide machen 5 % mehr Schaden.' },
-  { id: 'kreislauf', a: 'linde', b: 'sela', name: 'Kreislauf', icon: '🌱', bonus: { linde: { heal: 0.12 }, sela: { heal: 0.08 } },
-    text: 'Linde heilt 12 % mehr, Sela 8 % mehr.' },
+  { id: 'kreislauf', a: 'linde', b: 'sela', name: 'Kreislauf', icon: '🌱', bonus: { linde: { armor: 0.06 }, sela: { heal: 0.12 } },
+    text: 'Linde nimmt 6 % weniger Schaden, Sela heilt 12 % mehr.' },
   { id: 'buehnenzauber', a: 'fizzwick', b: 'pip', name: 'Bühnenzauber', icon: '🎆', bonus: { fizzwick: { dmg: 0.06 }, pip: { dmg: 0.04 } },
     text: 'Fizzwick +6 %, Pip +4 % Schaden.' },
 ];
@@ -244,7 +269,7 @@ export const TAC_ENEMIES = {
     { id: 'trommel', name: 'Kriegstrommel', icon: '🥁', rally: 0.3, turns: 2, weight: 2, cooldown: 3 },
     { id: 'ahnenblitz', name: 'Ahnenblitz', icon: '⚡', reach: [2, 3, 4], dmg: [5, 7], weight: 1 } ] },
   // horde: +Schaden je anderem Gegner, der noch steht
-  grimmzahn: { hp: 190, speed: 4, boss: true, rage: true, armor: 0.3, horde: 0.15, moves: [
+  grimmzahn: { hp: 190, speed: 4, boss: true, rage: true, armor: 0.3, horde: 0.1, moves: [
     { id: 'kriegsaxt', name: 'Kriegsaxt', icon: '🪓', reach: [1, 2], dmg: [10, 13], weight: 3 },
     { id: 'kriegshorn', name: 'Bläst ins Kriegshorn', icon: '📯', summon: 'orkRaufbold', weight: 6, maxCount: { orkRaufbold: 2 }, cooldown: 2 },
     { id: 'schlachtruf', name: 'Schlachtruf', icon: '📣', rally: 0.25, turns: 2, weight: 2, cooldown: 4 } ] },
@@ -675,6 +700,7 @@ export const TAC_RANKS = {
   richtspruch: {},
   weihe:       { 3: { cd: 2 } },
   ranken:      { 3: { slow: 3, reach: [1, 2, 3] } },
+  baer:        { 2: { cd: 3 }, 3: { cd: 3, bear: 4 } },
   sporen:      { 2: { poison: 4 }, 3: { poison: 5, turns: 4 } },
   spottvers:   { 3: { mark: 3 } },
   schlaflied:  { 3: { cd: 2 } },

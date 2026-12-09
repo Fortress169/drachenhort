@@ -37,7 +37,7 @@ export function drawHero(ctx, id, x, y, o) {
   if (id === 'sela') return drawSela(ctx, x, y, o);
   if (id === 'nyx') return drawNyx(ctx, x, y, o);
   if (id === 'theo') return drawTheo(ctx, x, y, o);
-  if (id === 'linde') return drawLinde(ctx, x, y, o);
+  if (id === 'linde') return o.bear ? drawBear(ctx, x, y, o) : drawLinde(ctx, x, y, o);
   if (id === 'pip') return drawPip(ctx, x, y, o);
   return drawBruno(ctx, x, y, o);
 }
@@ -384,6 +384,33 @@ function drawLinde(ctx, x, y, o) {
   for (const [a, b] of [[-6, -54], [5.5, -56], [10.5, -52.5]]) { ellipse(ctx, a, b, 2.8, 1.5, 0.4); fillStroke(ctx, '#7FB069'); }
   ctx.lineWidth = 1.6;
   for (const [a, b, c] of bl) { circle(ctx, a, b, 2.6); fillStroke(ctx, c); dot(ctx, a, b, 0.9, '#E2B33C'); }
+  ink(ctx);
+  ctx.restore();
+}
+
+// Linde als Bär: großer brauner Bär mit Blütenkranz
+function drawBear(ctx, x, y, o) {
+  const { t, lunge, cheer } = heroBase(ctx, x, y, o, { lungeK: 16, shadow: 24, phase: 4, leg: '#7A4E32', legH: 13 });
+  const br = Math.sin(t * 2.2) * 1.2;
+  // Körper
+  ellipse(ctx, -2, -26, 19, 17 + br * 0.3); fillStroke(ctx, '#8B5A3C');
+  ellipse(ctx, 2, -22, 10, 10); ctx.fillStyle = '#B98458'; ctx.fill();
+  // Arm/Pranke vorne
+  ctx.save(); ctx.translate(12, -26); ctx.rotate(0.5 - lunge * 1.4 - cheer * 0.8);
+  rr(ctx, -5, -2, 10, 18, 5); fillStroke(ctx, '#7A4E32');
+  ellipse(ctx, 0, 16, 6.5, 5); fillStroke(ctx, '#7A4E32');
+  ctx.fillStyle = '#F7EBD6'; for (const k of [-3, 0, 3]) { tri(ctx, k - 1, 20, k + 1, 20, k, 23.5); ctx.fill(); }
+  ctx.restore();
+  // Kopf
+  circle(ctx, 6, -48, 13); fillStroke(ctx, '#8B5A3C');
+  circle(ctx, -4, -59, 5); fillStroke(ctx, '#8B5A3C'); circle(ctx, 15, -59, 5); fillStroke(ctx, '#8B5A3C');
+  circle(ctx, -4, -59, 2.2); ctx.fillStyle = '#B98458'; ctx.fill(); circle(ctx, 15, -59, 2.2); ctx.fill();
+  ellipse(ctx, 12, -44, 7, 5.5); fillStroke(ctx, '#C99B70');
+  dot(ctx, 16, -46, 2.6); dot(ctx, 4, -51, 1.9); dot(ctx, 12, -51, 1.9);
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(14, -42, 2.4, 0.3, Math.PI - 0.6); ctx.stroke(); ink(ctx);
+  // Blütenkranz (Linde bleibt erkennbar)
+  ctx.lineWidth = 1.6;
+  for (const [a, b, c] of [[-2, -58, '#F2A1C7'], [3, -61, '#FBF6EA'], [9, -61.5, '#F2A1C7'], [14, -59, '#F2C14E']]) { circle(ctx, a, b, 2.4); fillStroke(ctx, c); }
   ink(ctx);
   ctx.restore();
 }

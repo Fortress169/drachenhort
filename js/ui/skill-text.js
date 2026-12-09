@@ -9,6 +9,7 @@ export function effects(id, rank, dmgMult = 1) {
   const span = (r) => { const lo = Math.round(r[0] * P), hi = Math.round(r[1] * P); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
   if (a.dmg) out.push(['dmg', `Schaden ${a.hits ? a.hits + '× ' : ''}${span(a.dmg)}`]);
   if (a.heal) out.push(['heal', `Heilung ${span(a.heal)}${a.target === 'allies' ? ' für alle' : ''}`]);
+  if (a.bear) out.push(['bear', `Bär für ${a.bear - 1} Runden`]);
   if (a.guard) out.push(['guard', `nimmt ${pc(a.guard)} weniger Schaden`]);
   if (a.buff) out.push(['buff', `+${pc(a.buff)} Schaden für alle`]);
   if (a.stun) out.push(['stun', `betäubt ${a.stun} Runde${a.stun > 1 ? 'n' : ''}`]);
@@ -19,6 +20,7 @@ export function effects(id, rank, dmgMult = 1) {
   if (a.splash) out.push(['splash', `Nachbarn ${pc(a.splash)}`]);
   if (a.chain) out.push(['chain', `springt auf ${a.chain} weitere`]);
   if ((a.guard || a.buff) && a.turns) out.push(['turns', `${a.turns} Runden`]);
+  if (a.pierce) out.push(['pierce', 'durch Panzer']);
   if (a.cd) out.push(['cd', `Abklingzeit ${a.cd}`]);
   return out;
 }
