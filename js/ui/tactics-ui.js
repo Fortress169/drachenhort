@@ -274,12 +274,16 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const act = T.activeDuos(ids.map((id) => ({ id })));
     const could = TAC_DUOS.filter((d) => ids.includes(d.a) && ids.includes(d.b) && !act.some((x) => x.id === d.id));
     const combos = Object.values(TAC_COMBOS).filter((c) => ids.includes(c.by) && ids.includes(c.from));
+    if (!act.length && !could.length && !combos.length) return null;
+    const info = (title, text) => openModal({ title, body: h('p', {}, text), buttons: [{ label: 'OK', primary: true }] });
+    const duoChip = (d, on) => h('button', { class: 'tac-syn' + (on ? ' on' : ''), onClick: () => info(`${d.icon} ${d.name}`,
+      `${HEROES[d.a].name} + ${HEROES[d.b].name}: ${d.text}${on ? '' : '\n\nWirkt nur, wenn beide nebeneinander stehen.'}`) },
+      avatar(d.a, 18), avatar(d.b, 18), h('span', {}, d.name));
+    const comboChip = (c) => h('button', { class: 'tac-syn combo', onClick: () => info(`⚡ ${c.name}`, c.text) },
+      h('span', {}, `${c.icon} ${c.name}`));
     return h('div', { class: 'tac-team' },
-      h('b', {}, '🔗 Duos – nebeneinander stark'),
-      act.length ? act.map((d) => h('p', { class: 'on' }, `${d.icon} ${HEROES[d.a].name} + ${HEROES[d.b].name} · ${d.name}: ${d.text}`)) : h('p', { class: 'muted' }, 'Gerade steht kein Duo nebeneinander.'),
-      could.map((d) => h('p', { class: 'off' }, `○ ${HEROES[d.a].name} + ${HEROES[d.b].name} · ${d.name} – dafür nebeneinander stellen`)),
-      h('b', {}, '⚡ Kombos dieser Gruppe'),
-      combos.length ? combos.map((c) => h('p', { class: 'on' }, `${c.icon} ${c.name}: ${c.text}`)) : h('p', { class: 'muted' }, 'Keine – nimm Helden mit, die sich ergänzen.'));
+      h('small', {}, '🔗 Duos · ⚡ Kombos – antippen erklärt'),
+      h('div', { class: 'tac-syns' }, ...act.map((d) => duoChip(d, true)), ...could.map((d) => duoChip(d, false)), ...combos.map(comboChip)));
   }
   function actionInfo(a, reason) {
     const where = a.from && a.from.length < 4 ? `Von Platz ${slots(a.from)}` : 'Von jedem Platz';

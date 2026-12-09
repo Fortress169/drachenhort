@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.20.1 – Duos & Kombos kompakt
+- Vor dem Kampf statt Textliste eine Reihe kleiner Knöpfe: goldene Duos (aktiv), gestrichelte (nicht nebeneinander), Kombos der Gruppe. Antippen erklärt.
+
 ## 0.20.0 – Synergien: Kombos & Duos
 - **Kombos:** Ein Held bereitet vor, ein anderer nutzt es aus. Hinterhalt (Bruno betäubt → Nyx ×2), Zielfeuer (Wren markiert → Feuerball voll auf alle), Zerschmettern (verlangsamt → Bruno ×1,5 + Rüstung bricht), Giftbrand (Gift → Sela lässt es sofort wirken), Im Rauch (geblendet → Wren trifft sicher kritisch).
 - Kombo-bereite Aktionen leuchten golden mit „⚡ Kombo“, im Kampf erscheint ein Banner. Langes Drücken erklärt, welche Kombo eine Aktion auslöst oder vorbereitet.
