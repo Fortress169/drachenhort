@@ -25,12 +25,12 @@ const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
 const heroUI = createHeroUI({ getState, persist, rerender: () => render(true) });
 const villageUI = createVillageUI({ getState, persist, rerender: () => render(true) });
-const worldMap = createWorldMap({ getState, pick: pickArea });
-function pickArea(n) {
-  if (!TAC_AREAS[n] || !WD.AREA_IDS.includes(n)) { toast('❄️ Der Frostgipfel kommt im nächsten Update.'); return; }
-  if (!WD.isOpen(state, n)) { toast(`🔒 Erst ${ENEMIES[T.bossKey(n - 1)].name} besiegen, dann ist der Weg frei.`, { duration: 3000 }); return; }
-  if ((state.tactics?.area || 1) !== n && WD.runActive(state)) { toast('Deine Gruppe ist noch unterwegs. Beende den Lauf oder kehre um, dann kannst du reisen.', { duration: 3500 }); return; }
-  WD.selectArea(state, n); persist(); show('abenteuer');
+const worldMap = createWorldMap({ getState, canTravel, travel: (n) => { WD.selectArea(state, n); persist(); }, enter: () => show('abenteuer') });
+function canTravel(n) {
+  if (!TAC_AREAS[n] || !WD.AREA_IDS.includes(n)) { toast('Dieses Gebiet kommt in einem späteren Update.'); return false; }
+  if (!WD.isOpen(state, n)) { toast(`🔒 Erst ${ENEMIES[T.bossKey(n - 1)].name} besiegen, dann ist der Weg frei.`, { duration: 3000 }); return false; }
+  if (WD.runActive(state)) { toast('Deine Gruppe ist noch unterwegs. Beende den Lauf oder kehre um, dann kannst du reisen.', { duration: 3500 }); return false; }
+  return true;
 }
 const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect() });
 

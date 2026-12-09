@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 – Reisen auf der Weltkarte, Eispanzer verständlicher
+- Weltkarte: Der erste Tipp auf ein anderes Gebiet lässt dein Männchen den Weg entlang dorthin laufen. Der zweite Tipp betritt das Gebiet („📍 Hier bist du · Tippen: betreten“).
+- Glitzerkralle: Der Eispanzer ist als glitzernde Eis-Hülle zu sehen, geschmolzen tropft es. Treffer zeigen „🧊 Eis halbiert – Feuer nutzen!“, das Schmelzen kommt mit großem Banner. Die Infozeile erklärt, was zu tun ist und wie lange der Panzer noch weg ist.
+
 ## 0.19.0 – Frostgipfel, Glitzerkralle und Erstsieg-Bonus (Schritt 4, Teil 2)
 - **Frostgipfel** (Stufe 7–10) ist offen, sobald Grimmzahn besiegt ist: Eiskobolde, Frostwölfe im Rudel (je mehr, desto bissiger), Yetis mit Lawinenwurf und Frostgeister, gegen die Waffen nur halb wirken. Eigener Hintergrund mit Schneefall, neue Ereignisse (Eisgrotte, heiße Quelle, Gletscherspalte).
 - **Glitzerkralle, der Frostwyrm**: Ihr Eispanzer schluckt die Hälfte jedes Schadens. Nur Feuer geht hindurch und schmilzt ihn 2 Runden lang (💧). „Holt tief Luft“ kündigt den Frostatem an, der alle trifft und verlangsamt; Betäuben unterbricht ihn. Sie ruft Eiskobolde zu Hilfe.

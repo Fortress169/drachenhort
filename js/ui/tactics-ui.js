@@ -138,7 +138,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           floatText(x, headY(ev.ref, r) - 6, (ev.ref.s === 'h' ? '-' : '') + ev.amount + (ev.crit ? '!' : ''), color, ev.crit ? 24 : poison ? 15 : 19, 0.9);
           if (ev.eff > 1) floatText(x, headY(ev.ref, r) - 30, 'Schwachstelle!', elColor(ev.element), 11, 0.9);
           if (ev.shield) floatText(x + 14, headY(ev.ref, r) - 30, 'geschützt', '#8BD17A', 11, 0.9);
-          if (ev.armor) floatText(x - 14, headY(ev.ref, r) - 30, '🛡️ Panzer', '#C9D1D9', 11, 0.9);
+          if (ev.armor) {
+            const ice = ev.ref.s === 'e' && TAC_ENEMIES[r.battle?.enemies.find((e) => key(T.eref(e)) === key(ev.ref))?.key]?.iceArmor;
+            floatText(x - 14, headY(ev.ref, r) - 30, ice ? '🧊 Eis halbiert – Feuer nutzen!' : '🛡️ Panzer', ice ? '#BFE6F5' : '#C9D1D9', ice ? 12 : 11, ice ? 1.3 : 0.9);
+          }
           if (poison) dur = Math.max(dur, 0.4);
           if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId) });
           break;
@@ -153,7 +156,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'enrage': floatText(x, headY(ev.ref, r) - 34, '😡 Wütend!', '#F08A70', 16, 1.4); dur = Math.max(dur, 0.6); break;
         case 'secret': if (learnSecret(r, ev)) { floatText(W / 2, H * 0.3, '📖 Neu im Steckbrief!', '#F2C14E', 16, 1.8); dur = Math.max(dur, 0.5); } break;
         case 'down': floatText(x, headY(ev.ref, r) - 30, HEROES[ev.ref.id].name + ' fällt!', '#F08A70', 13, 1.3); dur = Math.max(dur, 0.8); break;
-        case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0); break;
+        case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0);
+          if (/Eispanzer schmilzt/.test(ev.text)) { banner = { text: '🔥 Eispanzer geschmolzen!', life: 1.6, max: 1.6, color: '#F39237' }; dur = Math.max(dur, 0.9); }
+          break;
         case 'stunned': floatText(x, headY(ev.ref, r) - 20, '💫 setzt aus', '#F2C14E', 14, 1.1); dur = Math.max(dur, 0.7); break;
         case 'interrupt': floatText(x, headY(ev.ref, r) - 40, 'Unterbrochen!', '#8BD17A', 15, 1.3); break;
         case 'charge': { rings.push({ x, y: gy() - 50, r: 10, max: 90, life: 0.8, maxLife: 0.8, color: '#F08A70' });
@@ -289,7 +294,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'; warn = !!chargeWarn(r); }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || iceTip(r) || 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'; warn = !!(chargeWarn(r) || iceTip(r)); }
     }
     const loreBtn = info?.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(info.lore) }, '📖 Steckbrief') : null;
     infoEl.replaceChildren(...(loreBtn ? [loreBtn] : []), h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
@@ -378,6 +383,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
     h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, 'und ein episches Teil – liegt schon in der Tasche'), itemChip(r.firstClear.item)) : null);
   const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
+  // Eispanzer: solange er hält, steht ein Tipp in der Infozeile
+  function iceTip(r) {
+    const e = r.battle?.enemies.find((x) => TAC_ENEMIES[x.key].iceArmor);
+    if (!e) return '';
+    if (e.st.melted) return `💧 ${ENEMIES[e.key].name}s Eispanzer ist geschmolzen – jetzt trifft alles voll (noch ${e.st.melted} ${e.st.melted > 1 ? 'Runden' : 'Runde'})!`;
+    return `🧊 ${ENEMIES[e.key].name}s Eispanzer halbiert jeden Schaden. Feuer (Fizzwick, Feuertrank) geht hindurch und schmilzt ihn 2 Runden lang.`;
+  }
   // Aufgeladene Angriffe: was nächste Runde kommt
   function chargeOf(e) { return e.charging ? TAC_ENEMIES[e.key].special?.[e.charging] : null; }
   function chargeWarn(r) {
@@ -740,8 +752,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (b) b.enemies.forEach((e, i) => {
       const ref = T.eref(e), x = pos.get(key(ref)), f = fxOf(ref), sc = enemyScale(e);
       if (e.charging) chargeAura(x, G, sc);
+      const iceOn = TAC_ENEMIES[e.key].iceArmor;
       drawEnemy(ctx, e.key, x, G, { t: t + e.uid, shake: f.shake, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
       if (f.lunge > 0) { /* Gegner „springen“ nicht, Schütteln reicht */ }
+      if (iceOn) iceShell(x, G, sc, !!e.st.melted);
       hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F');
       const top = headY(ref, r);
       statusIcons(e, x, top - 4);
@@ -861,6 +875,23 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const g = ctx.createRadialGradient(x, G - rr * 0.8, 4, x, G - rr * 0.8, rr * 1.3);
     g.addColorStop(0, `rgba(255,80,50,${0.75 * p})`); g.addColorStop(0.6, `rgba(255,80,50,${0.35 * p})`); g.addColorStop(1, 'rgba(255,80,50,0)');
     ctx.fillStyle = g; ctx.fillRect(x - rr * 1.4, G - rr * 2.2, rr * 2.8, rr * 2.4);
+  }
+  // Eispanzer als glitzernde Hülle; geschmolzen: Tropfen
+  function iceShell(x, G, sc, melted) {
+    const rw = 50 * sc, rh = 62 * sc, cy = G - rh * 0.95;
+    ctx.save();
+    if (!melted) {
+      ctx.globalAlpha = 0.4 + Math.sin(t * 3) * 0.06; ctx.fillStyle = '#BFE6F5'; ctx.strokeStyle = '#E8F8FF'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, cy, rw, rh, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 0.8; ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      for (let i = 0; i < 4; i++) { const a = t * 0.8 + i * 1.6, px = x + Math.cos(a) * rw * 0.8, py = cy + Math.sin(a * 1.3) * rh * 0.8, k = 2 + Math.sin(t * 6 + i) * 1.5;
+        ctx.beginPath(); ctx.moveTo(px, py - k * 2); ctx.lineTo(px + k * 0.6, py); ctx.lineTo(px, py + k * 2); ctx.lineTo(px - k * 0.6, py); ctx.closePath(); ctx.fill(); }
+    } else {
+      ctx.fillStyle = '#8ECAE6';
+      for (let i = 0; i < 5; i++) { const px = x + (i - 2) * rw * 0.35, py = cy - rh * 0.2 + ((t * 60 + i * 23) % (rh * 1.1));
+        ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(px - 2.5, py); ctx.lineTo(px, py - 6); ctx.lineTo(px + 2.5, py); ctx.fill(); }
+    }
+    ctx.restore();
   }
   function chargeTag(e, x, y) {
     const sp = chargeOf(e); if (!sp) return;

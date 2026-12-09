@@ -119,6 +119,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Feedback v0.18.0: Weltkarte „sehr gut“, Gebiete schön, Reise-Sperre passt; aufgeladene Angriffe gingen unter → v0.18.1 Banner, rotes Glühen, Gefahrenzonen, rote Warnzeile.
 - Feedback: Debug „Zur Boss-Stufe“ ging nicht vor dem Lauf → v0.18.2. Frage „Bringt öfter spielen was?“ → Wahl A Erstsieg-Bonus.
 - v0.19.0 S4 Teil 2: Frostgipfel (TAC_AREAS[4], scale hp 1.85/dmg 1.78), Glitzerkralle 265 LP mit Eispanzer (iceArmor 0.5, Feuer schmilzt: st.melted), Frostatem (charge), Erstsieg-Bonus (TAC_FIRST_CLEAR, WD.grantFirstClear). Simulation selten: Stufe 8 ~57 %, 9 ~72–92 %, 10 ~95 %. Alle Gebiete fertig; nächstes: B Synergien.
+- Feedback v0.19.0: Erstsieg passt; Frostgipfel fühlt sich nur optisch anders an; Eispanzer „okay, könnte verständlicher sein“; Verkaufen-Knopf noch nicht nötig. → v0.19.1 Weltkarte: 1. Tipp = hinlaufen, 2. Tipp = betreten; Eis-Hülle + Tipps. Danach Synergien.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

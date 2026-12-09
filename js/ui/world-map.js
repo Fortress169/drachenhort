@@ -13,7 +13,8 @@ const SPOTS = { 1: { x: 0.27, y: 0.83 }, 2: { x: 0.73, y: 0.6 }, 3: { x: 0.27, y
 const SOON = { 4: { level: '7–10' } };
 const IDS = [1, 2, 3, 4];
 
-export function createWorldMap({ getState, pick }) {
+// canTravel(n): darf die Gruppe dorthin (zeigt sonst selbst einen Hinweis)? travel(n): Gebiet wechseln. enter(): Gebiet betreten.
+export function createWorldMap({ getState, canTravel, travel, enter }) {
   const canvas = h('canvas', { class: 'vl-canvas' });
   const plates = Object.fromEntries(IDS.map((n) => [n, h('button', { class: 'wm-plate', onClick: () => pick(n) },
     h('b', {}, ''), h('small', {}, ''), h('span', { class: 'wm-state' }, ''))]));
@@ -22,7 +23,15 @@ export function createWorldMap({ getState, pick }) {
     const r = canvas.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
     for (const n of IDS) { const sp = SPOTS[n]; if (Math.hypot(px - sp.x * r.width, py - sp.y * r.height) < rad(r.width, r.height) * 1.1) { pick(n); return; } }
   });
-  let t = 0, W = 0, Hh = 0, key = '';
+  let t = 0, W = 0, Hh = 0, key = '', walk = null;
+  // Erster Tipp: das Männchen läuft hin. Zweiter Tipp (aufs eigene Gebiet): betreten.
+  function pick(n) {
+    if (walk) return;
+    const cur = getState().progress.area || 1;
+    if (n === cur) { enter(); return; }
+    if (!canTravel(n)) return;
+    walk = { from: cur, to: n, segs: route(cur, n), p: 0 };
+  }
   const rad = (w, hh) => Math.min(w * 0.17, hh * 0.1);
   const name = (n) => (TAC_AREAS[n]?.name || AREAS[n].name);
   const bossOf = (n) => (TAC_AREAS[n] ? T.bossKey(n) : AREAS[n].boss);
@@ -33,7 +42,7 @@ export function createWorldMap({ getState, pick }) {
     if (!ready(n)) return ['soon', '❄️ kommt bald'];
     if (!WD.isOpen(s, n)) return ['locked', `🔒 Besiege ${ENEMIES[bossOf(n - 1)].name}`];
     const c = WD.cleared(s, n), here = (s.progress.area || 1) === n;
-    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : ' · 🏆 Erstsieg-Bonus')];
+    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du · Tippen: betreten' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : ' · 🏆 Erstsieg-Bonus')];
   }
   function updatePlates(s) {
     const k = JSON.stringify([s.progress, W, Hh]);
@@ -127,11 +136,41 @@ export function createWorldMap({ getState, pick }) {
     ctx.beginPath(); ctx.moveTo(-5, R * 1.55); ctx.lineTo(R * 0.6, R * 0.5); ctx.lineTo(R * 1.1, R * 1.1); ctx.lineTo(R * 1.5, R * 0.6); ctx.lineTo(R * 2.1, R * 1.55); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#F7FBFF'; ctx.fillRect(0, R * 1.55, R * 2, R);
   }
-  function traveller(ctx, s) {
-    const sp = SPOTS[s.progress.area || 1], R = rad(W, Hh);
-    const id = s.party?.[0] || 'bruno', bob = Math.abs(Math.sin(t * 2.4)) * 3;
-    const x = sp.x * W + (sp.x < 0.5 ? -R * 0.95 : R * 0.95), y = sp.y * Hh + R * 0.95 - bob;
-    drawHero(ctx, id, x, y, { t, scale: R / 120 });
+  // Ruheplatz neben dem Medaillon und Mitte des Medaillons (auf dem Weg)
+  const restPt = (n) => { const sp = SPOTS[n], R = rad(W, Hh); return [sp.x * W + (sp.x < 0.5 ? -R * 0.95 : R * 0.95), sp.y * Hh + R * 0.95]; };
+  const midPt = (n) => [SPOTS[n].x * W, SPOTS[n].y * Hh + 8];
+  // Strecke von a nach b: zur Wegmitte, dann Kurve für Kurve den Weg entlang, dann zum Ruheplatz
+  function route(a, b) {
+    const segs = [{ kind: 'line', a: () => restPt(a), b: () => midPt(a), dur: 0.3 }];
+    const step = b > a ? 1 : -1;
+    for (let n = a; n !== b; n += step) { const from = n, to = n + step; segs.push({ kind: 'curve', a: () => midPt(from), b: () => midPt(to), dur: 0.95 }); }
+    segs.push({ kind: 'line', a: () => midPt(b), b: () => restPt(b), dur: 0.3 });
+    return segs;
+  }
+  function pointOn(seg, f) {
+    const [x1, y1] = seg.a(), [x2, y2] = seg.b();
+    if (seg.kind === 'line') return [x1 + (x2 - x1) * f, y1 + (y2 - y1) * f];
+    // gleiche Kurve wie der gemalte Weg (Kontrollpunkte auf halber Höhe)
+    const my = (y1 + y2) / 2, u = 1 - f;
+    return [u * u * u * x1 + 3 * u * u * f * x1 + 3 * u * f * f * x2 + f * f * f * x2, u * u * u * y1 + 3 * u * u * f * my + 3 * u * f * f * my + f * f * f * y2];
+  }
+  function traveller(ctx, s, dt) {
+    const R = rad(W, Hh), id = s.party?.[0] || 'bruno';
+    let x, y, face = 1, moving = false;
+    if (walk) {
+      walk.p += dt;
+      let left = walk.p, i = 0;
+      while (i < walk.segs.length - 1 && left > walk.segs[i].dur) { left -= walk.segs[i].dur; i++; }
+      const seg = walk.segs[i], f = Math.min(1, left / seg.dur);
+      [x, y] = pointOn(seg, f);
+      const [nx] = pointOn(seg, Math.min(1, f + 0.05)); face = nx < x - 0.1 ? -1 : 1; moving = true;
+      if (i === walk.segs.length - 1 && f >= 1) { const to = walk.to; walk = null; travel(to); }
+    } else [x, y] = restPt(s.progress.area || 1);
+    const bob = moving ? Math.abs(Math.sin(t * 12)) * 4 : Math.abs(Math.sin(t * 2.4)) * 3;
+    ctx.save(); ctx.translate(x, y - bob); ctx.scale(face, 1);
+    drawHero(ctx, id, 0, 0, { t, scale: R / 120 });
+    ctx.restore();
+    if (moving) { ctx.fillStyle = 'rgba(240,221,176,.7)'; ellipse(ctx, x - face * 10, y + 2, 6 + Math.sin(t * 12) * 2, 3); ctx.fill(); }
   }
 
   function draw(dt) {
@@ -146,7 +185,7 @@ export function createWorldMap({ getState, pick }) {
     ground(ctx);
     road(ctx, s);
     for (const n of IDS) medallion(ctx, s, n);
-    traveller(ctx, s);
+    traveller(ctx, s, dt);
     updatePlates(s);
   }
   return { sceneEl, draw };
