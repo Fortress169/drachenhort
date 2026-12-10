@@ -786,9 +786,10 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 }
 .tac-slot small { font-size: 10px; opacity: .7; font-weight: 700; }
 .tac-slot.sel { background: var(--honey); box-shadow: 0 0 0 3px var(--ink); }
-.tac-reserve { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; }
-.tac-reserve > small { font-weight: 700; opacity: .7; }
-.tac-slot.res { min-height: 52px; flex-direction: row; padding: 4px 10px; gap: 6px; border-style: dashed; }
+.tac-reserve { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 6px; margin: 8px 0 10px; }
+.tac-reserve > small { grid-column: 1 / -1; font-weight: 700; opacity: .7; }
+.tac-slot.res { min-height: 52px; min-width: 0; flex-direction: column; padding: 4px 2px; gap: 2px; border-style: dashed; }
+.tac-slot.res span { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tac-bagrows { display: grid; gap: 4px; }
 .tac-bagrow { display: grid; grid-template-columns: 1fr 44px 28px 44px; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; }
 .tac-bagrow b { text-align: center; }

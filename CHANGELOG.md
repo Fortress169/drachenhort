@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.24.1
+- Vorbereitung: Reserve als Raster mit 4 Spalten – Pip wird nicht mehr abgeschnitten.
+
 ## 0.24.0 – Aufgaben & Erfolge
 - 📜 Knopf unten rechts auf der Abenteuer-Seite (zeigt 0/3 und ein Abzeichen, wenn etwas abzuholen ist).
 - Tagesaufgaben: jeden Tag 3 kleine Aufgaben (Kämpfe, Elite, Kombos, mit einem bestimmten Helden, in einem Gebiet, Brauen, Missionen, Truhe, Vorräte). Je 40 Gold (mehr in späteren Gebieten) + 3 Kräuter; alle drei → seltenes Ausrüstungsteil. Eine Aufgabe pro Tag tauschbar.
