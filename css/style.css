@@ -1236,3 +1236,5 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin: 6px 0; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #FFF8E1; font: inherit; font-weight: 800; color: var(--ink); text-align: left; }
 .tac-sum i { font-style: normal; color: #8A7A66; white-space: nowrap; }
 .tac-go { position: sticky; bottom: -10px; background: var(--parchment); padding: 8px 0 10px; z-index: 2; }
+.tac-auto { margin-right: 6px; filter: grayscale(1); opacity: .75; }
+.tac-auto.on { filter: none; opacity: 1; background: #FFE38A; box-shadow: 0 0 0 3px rgba(255,210,63,.5); }

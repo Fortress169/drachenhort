@@ -7,6 +7,7 @@ import * as HS from '../game/heroes.js';
 import * as VL from '../game/village.js';
 import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
+import * as AU from '../game/auto.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
@@ -31,7 +32,9 @@ const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard:
 export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- DOM ----------
   const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Zurück');
-  const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = s.tacSpeed === 2 ? 1 : 2; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
+  const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = (s.tacSpeed || 1) >= 3 ? 1 : (s.tacSpeed || 1) + 1; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
+  // Auto-Kampf (nur in befreiten Gebieten): die Helden spielen selbst, bis der Lauf endet
+  const autoBtn = h('button', { class: 'tac-speed tac-auto', hidden: true, onClick: () => { const s = getState().settings; s.auto = !s.auto; persist(); ctrlKey = ''; toast(s.auto ? '🤖 Auto-Kampf an – die Helden spielen selbst' : '🤖 Auto-Kampf aus – du spielst'); } }, '🤖');
   const roomsEl = h('div', { class: 'tac-rooms' });
   const titleEl = h('b', {}, '');
   const orderEl = h('div', { class: 'tac-order' });
@@ -40,7 +43,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const infoEl = h('div', { class: 'tac-info' });
   const ctrlEl = h('div', { class: 'tac-ctrl' });
   const root = h('div', { class: 'tac', hidden: true },
-    h('header', { class: 'tac-head' }, backBtn, h('div', { class: 'tac-title' }, titleEl, roomsEl), speedBtn),
+    h('header', { class: 'tac-head' }, backBtn, h('div', { class: 'tac-title' }, titleEl, roomsEl), autoBtn, speedBtn),
     orderEl, sceneWrap, infoEl, ctrlEl);
   document.body.append(root);
   const ctx = canvas.getContext('2d');
@@ -69,7 +72,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ? prepIds.map((id) => { const x = HS.stats(getState(), id); return { id, hp: x.hp, maxHp: x.maxHp, down: false, st: {} }; })
     : r.heroes);
   const heroIdx = (r, id) => heroList(r).findIndex((x) => x.id === id) + 1;
-  const speed = () => (getState().settings.tacSpeed === 2 ? 2 : 1);
+  const speed = () => Math.min(3, Math.max(1, getState().settings.tacSpeed || 1));
+  const autoOn = () => !!getState().settings.auto && AU.autoAllowed(getState(), run());
+  let autoWait = 0;
   const key = (ref) => (ref.s === 'h' ? 'h:' + ref.id : 'e:' + ref.uid);
   const fxOf = (ref) => { const k = key(ref); if (!fx.has(k)) fx.set(k, { lunge: 0, shake: 0 }); return fx.get(k); };
 
@@ -337,7 +342,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'); warn = !!(chargeWarn(r) || iceTip(r)); }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = autoOn() ? '🤖 Auto-Kampf – oben 🤖 antippen, um selbst zu spielen.' : chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'); warn = !!(chargeWarn(r) || iceTip(r)); }
     }
     const loreBtn = info?.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(info.lore) }, '📖 Steckbrief') : null;
     infoEl.replaceChildren(...(loreBtn ? [loreBtn] : []), h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
@@ -459,6 +464,35 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
     persist();
   }
+  function beginFromPrep(r) {
+    prepPick = -1; pos.clear();
+    const s = getState(); s.party = [...prepIds]; s.progress.runs++;
+    VL.takeSupplies(s, prepSup);
+    const ev = T.beginRun(r, prepIds, prepSup, Object.fromEntries(prepIds.map((id) => [id, HS.stats(s, id)])));
+    const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
+    play(ev); headKey = '';
+  }
+  // Nach dem Lauf: gleiche Gruppe, gleicher Rucksack (soweit im Lager), sofort wieder los
+  function againRun(r) {
+    const s = getState(), area = r.area || 1, hard = !!r.hard;
+    prepIds = [...s.party].filter((id) => HS.owned(s, id) && !VL.busy(s, id));
+    if (prepIds.length < 4) { finishRun(); return; }
+    const st = s.stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)]));
+    s.tactics = T.newRun(area, hard); persist();
+    texts = []; bolts = []; dying = []; rings = []; banner = null; ctrlKey = ''; headKey = '';
+    beginFromPrep(s.tactics);
+  }
+  const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, '🔁 Nochmal') : null);
+  function autoStep(r) {
+    selected = null; itemsOpen = false; info = null; ctrlKey = '';
+    if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } }
+    else if (r.phase === 'ready') { readyPick = -1; play(T.startFight(r)); }
+    else if (r.phase === 'map' && r.result) { r.result = null; persist(); }
+    else if (r.phase === 'map') play(T.choosePath(r, AU.autoPath(r)));
+    else if (r.phase === 'chest') play(T.claimChest(r));
+    else if (r.phase === 'rest') play(T.rest(r));
+    else if (r.phase === 'event') { if (r.eventResult) { r.result = null; T.leaveEvent(r); persist(); } else play(T.resolveEvent(r, AU.autoEvent(r))); }
+  }
   function finishRun() { getState().tactics = null; close(); }
   function leaveRoom(r) { r.result = null; if (r.phase === 'event') T.leaveEvent(r); persist(); close(); }
 
@@ -537,13 +571,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
         picCard('👑', 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
-        lootLine(r), firstLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun)));
+        lootLine(r), firstLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun), againBtn(r)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
         picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
-        injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun)));
+        injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun), againBtn(r)));
       return h('div', { class: 'tac-panel' },
         picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
-        lootLine(r), injLine(r), summary, btns(big('Heimkehren', finishRun)));
+        lootLine(r), injLine(r), summary, btns(big('Heimkehren', finishRun), againBtn(r)));
     }
     return h('div');
   }
@@ -622,14 +656,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
       bagSum, bagOpen ? bag : null,
       foesSum,
-      h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => {
-        prepPick = -1; pos.clear();
-        const s = getState(); s.party = [...prepIds]; s.progress.runs++;
-        VL.takeSupplies(s, prepSup);
-        const ev = T.beginRun(r, prepIds, prepSup, Object.fromEntries(prepIds.map((id) => [id, HS.stats(s, id)])));
-        const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
-        play(ev); headKey = '';
-      })));
+      h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => beginFromPrep(r))));
   }
 
   // Alle Gegnerarten des Gebiets (Boss zuerst)
@@ -736,6 +763,17 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         if (enemyWait >= TAC.enemyDelay / speed()) { enemyWait = 0; actor = null; play(T.enemyAct(r)); }
       } else enemyWait = 0;
     }
+    // Auto-Kampf: Helden-Züge und Räume von selbst (nicht, solange ein Fenster offen ist)
+    const showAuto = AU.autoAllowed(getState(), r) && !['prep', 'won', 'lost', 'retreat'].includes(r.phase);
+    if (autoBtn.hidden === showAuto) autoBtn.hidden = !showAuto;
+    if (showAuto && !getState().settings.autoSeen) { getState().settings.autoSeen = true; persist(); toast('Neu: 🤖 oben antippen – in befreiten Gebieten kämpfen die Helden selbst.', { duration: 4500 }); }
+    autoBtn.classList.toggle('on', showAuto && autoOn());
+    if (showAuto && autoOn() && busy <= 0 && !document.querySelector('#modal-root .overlay')) {
+      autoWait += dt;
+      const heroTurn = r.phase === 'battle' && T.current(r) && !T.current(r).key;
+      const wait = (heroTurn ? 0.55 : r.phase === 'battle' ? 99 : 1.4) / speed();
+      if (autoWait >= wait) { autoWait = 0; autoStep(r); }
+    } else autoWait = 0;
     draw(r, dt);
     renderHead();
     renderCtrl();

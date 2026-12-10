@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 – Auto-Kampf
+- 🤖 oben im Lauf (nur in Gebieten, deren Boss du schon besiegt hast; im Heldenmodus erst nach dem Heldenmodus-Sieg): die Helden spielen selbst – Züge, Wegwahl, Truhen, Rasten, Ereignisse – bis der Lauf endet. Jederzeit wieder ausschalten.
+- Gleiche Spielweise wie die Test-Simulation (heilt rechtzeitig, unterbricht Ausholen, kühlt Glutmaul, nimmt Heiler zuerst). Simulation: ungefähr so gut wie klug selbst gespielt.
+- Tempo jetzt 1× / 2× / 3×.
+- Nach dem Lauf: „🔁 Nochmal“ startet sofort einen neuen Lauf mit gleicher Gruppe und Rucksack.
+
 ## 0.28.0 – Aufgeräumt
 - ✨ Bestes anlegen: auf jeder Heldenseite, für alle im Helden-Raster und in der Tasche. Nimmt nur freie Teile, die der Held tragen darf.
 - Tasche: ⬆ an Teilen, die einen Helden stärker machen (stehen oben), 🧹 „Schlechtere verkaufen“ mit Nachfrage. Teile, die noch niemand tragen darf, bleiben.
