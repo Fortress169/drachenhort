@@ -25,11 +25,12 @@ export function rewardText(type, area = 1, first = false) {
   return `💰 ${g[0]}–${g[1]} Gold${sup}${it}${area?.hard && type === 'boss' ? ' (episch)' : ''}${mat}${first && type === 'boss' ? ' + 🏆 Erstsieg-Bonus' : ''}`;
 }
 
-export function createHome({ getState, persist, openRun, collectChest, openQuests }) {
+export function createHome({ getState, persist, openRun, collectChest, openQuests, openBestiary }) {
   const canvas = h('canvas', { class: 'home-canvas' });
   const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, h('span', {}, '🧰'), h('b', {}, '0'), h('i'));
   const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, h('span', {}, '📜'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
-  const sceneEl = h('div', { class: 'home-scene' }, canvas, chestBtn, questBtn);
+  const bookBtn = h('button', { class: 'home-chest home-book', 'aria-label': 'Steckbriefe', onClick: () => openBestiary() }, h('span', {}, '📖'));
+  const sceneEl = h('div', { class: 'home-scene' }, canvas, chestBtn, questBtn, bookBtn);
   const infoEl = h('div', { class: 'home-info' });
   const root = h('div', { class: 'home' }, sceneEl, infoEl);
   const ctx = canvas.getContext('2d');

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.0 – Aufgeräumt
+- ✨ Bestes anlegen: auf jeder Heldenseite, für alle im Helden-Raster und in der Tasche. Nimmt nur freie Teile, die der Held tragen darf.
+- Tasche: ⬆ an Teilen, die einen Helden stärker machen (stehen oben), 🧹 „Schlechtere verkaufen“ mit Nachfrage. Teile, die noch niemand tragen darf, bleiben.
+- Steckbriefe jetzt über 📖 auf der Abenteuer-Seite.
+- Heldenseite kürzer: Entwicklung bis Stufe 15 nur als kleine Zeile, Fähigkeiten kompakt (Antippen zeigt Beschreibung).
+- Vorbereitung kompakt: Duos/Kombos, Rucksack und Gegner als Zeilen zum Antippen, „Los geht's“ bleibt unten sichtbar. „Vor dem Kampf“ ohne doppelte Duo-Liste.
+- Erklärtexte verschwinden nach 5 Läufen (Einstellungen: 💡 Erklärtexte an/aus).
+
 ## 0.27.2 – Teile mit eigener Stufe
 - Jedes Teil hat eine Stufe, zufällig im Bereich seines Gebiets (Höhlen 1–3, Friedhof 3–6, Steppe 5–8, Frostgipfel 7–11, Glutschlund 12–20). Anlegen geht erst ab dieser Helden-Stufe (statt Abzügen).
 - Höhere Teil-Stufe = bessere Werte (+22 % je Stufe). Lohnt sich also, auch innerhalb eines Gebiets weiter zu sammeln.

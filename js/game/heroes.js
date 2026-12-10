@@ -1,6 +1,7 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
 import { fits, sellValue, reqLevel } from './items.js';
+import { heroPower } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
 // Wer gehört zur Truppe? (Grundhelden + in der Taverne angeworbene)
@@ -160,3 +161,49 @@ export function evolve(s, id) {
   h.peak = Math.max(h.peak || 0, h.level); h.form = i.form; h.level = 1; h.xp = 0; h.ranks = {}; h.points = 0;
   return true;
 }
+
+// Stärke eines Helden mit seiner jetzigen Ausrüstung
+export const power = (s, id) => { const st = stats(s, id); return heroPower(id, st.maxHp, st); };
+// Stärke-Gewinn, wenn der Held dieses Teil anlegt (0, wenn er es nicht tragen darf)
+export function gainOf(s, id, it) {
+  if (!canWear(s, id, it)) return 0;
+  const before = power(s, id), saved = JSON.stringify(s.equip);
+  equip(s, id, it.id);
+  const after = power(s, id);
+  s.equip = JSON.parse(saved);
+  return after - before;
+}
+// Bestes anlegen: je Platz das stärkste freie Teil (nichts, was ein anderer Held trägt). Gibt die Anzahl Wechsel zurück.
+export function bestChanges(s, id) {
+  const out = [];
+  for (const slot of TAC_ITEMS.slotOrder) {
+    let best = null, bestG = 0;
+    for (const it of s.items) {
+      if (it.slot !== slot || wearer(s, it.id) || !canWear(s, id, it)) continue;
+      const g = gainOf(s, id, it);
+      if (g > bestG) { bestG = g; best = it; }
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+export function equipBest(s, ids) {
+  let n = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    let k = 0;
+    for (const id of ids) for (const it of bestChanges(s, id)) if (equip(s, id, it.id)) k++;
+    n += k; if (!k) break;
+  }
+  return n;
+}
+// Wem bringt ein Teil aus der Tasche etwas? (für ⬆ in der Tasche)
+export const upgradeFor = (s, it) => roster(s).filter((id) => fits(it, id) && gainOf(s, id, it) > 0);
+// Teile, die niemandem etwas bringen: wer es tragen darf, wird nicht stärker. Teile, die noch niemand tragen darf, bleiben (für später).
+export function sellable(s) {
+  return s.items.filter((it) => {
+    if (wearer(s, it.id)) return false;
+    const ids = roster(s).filter((id) => fits(it, id) && canWear(s, id, it));
+    return ids.length > 0 && ids.every((id) => gainOf(s, id, it) <= 0);
+  });
+}
+export function sellMany(s, items) { let g = 0; for (const it of items) g += sell(s, it.id); return g; }

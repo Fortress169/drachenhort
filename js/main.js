@@ -18,6 +18,7 @@ import { openQuests } from './ui/quests-ui.js';
 import * as QS from './game/quests.js';
 import { avatar } from './ui/widgets.js';
 import { heroForms } from './ui/sprites.js';
+import { hintsOn } from './ui/hints.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
@@ -39,7 +40,7 @@ function canTravel(n) {
   if (WD.runActive(state)) { toast('Deine Gruppe ist noch unterwegs. Beende den Lauf oder kehre um, dann kannst du reisen.', { duration: 3500 }); return false; }
   return true;
 }
-const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect(), openQuests: () => openQuests({ getState, persist, changed: () => render(true) }) });
+const home = createHome({ getState, persist, openRun: () => tactics.open(), collectChest: () => villageUI.collect(), openQuests: () => openQuests({ getState, persist, changed: () => render(true) }), openBestiary: () => openBestiary() });
 
 // ---------- Tabs ----------
 const panel = document.getElementById('panel');
@@ -72,14 +73,19 @@ const soon = (text) => h('p', { class: 'muted small' }, text);
 const TABS = {
   dorf: () => villageUI.tab(),
   helden: () => heroUI.heroesTab(),
-  tasche: () => [
-    ...heroUI.bagTab(),
-    card(h('h3', {}, '📖 Steckbriefe'),
-      h('div', { class: 'tac-foes' }, Object.keys(TAC_ENEMIES).filter((k) => state.bestiary[k]).map((k) =>
-        h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => tactics.lore(k) }, h('span', {}, ENEMIES[k].name)))),
-      Object.keys(state.bestiary).length ? null : soon('Noch keine Gegner getroffen.')),
-  ],
+  tasche: () => heroUI.bagTab(),
 };
+// Steckbriefe (über 📖 auf der Abenteuer-Seite)
+function openBestiary() {
+  const known = Object.keys(TAC_ENEMIES).filter((k) => state.bestiary[k]);
+  const m = openModal({
+    title: '📖 Steckbriefe',
+    body: known.length ? h('div', { class: 'tac-foes' }, known.map((k) =>
+      h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => { m.close(); tactics.lore(k); } }, h('span', {}, ENEMIES[k].name))))
+      : soon('Noch keine Gegner getroffen.'),
+    buttons: [{ label: 'Schließen' }],
+  });
+}
 
 // ---------- Kopfzeile: Gold und Stärke ----------
 const goldEl = document.getElementById('gold'), powerEl = document.getElementById('power'), herbsEl = document.getElementById('herbs');
@@ -101,6 +107,7 @@ function openSettings() {
   const m = openModal({
     title: '⚙️ Einstellungen',
     body: h('div', { class: 'settings' },
+      h('button', { class: 'btn btn-secondary', onClick: () => { state.settings ||= {}; state.settings.hints = !hintsOn(state); persist(); m.close(); render(true); toast(hintsOn(state) ? 'Erklärtexte an' : 'Erklärtexte aus'); } }, `💡 Erklärtexte: ${hintsOn(state) ? 'an' : 'aus'}`),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); exportSave(); } }, '📤 Spielstand exportieren'),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); importSave(); } }, '📥 Spielstand importieren'),
       h('button', { class: 'btn btn-danger', onClick: () => { m.close(); confirmReset(); } }, 'Spielstand zurücksetzen'),

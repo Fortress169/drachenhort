@@ -9,6 +9,7 @@ import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { statText } from '../game/items.js';
+import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
@@ -59,6 +60,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // Vorbereitung: Aufstellung (Platz 1–4), gewählter Platz zum Tauschen, Rucksack
   let prepIds = [...(getState().party || T.suggestedParty())], prepPick = -1, prepSup = T.suggestedSupplies();
   let readyPick = -1;      // Vor dem Kampf: gewählter Platz zum Tauschen
+  let bagOpen = false;     // Vorbereitung: Rucksack aufgeklappt
 
   const run = () => getState().tactics;
   const bestiary = () => (getState().bestiary ||= {});
@@ -288,9 +290,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       avatar(d.a, 18), avatar(d.b, 18), h('span', {}, d.name));
     const comboChip = (c) => h('button', { class: 'tac-syn combo', onClick: () => info(`⚡ ${c.name}`, c.text) },
       h('span', {}, `${c.icon} ${c.name}`));
-    return h('div', { class: 'tac-team' },
-      h('small', {}, '🔗 Duos · ⚡ Kombos – antippen erklärt'),
-      h('div', { class: 'tac-syns' }, ...act.map((d) => duoChip(d, true)), ...could.map((d) => duoChip(d, false)), ...combos.map(comboChip)));
+    // Kompakt: eine Zeile, Antippen zeigt alle Duos und Kombos
+    const list = () => openModal({ title: '🔗 Duos · ⚡ Kombos',
+      body: h('div', {}, h('p', { class: 'small muted' }, 'Duos wirken, wenn beide nebeneinander stehen. Antippen erklärt.'),
+        h('div', { class: 'tac-syns' }, ...act.map((d) => duoChip(d, true)), ...could.map((d) => duoChip(d, false)), ...combos.map(comboChip))),
+      buttons: [{ label: 'Schließen' }] });
+    return h('button', { class: 'tac-sum', onClick: list },
+      h('span', {}, `🔗 ${act.length} ${act.length === 1 ? 'Duo' : 'Duos'} aktiv${could.length ? ` (${could.length} möglich)` : ''} · ⚡ ${combos.length} ${combos.length === 1 ? 'Kombo' : 'Kombos'}`), h('i', {}, '›'));
   }
   function actionInfo(a, reason) {
     const where = a.from && a.from.length < 4 ? `Von Platz ${slots(a.from)}` : 'Von jedem Platz';
@@ -331,7 +337,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || iceTip(r) || 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'; warn = !!(chargeWarn(r) || iceTip(r)); }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'); warn = !!(chargeWarn(r) || iceTip(r)); }
     }
     const loreBtn = info?.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(info.lore) }, '📖 Steckbrief') : null;
     infoEl.replaceChildren(...(loreBtn ? [loreBtn] : []), h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
@@ -563,9 +569,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('p', {}, verdict[1])),
       foes,
       h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
-      h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.'),
+      hint(getState(), 'x') ? h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.') : null,
       slotsRow,
-      teamBox(r.heroes.map((x) => x.id)),
       speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),
       h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })),
       // Vor dem Kampf darf die Gruppe noch umkehren (der Kampf hat ja nicht begonnen)
@@ -605,16 +610,19 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
+    const bagSum = h('button', { class: 'tac-sum', onClick: () => { bagOpen = !bagOpen; ctrlKey = ''; } },
+      h('span', {}, `🎒 Rucksack ${used}/${TAC.supplySlots}: `, Object.entries(prepSup).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'leer'),
+      h('i', {}, bagOpen ? '▾' : 'ändern ›'));
+    const foesSum = h('button', { class: 'tac-sum', onClick: () => { const m = openModal({ title: `👁 Gegner in ${T.areaDef(r).name || 'diesem Gebiet'}`,
+      body: h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => { m.close(); openLore(k); } }, enemyMini(k), h('span', {}, ENEMIES[k].name)))),
+      buttons: [{ label: 'Schließen' }] }); } }, h('span', {}, `👁 Gegner hier (${areaFoes().length}) · Steckbriefe`), h('i', {}, '›'));
     return h('div', { class: 'tac-panel' },
-      h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
+      h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung'), hint(getState(), ' · Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.')),
       slotsRow, resRow, teamBox(prepIds),
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
-      h('p', { class: 'tac-lead' }, h('b', {}, `Rucksack (${used}/${TAC.supplySlots}). `), 'Mehr passt nicht hinein.'),
-      bag,
-      h('p', { class: 'tac-lead' }, h('b', {}, 'Hier lauern: '), 'Antippen öffnet den Steckbrief.'),
-      h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },
-        enemyMini(k), h('span', {}, ENEMIES[k].name)))),
-      h('div', { class: 'btn-row' }, big('Los geht\'s', () => {
+      bagSum, bagOpen ? bag : null,
+      foesSum,
+      h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => {
         prepPick = -1; pos.clear();
         const s = getState(); s.party = [...prepIds]; s.progress.runs++;
         VL.takeSupplies(s, prepSup);
