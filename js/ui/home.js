@@ -97,10 +97,22 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       WD.hardOpen(s) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, '⚔️ Normal'),
         h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, `🔥 ${TAC_HARD.name}`)) : null,
+      WD.hardOpen(s) && r.phase === 'prep' ? modeInfo(r) : null,
       party,
       h('button', { class: 'home-start' + (waiting ? ' waiting' : ''), onClick: start }, h('b', {}, label), h('small', {}, sub), reward ? h('small', { class: 'home-reward' }, reward) : null),
       active(r) && picking(r) && r.layer >= 0 ? h('button', { class: 'btn btn-secondary home-retreat', onClick: retreat }, '↩ Umkehren und Beute sichern') : null,
     ].filter(Boolean));
+  }
+  // Erklärung direkt unter dem Umschalter, auch bevor man den Heldenmodus wählt
+  function modeInfo(r) {
+    const hb = TAC_HARD.bossMoves[T.bossKey({ area: r.area })];
+    if (!r.hard) return h('div', { class: 'home-mode-info' }, h('b', {}, '🔥 Heldenmodus: '), 'alle Gebiete nochmal, Gegner etwa 3× so stark. Dafür doppeltes Gold, bessere Beute, Boss immer episch und ein neuer Boss-Trick.');
+    return h('div', { class: 'home-mode-info on' },
+      h('b', {}, '🔥 Heldenmodus gewählt'),
+      h('ul', {},
+        h('li', {}, 'Gegner etwa 3× so stark'),
+        h('li', {}, 'doppeltes Gold, bessere Beute, Boss immer episch'),
+        hb ? h('li', {}, `neuer Boss-Trick: ${hb.text}`) : null));
   }
   function retreat() {
     const r = run();

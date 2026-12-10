@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.1
+- Erklärung zum Heldenmodus direkt unter dem Umschalter (kurz bei „Normal“, ausführlich mit Boss-Trick bei „Heldenmodus“).
+
 ## 0.25.0 – Heldenmodus
 - Nach dem Sieg über Glitzerkralle gibt es jedes Gebiet im 🔥 Heldenmodus (Umschalter auf der Abenteuer-Seite vor dem Start).
 - Gegner deutlich stärker (Höhlen am leichtesten, Frostgipfel am schwersten), dafür doppeltes Beute-Gold, Ausrüstung eine Gebietsstufe besser und häufiger selten/episch, Boss immer episch, eigener Erstsieg-Bonus (episch).
