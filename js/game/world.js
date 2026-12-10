@@ -1,5 +1,5 @@
 // Welt-Fortschritt: welche Gebiete offen sind, wie oft ein Gebiet befreit wurde, Gebiet wechseln. Reine Logik.
-import { TAC_AREAS, TAC_MAX_AREA, TAC_FIRST_CLEAR, TAC_HARD } from '../config/tactics.js';
+import { TAC_AREAS, TAC_MAX_AREA, TAC_FIRST_CLEAR, TAC_HARD, TAC_MATERIALS } from '../config/tactics.js';
 import { makeItem } from './items.js';
 import * as T from './tactics.js';
 
@@ -10,6 +10,13 @@ export const cleared = (s, a) => s.progress.cleared?.[a] || 0;
 export const hardOpen = (s) => cleared(s, TAC_HARD.unlock) > 0;
 export const hardCleared = (s, a) => s.progress.hardCleared?.[a] || 0;
 export const hardOn = (s) => hardOpen(s) && !!s.progress.hard;
+export const hardArea = (a) => (a || 1) <= TAC_HARD.maxArea;
+// Alte Spielstände: wer den letzten Boss schon besiegt hatte, bekommt das neue Gebiet dahinter offen
+export function normalize(s) {
+  const p = s.progress, top = Math.max(0, ...Object.keys(p.cleared || {}).filter((k) => p.cleared[k] > 0).map(Number));
+  p.unlocked = Math.min(TAC_MAX_AREA, Math.max(p.unlocked || 1, top + 1));
+  s.materials ||= {};
+}
 export function setHard(s, on) {
   if (!hardOpen(s) || runActive(s)) return false;
   s.progress.hard = !!on;
@@ -43,5 +50,12 @@ export function grantFirstClear(s, a, heroIds, hard = false) {
   const gold = Math.round(firstClearGold(a) * (hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1));
   const item = makeItem({ rarity: hard ? 3 : TAC_FIRST_CLEAR.rarity, tier: a + (hard ? TAC_HARD.tierBonus : 0), heroIds });
   s.gold += gold; s.stats.goldEarned += gold; s.items.push(item);
-  return { gold, item };
+  const material = !hard && T.areaDef(a).material;
+  if (material) addMaterial(s, material, 1);
+  return { gold, item, material };
 }
+
+// Entwicklungs-Materialien (Glutschuppe …)
+export const materialCount = (s, k) => s.materials?.[k] || 0;
+export function addMaterial(s, k, n = 1) { (s.materials ||= {})[k] = materialCount(s, k) + n; }
+export const materialDef = (k) => TAC_MATERIALS[k];

@@ -21,11 +21,11 @@ const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
-const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡', bear: '🐻', ward: '🔆', wut: '😠', shadow: '🌑', melody: '🎵' };
-const STACKS = ['wut', 'shadow', 'melody', 'ward'];
+const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡', bear: '🐻', ward: '🔆', wut: '😠', shadow: '🌑', melody: '🎵', heat: '🌡️' };
+const STACKS = ['wut', 'shadow', 'melody', 'ward', 'heat'];
 const STATUS_NAME = { stun: 'betäubt', mark: 'markiert (+50 % Schaden)', guard: 'geschützt', taunt: 'zieht Angriffe auf sich', buff: 'gesegnet (+30 % Schaden)', slow: 'verlangsamt',
   poison: 'vergiftet', blind: 'geblendet (−30 % Schaden)', broken: 'Panzer gebrochen', rage: 'wütend (+30 % Schaden)',
-  bear: 'Bärengestalt (−30 % Schaden)', ward: 'Lichtschild', wut: 'Wut', shadow: 'Schattenpunkte', melody: 'Melodie' };
+  bear: 'Bärengestalt (−30 % Schaden)', ward: 'Lichtschild', wut: 'Wut', shadow: 'Schattenpunkte', melody: 'Melodie', heat: 'Hitze' };
 
 export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- DOM ----------
@@ -395,7 +395,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function rewardText(type) {
     const r0 = run(), a0 = r0.area || 1, t = roomReward(type, r0);
     if (type !== 'boss' || (r0.hard ? WD.hardCleared(getState(), a0) : WD.cleared(getState(), a0))) return t;
-    return `${t} + 🏆 Erstsieg-Bonus (${Math.round(WD.firstClearGold(a0) * (r0.hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1))} Gold + episches Teil)`;
+    return `${t} + 🏆 Erstsieg-Bonus (${Math.round(WD.firstClearGold(a0) * (r0.hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1))} Gold + episches Teil${!r0.hard && T.areaDef(r0).material ? ` + ${WD.materialDef(T.areaDef(r0).material).icon}` : ''})`;
   }
 
   const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
@@ -410,6 +410,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
     }
     if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))));
+    if (res.material) { const m = WD.materialDef(res.material); out.push(h('div', { class: 'tac-find mat' }, h('small', {}, '🌟 Selten!'), h('b', {}, `${m.icon} ${m.name}`), h('small', {}, 'für die Entwicklung deiner Helden'))); }
     return out;
   }
   const lootLine = (r) => {
@@ -417,7 +418,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
   const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
-    h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, 'und ein episches Teil – liegt schon in der Tasche'), itemChip(r.firstClear.item)) : null);
+    h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, `und ein episches Teil${r.firstClear.material ? ` + ${WD.materialDef(r.firstClear.material).icon} ${WD.materialDef(r.firstClear.material).name}` : ''} – liegt schon in der Tasche`), itemChip(r.firstClear.item)) : null);
   const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
   // Eispanzer: solange er hält, steht ein Tipp in der Infozeile
   function iceTip(r) {
@@ -440,6 +441,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const s = getState(), res = T.settle(r), gold = res.gold;
     s.gold += gold; s.stats.goldEarned += gold;
     s.items.push(...res.items);
+    for (const [k, n] of Object.entries(res.materials || {})) WD.addMaterial(s, k, n);
     for (const it of res.items) s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, it.rarity);
     HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);

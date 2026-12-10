@@ -460,7 +460,8 @@ function drawPip(ctx, x, y, o) {
 const DRAW = { goblin, wolf, pilzling, skelett, grunzbart, goblinKrieger, fledermaus, schleim, schamane, brockenbauch,
   klapperskelett, skelettBogner, irrlicht, grabwichtel, rasselbein,
   orkRaufbold, wargReiter, orkSchamane, steingolem, grimmzahn,
-  eiskobold, frostwolf, yeti, frostgeist, glitzerkralle };
+  eiskobold, frostwolf, yeti, frostgeist, glitzerkralle,
+  glutsalamander, feuerkobold, lavagolem, aschegeist, glutmaul };
 
 export function drawEnemy(ctx, key, x, y, o) {
   const { t = 0, shake = 0, scale = 1, elite = false, alpha = 1, stunned = false, skin = false, slowed = false } = o;
@@ -1036,4 +1037,126 @@ function glitzerkralle(ctx, t) {
   // Glitzer
   ctx.fillStyle = '#FFFFFF';
   for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; const r = 0.5 + 0.5 * Math.sin(t * 5 + i * 2); star(ctx, -10 + i * 12, -34 + Math.sin(a) * 4, 2.5 * r + 0.5); ctx.fill(); }
+}
+
+// ---------- Glutschlund ----------
+const LAVA = '#F39237', LAVA_L = '#FFD166', BASALT = '#4A3B3F', BASALT_L = '#6B5A5C';
+// kleine flackernde Flamme (Spitze nach oben)
+function flame(ctx, x, y, h, t, k = 0) {
+  const w = Math.sin(t * 9 + k) * 2;
+  ctx.beginPath(); ctx.moveTo(x - h * 0.35, y); ctx.quadraticCurveTo(x - h * 0.4, y - h * 0.6, x + w, y - h);
+  ctx.quadraticCurveTo(x + h * 0.4, y - h * 0.6, x + h * 0.35, y); ctx.closePath(); fillStroke(ctx, LAVA);
+  ctx.fillStyle = LAVA_L; ctx.beginPath(); ctx.moveTo(x - h * 0.15, y); ctx.quadraticCurveTo(x, y - h * 0.5, x + w * 0.5, y - h * 0.6); ctx.quadraticCurveTo(x + h * 0.15, y - h * 0.3, x + h * 0.15, y); ctx.fill();
+}
+
+function glutsalamander(ctx, t) {
+  const sw = Math.sin(t * 6) * 0.15;
+  // Schwanz mit Flamme
+  ctx.save(); ctx.translate(-14, -12); ctx.rotate(sw);
+  ctx.beginPath(); ctx.moveTo(0, -5); ctx.quadraticCurveTo(-16, -6, -24, -16); ctx.quadraticCurveTo(-14, -2, 0, 5); ctx.closePath(); fillStroke(ctx, '#D9573B');
+  flame(ctx, -24, -14, 12, t);
+  ctx.restore();
+  // Beine
+  for (const [x0, k] of [[-12, 0], [-4, 1], [6, 2], [14, 3]]) { const st = Math.sin(t * 8 + k * 1.6) * 2; rr(ctx, x0 - 2.5, -9 + st * 0.3, 5, 9, 2); fillStroke(ctx, '#B8452F'); }
+  // Körper
+  ellipse(ctx, 0, -14, 20, 8); fillStroke(ctx, '#E0633F');
+  ctx.fillStyle = LAVA_L; for (const [x0, y0, r] of [[-10, -17, 2.4], [-2, -19, 2], [6, -17, 2.4]]) { circle(ctx, x0, y0, r); ctx.fill(); }
+  ctx.fillStyle = '#F7A072'; ellipse(ctx, 2, -9, 14, 3); ctx.fill();
+  // Kopf
+  ellipse(ctx, 22, -18, 9, 6.5); fillStroke(ctx, '#E0633F');
+  dot(ctx, 24, -21, 2.2); ctx.fillStyle = '#FFFFFF'; circle(ctx, 24.7, -21.8, 0.8); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(23, -15); ctx.quadraticCurveTo(27, -14, 30, -16); ctx.stroke(); ink(ctx);
+  // Funken
+  ctx.fillStyle = LAVA_L; for (let i = 0; i < 2; i++) { const y0 = -24 - ((t * 20 + i * 9) % 18); circle(ctx, -6 + i * 10, y0, 1.4); ctx.fill(); }
+}
+
+function feuerkobold(ctx, t) {
+  const b = Math.abs(Math.sin(t * 7)) * -2;
+  ctx.translate(0, b);
+  rr(ctx, -8, -10, 6, 10, 3); fillStroke(ctx, '#8C3B2E');
+  rr(ctx, 2, -10, 6, 10, 3); fillStroke(ctx, '#8C3B2E');
+  ellipse(ctx, 0, -20, 11, 12); fillStroke(ctx, '#D9573B');
+  ctx.fillStyle = '#F7A072'; ellipse(ctx, 2, -17, 6, 7); ctx.fill();
+  // Ohren + Kopf
+  tri(ctx, -10, -40, -20, -46, -7, -34); fillStroke(ctx, '#D9573B');
+  tri(ctx, 13, -40, 22, -46, 9, -34); fillStroke(ctx, '#D9573B');
+  circle(ctx, 2, -38, 11); fillStroke(ctx, '#D9573B');
+  // Flammenhaar
+  flame(ctx, -4, -46, 12, t, 0); flame(ctx, 3, -47, 15, t, 1.5); flame(ctx, 9, -46, 10, t, 3);
+  dot(ctx, 5, -39, 2.2, '#FFD166'); dot(ctx, 11, -39, 2, '#FFD166');
+  ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(4, -32); ctx.quadraticCurveTo(7, -30, 10, -32); ctx.stroke(); ink(ctx);
+  // Hand mit Feuerball
+  circle(ctx, 13, -22, 3.4); fillStroke(ctx, '#D9573B');
+  const g = ctx.createRadialGradient(17, -28, 1, 17, -28, 9); g.addColorStop(0, '#FFF3B0'); g.addColorStop(0.5, LAVA); g.addColorStop(1, 'rgba(243,146,55,0)');
+  ctx.fillStyle = g; circle(ctx, 17, -28, 9 + Math.sin(t * 8)); ctx.fill();
+}
+
+function lavagolem(ctx, t) {
+  const sw = Math.sin(t * 1.8) * 0.06;
+  rr(ctx, -17, -14, 13, 14, 4); fillStroke(ctx, BASALT);
+  rr(ctx, 4, -14, 13, 14, 4); fillStroke(ctx, BASALT);
+  ctx.save(); ctx.translate(-20, -46); ctx.rotate(0.2 - sw); rr(ctx, -7, 0, 14, 30, 5); fillStroke(ctx, BASALT_L); ctx.restore();
+  // Rumpf aus Brocken
+  ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(-25, -40); ctx.lineTo(-12, -54); ctx.lineTo(10, -56); ctx.lineTo(24, -42); ctx.lineTo(21, -12); ctx.closePath(); fillStroke(ctx, BASALT_L);
+  // glühende Risse
+  const glow = 0.7 + Math.sin(t * 3) * 0.3;
+  ctx.save(); ctx.strokeStyle = `rgba(255,170,60,${glow})`; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-14, -46); ctx.lineTo(-6, -36); ctx.lineTo(-10, -24); ctx.moveTo(-6, -36); ctx.lineTo(6, -32); ctx.lineTo(12, -20); ctx.moveTo(6, -32); ctx.lineTo(14, -44); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = `rgba(255,209,102,${glow})`; circle(ctx, 0, -28, 5); ctx.fill();
+  // Kopf
+  rr(ctx, 2, -68, 18, 14, 4); fillStroke(ctx, BASALT);
+  dot(ctx, 10, -62, 2.4, LAVA_L); dot(ctx, 16, -62, 2.2, LAVA_L);
+  // vorderer Arm mit Magmafaust
+  ctx.save(); ctx.translate(20, -46); ctx.rotate(-0.2 + sw); rr(ctx, -7, 0, 14, 28, 5); fillStroke(ctx, BASALT_L);
+  circle(ctx, 0, 30, 8); fillStroke(ctx, '#C4472F'); ctx.fillStyle = LAVA_L; circle(ctx, 0, 30, 3.5); ctx.fill(); ctx.restore();
+}
+
+function aschegeist(ctx, t) {
+  const fy = -46 + Math.sin(t * 2.4) * 5;
+  ctx.save(); ctx.translate(0, fy);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+  g.addColorStop(0, 'rgba(243,146,55,.45)'); g.addColorStop(1, 'rgba(243,146,55,0)');
+  ctx.fillStyle = g; circle(ctx, 0, 0, 30); ctx.fill();
+  ctx.globalAlpha *= 0.92;
+  ctx.beginPath(); ctx.moveTo(-13, 2);
+  ctx.quadraticCurveTo(-14, -16, 0, -17); ctx.quadraticCurveTo(14, -16, 13, 2);
+  const w = Math.sin(t * 6) * 3;
+  ctx.quadraticCurveTo(8, 10, 2 + w, 9); ctx.quadraticCurveTo(-4, 20 + w, -12 - w, 24); ctx.quadraticCurveTo(-10, 12, -13, 2);
+  ctx.closePath(); fillStroke(ctx, '#A49A99');
+  ctx.globalAlpha /= 0.92;
+  // Glutpunkte im Rauch
+  ctx.fillStyle = LAVA_L; for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2; circle(ctx, -6 + i * 5 + Math.sin(a) * 2, 4 + Math.cos(a) * 3, 1.3); ctx.fill(); }
+  dot(ctx, 2, -6, 2.6, '#F39237'); dot(ctx, 8.5, -6, 2.3, '#F39237');
+  ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(5.5, 1, 2.2, Math.PI + 0.3, -0.3); ctx.stroke();
+  ctx.restore();
+}
+
+// Glutmaul, der Lavariese: Basalt-Körper, Lava-Bauch, Hörner, glühendes Maul
+function glutmaul(ctx, t) {
+  const sw = Math.sin(t * 1.6) * 0.07, glow = 0.75 + Math.sin(t * 2.5) * 0.25;
+  rr(ctx, -20, -16, 15, 16, 5); fillStroke(ctx, BASALT);
+  rr(ctx, 5, -16, 15, 16, 5); fillStroke(ctx, BASALT);
+  ctx.save(); ctx.translate(-24, -58); ctx.rotate(0.25 - sw); rr(ctx, -8, 0, 16, 38, 6); fillStroke(ctx, BASALT_L);
+  circle(ctx, 0, 40, 9); fillStroke(ctx, BASALT); ctx.restore();
+  // Körper
+  ctx.beginPath(); ctx.moveTo(-26, -14); ctx.quadraticCurveTo(-34, -50, -14, -66); ctx.quadraticCurveTo(8, -74, 24, -60); ctx.quadraticCurveTo(34, -40, 24, -14); ctx.closePath(); fillStroke(ctx, BASALT_L);
+  // Lava-Bauch
+  const g = ctx.createRadialGradient(2, -32, 2, 2, -32, 18); g.addColorStop(0, '#FFF3B0'); g.addColorStop(0.5, LAVA); g.addColorStop(1, '#C4472F');
+  ctx.fillStyle = g; ctx.globalAlpha *= glow; ellipse(ctx, 2, -32, 15, 16); ctx.fill(); ctx.globalAlpha /= glow; ellipse(ctx, 2, -32, 15, 16); ctx.stroke();
+  // Basaltplatten
+  ctx.fillStyle = BASALT;
+  for (const [x0, y0] of [[-18, -52], [-8, -62], [6, -64], [18, -54]]) { rr(ctx, x0 - 5, y0 - 4, 10, 8, 2); ctx.fill(); ctx.stroke(); }
+  // Kopf
+  ctx.save(); ctx.translate(8, -78);
+  rr(ctx, -12, -10, 24, 20, 7); fillStroke(ctx, BASALT_L);
+  tri(ctx, -10, -8, -18, -24, -4, -10); fillStroke(ctx, '#2E2427');
+  tri(ctx, 8, -9, 16, -26, 12, -6); fillStroke(ctx, '#2E2427');
+  dot(ctx, 0, -2, 2.6, LAVA_L); dot(ctx, 7, -2, 2.4, LAVA_L);
+  ctx.fillStyle = `rgba(243,146,55,${glow})`; rr(ctx, -4, 3, 14, 5, 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  flame(ctx, -6, -86, 10, t, 0); flame(ctx, 14, -88, 8, t, 2);
+  // vorderer Arm
+  ctx.save(); ctx.translate(24, -58); ctx.rotate(-0.25 + sw); rr(ctx, -8, 0, 16, 36, 6); fillStroke(ctx, BASALT_L);
+  circle(ctx, 0, 38, 9); fillStroke(ctx, '#C4472F'); ctx.fillStyle = LAVA_L; circle(ctx, 0, 38, 4); ctx.fill(); ctx.restore();
 }

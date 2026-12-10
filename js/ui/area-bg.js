@@ -12,6 +12,7 @@ export function drawAreaBackdrop(ctx, area, W, H, G, t = 0, o = {}) {
   if (A.graveyard) graveyard(ctx, pal, W, G, t, big);
   else if (A.steppe) steppe(ctx, pal, W, G, t, big);
   else if (A.frost) frost(ctx, pal, W, G, t, big);
+  else if (A.volcano) volcano(ctx, pal, W, G, t, big);
   else cave(ctx, pal, W, G, big);
   ctx.restore();
   ctx.fillStyle = pal.ground; ctx.fillRect(0, G, W, H - G);
@@ -108,5 +109,33 @@ function frost(ctx, pal, W, G, t, k) {
   for (let i = 0; i < 18; i++) {
     const x = ((i * 53 + t * 9 + Math.sin(t + i) * 8) % (W + 10)), y = ((i * 37 + t * (14 + (i % 4) * 4)) % (G + 10));
     circle(ctx, x, y, (i % 3) * 0.6 + 1.2); ctx.fill();
+  }
+}
+
+function volcano(ctx, pal, W, G, t, k) {
+  // Vulkan mit glühendem Krater und Rauch
+  const vx = W * 0.68, vw = W * 0.7, vh = 96 * k + 12;
+  ctx.fillStyle = pal.far; ctx.beginPath(); ctx.moveTo(vx - vw / 2, G); ctx.lineTo(vx - vw * 0.1, G - vh); ctx.lineTo(vx + vw * 0.1, G - vh); ctx.lineTo(vx + vw / 2, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = pal.lava; ctx.beginPath(); ctx.moveTo(vx - vw * 0.1, G - vh); ctx.lineTo(vx - vw * 0.05, G - vh * 0.6); ctx.lineTo(vx, G - vh * 0.75); ctx.lineTo(vx + vw * 0.04, G - vh * 0.45); ctx.lineTo(vx + vw * 0.1, G - vh); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    const p = ((t * 0.25 + i / 3) % 1), r = (10 + p * 26) * k + 4;
+    ctx.fillStyle = `rgba(80,64,70,${0.55 * (1 - p)})`; circle(ctx, vx + Math.sin(t + i) * 8 + p * 20, G - vh - p * 60 * k - 8, r); ctx.fill();
+  }
+  // niedrige Felsen vorn
+  ctx.fillStyle = pal.mid;
+  for (const [mx, mw, mh] of [[0.12, 0.34, 40], [0.95, 0.26, 30]]) {
+    const x = W * mx, w = W * mw, hh = mh * k + 6;
+    ctx.beginPath(); ctx.moveTo(x - w / 2, G); ctx.lineTo(x - w * 0.15, G - hh); ctx.lineTo(x + w * 0.2, G - hh * 0.8); ctx.lineTo(x + w / 2, G); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // Lavarinnen am Boden
+  ctx.fillStyle = pal.lava;
+  for (const [cx, cw] of [[0.3, 0.16], [0.78, 0.12]]) { ellipse(ctx, W * cx, G - 1, W * cw / 2, 3 * k + 1.5); ctx.fill(); }
+  ctx.fillStyle = pal.lavaLight;
+  for (const [cx, cw] of [[0.3, 0.16], [0.78, 0.12]]) { ellipse(ctx, W * cx, G - 1, W * cw / 5, 1.5 * k + 0.8); ctx.fill(); }
+  // aufsteigende Funken
+  ctx.fillStyle = pal.lavaLight;
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 61 + Math.sin(t * 1.5 + i) * 10) % W, y = G - ((i * 29 + t * (18 + (i % 3) * 6)) % (G + 10));
+    circle(ctx, x, y, (i % 3) * 0.5 + 1); ctx.fill();
   }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0 – Kapitel 2, Teil 1: Glutschlund
+- Höchststufe 20 (Stufe 11–20 braucht deutlich mehr Erfahrung und Gold), Fähigkeiten bis Rang 5 (Hilfs-Fähigkeiten bekommen eigene Verbesserungen auf Rang 4/5).
+- Gebiet 5 Glutschlund (Stufe 10–20): Glutsalamander, Feuerkobold, Lavagolem (Panzer, Lavaschwall), Aschegeist (Geist). Feuerwesen: Eis stark, Feuer schwach.
+- Boss Glutmaul, der Lavariese: wird jede Runde heißer (+12 % Schaden, bis 6×), Eis oder Betäuben kühlen ihn ab; Vulkanausbruch auf alle; ruft Salamander.
+- Glutschuppe: seltenes Material vom Boss (35 %, Erstsieg sicher), für die kommende Entwicklung der Helden. In der Tasche unter „Besondere Materialien“.
+- Frosttrank (Kräuterhütte), drei neue Ereignisse, Weltkarte mit 5 Gebieten, Erfolge „Abgekühlt“ und „Ganz oben“ (Stufe 20).
+- Wer Glitzerkralle schon besiegt hat, hat den Glutschlund sofort offen. Heldenmodus bleibt bei den Gebieten 1–4.
+
 ## 0.25.4
 - Fähigkeits-Punkte: Es zählen nur noch Punkte, die sich verteilen lassen (4 Fähigkeiten × 2 Ränge = 8). Kein ⬆ mehr bei Stufe-10-Helden mit vollen Fähigkeiten; Aufstiegs-Fenster sagt „Alle Fähigkeiten voll“ statt grauer Knöpfe.
 

@@ -2,7 +2,7 @@
 // Plätze: 1 = vorne (zur Mitte), 4 = hinten.
 
 export const TAC = {
-  maxLevel: 10,          // Höchststufe im neuen System (vorläufig)
+  maxLevel: 20,          // Höchststufe (Kapitel 2: Stufe 11–20 ab dem Glutschlund)
   speedRoll: 2,          // Zufall auf Tempo bei der Zugreihenfolge (0..speedRoll)
   crit: 0.08, critMult: 1.5,
   markMult: 1.5,         // Markiertes Ziel nimmt mehr Schaden
@@ -206,6 +206,7 @@ export const TAC_DUOS = [
 export const TAC_SUPPLIES = {
   heiltrank:  { name: 'Heiltrank', icon: '🧪', target: 'ally', heal: [12, 15], desc: 'Heilt einen Verbündeten, weckt auch Gefallene auf.' },
   feuertrank: { name: 'Feuertrank', icon: '💥', target: 'enemy', reach: ALL, dmg: [8, 11], element: 'feuer', desc: 'Feuer-Wurf auf einen beliebigen Gegner.' },
+  frosttrank: { name: 'Frosttrank', icon: '🧊', target: 'enemy', reach: ALL, dmg: [8, 11], element: 'eis', desc: 'Eis-Wurf auf einen beliebigen Gegner. Stark gegen Feuerwesen.' },
   verband:    { name: 'Verband', icon: '🩹', target: 'ally', heal: [6, 8], cleanse: true, desc: 'Kleine Heilung, entfernt Gift und Verlangsamung. Weckt keine Gefallenen auf.' },
 };
 export const TAC_START_SUPPLIES = { heiltrank: 2, feuertrank: 1, verband: 1 };
@@ -294,6 +295,27 @@ export const TAC_ENEMIES = {
     { id: 'luftholen', name: 'Holt tief Luft …', icon: '⏳', charge: 'frostatem', weight: 3, every: 3 },
     { id: 'kristallruf', name: 'Lässt Eiskristalle klirren', icon: '💎', summon: 'eiskobold', weight: 5, maxCount: { eiskobold: 2 }, cooldown: 3 } ],
     special: { frostatem: { id: 'frostatem', name: 'Frostatem!', icon: '🌨️', reach: [1, 2, 3, 4], all: true, dmg: [7, 9], slow: 2 } } },
+
+  // ---------- Glutschlund (Feuerwesen: Eis stark, Feuer schwach; Aschegeister sind Geister: Waffen nur halb) ----------
+  glutsalamander: { hp: 20, speed: 6, moves: [
+    { id: 'glutbiss', name: 'Glutbiss', icon: '🦎', reach: [1, 2], dmg: [7, 9], weight: 3 },
+    { id: 'funkenspucke', name: 'Funkenspucke', icon: '✨', reach: [2, 3], dmg: [5, 7], weight: 1 } ] },
+  feuerkobold: { hp: 15, speed: 6, moves: [
+    { id: 'feuerwurf', name: 'Feuerwurf', icon: '🔥', reach: [2, 3, 4], dmg: [7, 9], weight: 2 },
+    { id: 'funkenregen', name: 'Funkenregen', icon: '🎇', reach: [1, 2, 3, 4], all: true, dmg: [3, 4], weight: 1, cooldown: 2 } ] },
+  lavagolem: { hp: 38, speed: 1, armor: 0.5, moves: [
+    { id: 'magmafaust', name: 'Magmafaust', icon: '👊', reach: [1, 2], dmg: [9, 12], weight: 3 },
+    { id: 'aufgluehen', name: 'Glüht auf …', icon: '⏳', charge: 'lavaschwall', weight: 2, every: 3 } ],
+    special: { lavaschwall: { id: 'lavaschwall', name: 'Lavaschwall!', icon: '🌋', reach: [1, 2], all: true, dmg: [13, 16] } } },
+  aschegeist: { hp: 15, speed: 7, dodge: 0.15, moves: [
+    { id: 'aschewolke', name: 'Aschewolke', icon: '🌫️', reach: [1, 2, 3, 4], dmg: [4, 6], slow: 1, weight: 2 },
+    { id: 'glutblick', name: 'Glutblick', icon: '👁️', reach: [2, 3, 4], dmg: [6, 8], weight: 1 } ] },
+  // heat: wird jede eigene Runde heißer (+12 % Schaden je Stufe). Eis oder Betäuben kühlen ihn wieder ab.
+  glutmaul: { hp: 300, speed: 3, boss: true, rage: true, armor: 0.25, heat: 0.12, heatMax: 6, moves: [
+    { id: 'lavafaust', name: 'Lavafaust', icon: '⚔️', reach: [1, 2], dmg: [12, 15], weight: 3 },
+    { id: 'schoepfen', name: 'Schöpft Lava …', icon: '⏳', charge: 'ausbruch', weight: 3, every: 4 },
+    { id: 'ruft', name: 'Ruft Salamander', icon: '🦎', summon: 'glutsalamander', weight: 5, maxCount: { glutsalamander: 2 }, cooldown: 3 } ],
+    special: { ausbruch: { id: 'ausbruch', name: 'Vulkanausbruch!', icon: '🌋', reach: [1, 2, 3, 4], all: true, dmg: [9, 11] } } },
 };
 
 // Raumtypen auf der Karte
@@ -407,8 +429,34 @@ export const TAC_AREAS = {
              chest: ['Eingefrorene Kiste', 'Verlassenes Bergcamp'], rest: ['Warme Quelle', 'Windstille Hütte'], event: ['Glitzern im Schnee', 'Steiler Grat'], boss: ['Glitzerkralles Hort'] },
     events: ['eisgrotte', 'quelle', 'spalte', 'schrein', 'bruecke'],
     won: 'Glitzerkralle ist besiegt! Der Hort glitzert – und der Gipfel gehört euch.' },
+  5: { name: 'Glutschlund', short: 'den Schlund', level: '10–20', scale: { hp: 4, dmg: 3.7 }, reward: 3.6, xp: 6,
+    entry: ['glutsalamander', 'glutsalamander', 'feuerkobold'],
+    fights: [
+      ['glutsalamander', 'glutsalamander', 'feuerkobold'],
+      ['lavagolem', 'glutsalamander', 'aschegeist'],
+      ['glutsalamander', 'aschegeist', 'feuerkobold'],
+      ['lavagolem', 'feuerkobold', 'feuerkobold'],
+      ['glutsalamander', 'glutsalamander', 'aschegeist'],
+      ['aschegeist', 'aschegeist', 'feuerkobold'],
+    ],
+    elites: [
+      { enemies: ['lavagolem', 'glutsalamander', 'feuerkobold', 'feuerkobold'], elite: 0 },
+      { enemies: ['glutsalamander', 'glutsalamander', 'aschegeist', 'feuerkobold'], elite: 1 },
+      { enemies: ['lavagolem', 'aschegeist', 'aschegeist', 'feuerkobold'], elite: 0 },
+    ],
+    boss: ['glutmaul', 'glutsalamander', 'feuerkobold'],
+    names: { fight: ['Aschefeld', 'Lavarinne', 'Schwefelgrube', 'Glühende Halle', 'Schlackenhang'], elite: ['Golemschmiede', 'Koboldnest', 'Feuerkessel'],
+             chest: ['Verkohlte Truhe', 'Zwergenkiste'], rest: ['Kühle Höhle', 'Erkaltete Lava'], event: ['Rauchsäule', 'Seltsames Glühen'], boss: ['Glutmauls Kessel'] },
+    events: ['lavafluss', 'esse', 'aschenregen', 'schrein', 'bruecke'],
+    material: 'glutschuppe',
+    won: 'Glutmaul ist besiegt! Der Vulkan grollt nur noch leise.' },
 };
-export const TAC_MAX_AREA = 4;
+export const TAC_MAX_AREA = 5;
+// Entwicklungs-Materialien: selten vom Boss eines Gebiets (der Erstsieg gibt sicher eins)
+export const TAC_MATERIALS = {
+  glutschuppe: { name: 'Glutschuppe', icon: '🔶', chance: 0.35,
+    text: 'Eine glühende Schuppe von Glutmaul. Damit können sich Helden später weiterentwickeln.' },
+};
 // Erster Sieg über einen Gebiets-Boss: einmaliger Bonus (Gold × Gebiets-Belohnung, sicheres Teil dieser Seltenheit)
 export const TAC_FIRST_CLEAR = { gold: 120, rarity: 3 };
 
@@ -553,6 +601,34 @@ export const TAC_EVENTS = {
       { label: 'Umweg gehen', outcomes: [{ p: 1, text: 'Lang und kalt, aber sicher.' }] },
     ],
   },
+  lavafluss: {
+    title: 'Ein Lavafluss',
+    text: 'Ein Strom aus glühender Lava versperrt den Weg. Ein paar schwarze Steine ragen heraus – oder ihr wartet, bis er abkühlt.',
+    options: [
+      { label: 'Über die Steine springen', outcomes: [
+        { p: 0.6, text: 'Geschafft! Am anderen Ufer liegt eine verkohlte Kiste mit Vorräten.', supply: { heiltrank: 1, frosttrank: 1 } },
+        { p: 0.4, text: 'Ein Stein wackelt. Heiße Füße für alle.', dmg: 0.18 } ] },
+      { label: 'Warten', outcomes: [{ p: 1, text: 'Die Lava erkaltet langsam. Ihr ruht euch derweil aus.', heal: 0.15 }] },
+    ],
+  },
+  esse: {
+    title: 'Eine alte Zwergen-Esse',
+    text: 'In einer Felsnische steht eine verlassene Esse, noch warm. Auf dem Amboss liegt eine Zeichnung von einem riesigen Lavawesen.',
+    options: [
+      { label: 'Zeichnung studieren', outcomes: [{ p: 1, text: 'Fizzwick liest die Notizen am Rand. „Er wird immer heißer … und Kälte bringt ihn zur Ruhe.“', secret: true }] },
+      { label: 'Waffen nachschärfen', outcomes: [{ p: 1, text: 'Funken sprühen. Im nächsten Kampf trefft ihr 2 Runden lang härter.', buff: 2 }] },
+    ],
+  },
+  aschenregen: {
+    title: 'Ascheregen',
+    text: 'Aus dem Krater regnet feine graue Asche. Man sieht kaum die eigene Hand.',
+    options: [
+      { label: 'Weitergehen', outcomes: [
+        { p: 0.5, text: 'Ihr tastet euch durch und findet einen Kühltrank im Staub.', supply: { frosttrank: 1 } },
+        { p: 0.5, text: 'Husten, Augenbrennen, aber ihr kommt durch.', dmg: 0.12 } ] },
+      { label: 'Unterstellen', outcomes: [{ p: 1, text: 'Unter einem Felsdach wartet ihr den Regen ab.', heal: 0.1 }] },
+    ],
+  },
 };
 
 // Boss-Steckbrief: Werte und einfache Angriffe sind sofort bekannt, die Geheimnisse lernt man
@@ -594,6 +670,15 @@ export const TAC_BOSS_LORE = {
       { id: 'wut', text: '😡 Unter der Hälfte ihrer LP macht sie 30 % mehr Schaden.' },
     ],
   },
+  glutmaul: {
+    hint: 'Glutmaul brodelt wie der Vulkan selbst. Je länger der Kampf dauert, desto heißer wird es. Was kühlt so einen Riesen ab?',
+    secrets: [
+      { id: 'hitze', text: '🌡️ Jede Runde wird er heißer und macht 12 % mehr Schaden (bis zu 6×). Ein Treffer mit Eis oder Betäuben kühlt ihn wieder ganz ab.' },
+      { id: 'ausbruch', text: '⏳ „Schöpft Lava“ kündigt einen Vulkanausbruch auf die ganze Gruppe an. Betäuben unterbricht ihn.' },
+      { id: 'rufen', text: '🦎 Er ruft Glutsalamander, bis zwei neben ihm stehen.' },
+      { id: 'wut', text: '😡 Unter der Hälfte seiner LP macht er 30 % mehr Schaden.' },
+    ],
+  },
 };
 
 // Wer kommentiert was (Bildkarten). hero: bevorzugter Sprecher, sonst jemand aus der Gruppe.
@@ -607,6 +692,7 @@ export const TAC_LINES = {
     2: [{ hero: 'sela', text: 'Rasselbein ruht. Endlich können die Toten schlafen.' }],
     3: [{ hero: 'bruno', text: 'Grimmzahns Horde ist zerstreut. Die Steppe atmet auf!' }],
     4: [{ hero: 'fizzwick', text: 'Ein Drache! Wir haben einen echten Drachen besiegt! Das glaubt uns im Dorf keiner.' }],
+    5: [{ hero: 'bruno', text: 'Glutmaul ist abgekühlt. Und ich auch, endlich.' }],
   },
   ready:  [{ hero: 'bruno', text: 'Aufstellung prüfen, dann los!' }, { hero: 'wren', text: 'Ich hab sie im Blick.' }],
   bossReady: [{ hero: 'bruno', text: 'Da ist er. Denkt an das, was wir über ihn wissen.' }],
@@ -626,6 +712,9 @@ export const TAC_LINES = {
     quelle: { hero: 'sela', text: 'Warmes Wasser! Wer hätte das hier oben gedacht.' },
     spalte: { hero: 'wren', text: 'Ich geh zuerst. Ich bin die Leichteste.' },
     sturm: { hero: 'bruno', text: 'Augen zu und durch. Oder lieber nicht durch?' },
+    lavafluss: { hero: 'wren', text: 'Springen? Ich spring zuerst. Nicht nachmachen, Bruno.' },
+    esse: { hero: 'fizzwick', text: 'Eine Zwergen-Esse! Hier wurde mal etwas Großes geschmiedet.' },
+    aschenregen: { hero: 'sela', text: 'Tücher vor den Mund. Und nah beieinander bleiben.' },
   },
 };
 
@@ -634,13 +723,15 @@ export const TAC_GROWTH = {
   base: 0.9,             // Stufe 1 hat 90 % der Grundwerte aus TAC_HEROES
   hpPerLevel: 0.09,      // +9 % LP je Stufe
   dmgPerLevel: 0.08,     // +8 % Schaden und Heilung je Stufe
-  rankBonus: 0.2,        // Fähigkeits-Rang 2/3: +20 %/+40 % Schaden bzw. Heilung (dazu TAC_RANKS)
-  maxRank: 3,
+  rankBonus: 0.2,        // je Fähigkeits-Rang über 1: +20 % Schaden bzw. Heilung (dazu TAC_RANKS)
+  maxRank: 5,
   // Erfahrung bis zur nächsten Stufe (Index = aktuelle Stufe)
-  xpNeed: [0, 60, 110, 170, 240, 320, 410, 510, 620, 740],
+  xpNeed: [0, 60, 110, 170, 240, 320, 410, 510, 620, 740,
+    1000, 1250, 1500, 1800, 2100, 2450, 2800, 3200, 3600, 4000],   // Stufe 11–20 dauert spürbar länger
   // Gold-Kosten fürs Aufsteigen (Index = aktuelle Stufe)
-  goldCost: [0, 20, 40, 65, 95, 130, 170, 215, 265, 320],
-  areaCap: { 1: 3, 2: 5, 3: 7, 4: 10 },     // über dieser Stufe gibt das Gebiet nur noch wenig Erfahrung
+  goldCost: [0, 20, 40, 65, 95, 130, 170, 215, 265, 320,
+    380, 450, 530, 620, 720, 830, 950, 1080, 1220, 1380],
+  areaCap: { 1: 3, 2: 5, 3: 7, 4: 12, 5: 20 },     // über dieser Stufe gibt das Gebiet nur noch wenig Erfahrung
   overCap: 0.25,
   // Erfahrung je geschafftem Raum, für jeden Helden der Gruppe (auch bei späterer Niederlage behalten)
   xp: { fight: 10, elite: 22, boss: 60, chest: 0, rest: 0, event: 4 },
@@ -704,8 +795,24 @@ export const TAC_RANKS = {
   sporen:      { 2: { poison: 4 }, 3: { poison: 5, turns: 4 } },
   spottvers:   { 3: { mark: 3 } },
   schlaflied:  { 3: { cd: 2 } },
-  kriegslied:  { 2: { buff: 0.3 }, 3: { buff: 0.35, turns: 3 } },
+  kriegslied:  { 2: { buff: 0.3 }, 3: { buff: 0.35, turns: 3 }, 4: { buff: 0.4 }, 5: { buff: 0.45, cd: 2 } },
 };
+// Ränge 4–5 (Kapitel 2): Schaden/Heilung steigt ohnehin, Hilfs-Fähigkeiten bekommen hier eigene Verbesserungen
+for (const [k, v] of Object.entries({
+  eiserner: { 4: { guard: 0.65 }, 5: { guard: 0.7, cd: 2 } },
+  segen: { 4: { buff: 0.55 }, 5: { buff: 0.6, cd: 2 } },
+  rauchbombe: { 4: { blind: 4 }, 5: { blind: 5 } },
+  schutzschild: { 4: { guard: 0.65 }, 5: { guard: 0.7, cd: 2 } },
+  baer: { 4: { bear: 5 }, 5: { bear: 5, cd: 2 } },
+  frostnova: { 5: { slow: 4 } },
+  giftklinge: { 4: { poison: 6 }, 5: { poison: 7, turns: 5 } },
+  sporen: { 4: { poison: 6 }, 5: { poison: 7, turns: 5 } },
+  ranken: { 5: { slow: 4 } },
+  adlerauge: { 5: { mark: 4 } },
+  spottvers: { 5: { mark: 4 } },
+  kettenblitz: { 5: { chain: 4 } },
+  doppelschuss: { 5: { hits: 4 } },
+})) Object.assign(TAC_RANKS[k] ||= {}, v);
 
 // ---------- Schritt 3: Dorf (Schatztruhe, Taverne mit Missionen/Söldnern, Tempel, Kräuterhütte) ----------
 export const TAC_VILLAGE = {
@@ -735,7 +842,7 @@ export const TAC_VILLAGE = {
   mercs: { cost: 60, max: [0, 1, 2, 3, 4, 5], names: ['Hagen', 'Ida', 'Bertel', 'Runa', 'Matz', 'Elske', 'Torf', 'Wilma'] },
   temple: { injuryCut: 0.5, costCut: 0.15 }, // je Stufe über 1: −0,5 Std. Verletzung, −15 % Heilkosten
   // Kräuterhütte: Rezepte (Kräuter, Gold). Ab Stufe 3 kostet alles 1 Kraut weniger, ab Stufe 5 noch eins.
-  recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 } },
+  recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 }, frosttrank: { herbs: 3, gold: 15 } },
   herbCut: [0, 0, 0, 1, 1, 2],
   startStock: { heiltrank: 3, feuertrank: 1, verband: 2 },
   startHerbs: 8,
@@ -792,8 +899,10 @@ export const TAC_ACHIEVEMENTS = [
   { id: 'boss2', icon: '💀', name: 'Ruhe in Frieden', text: 'Besiege Rasselbein', check: 'boss', arg: 2, goal: 1, gold: 200 },
   { id: 'boss3', icon: '🪓', name: 'Steppenwind', text: 'Besiege Grimmzahn', check: 'boss', arg: 3, goal: 1, gold: 300 },
   { id: 'boss4', icon: '🐉', name: 'Drachenbezwinger', text: 'Besiege Glitzerkralle', check: 'boss', arg: 4, goal: 1, gold: 500 },
+  { id: 'boss5', icon: '🌋', name: 'Abgekühlt', text: 'Besiege Glutmaul', check: 'boss', arg: 5, goal: 1, gold: 800 },
   { id: 'heroes', icon: '🤝', name: 'Volle Taverne', text: 'Wirb alle Helden an', check: 'heroes', goal: 8, gold: 300 },
-  { id: 'lvl10', icon: '⭐', name: 'Ganz oben', text: 'Bringe einen Helden auf Stufe 10', check: 'level', goal: 10, gold: 300 },
+  { id: 'lvl10', icon: '⭐', name: 'Zweistellig', text: 'Bringe einen Helden auf Stufe 10', check: 'level', goal: 10, gold: 300 },
+  { id: 'lvl20', icon: '🌟', name: 'Ganz oben', text: 'Bringe einen Helden auf Stufe 20', check: 'level', goal: 20, gold: 1500 },
   { id: 'stadt', icon: '🏘️', name: 'Stadtrecht', text: 'Baue das Dorf zur Stadt aus', check: 'epoch', goal: 1, gold: 200 },
   { id: 'burg', icon: '🏰', name: 'Burgherr', text: 'Baue die Stadt zur Burg aus', check: 'epoch', goal: 2, gold: 500 },
   { id: 'plus6', icon: '⚒️', name: 'Meisterstück', text: 'Schmiede ein Teil auf +6', check: 'plus', goal: 6, gold: 300 },
@@ -812,6 +921,7 @@ export const TAC_ACHIEVEMENTS = [
 // bossMoves geben jedem Boss einen neuen Trick (moves + special wie bei TAC_ENEMIES).
 export const TAC_HARD = {
   unlock: 4,
+  maxArea: 4,             // Heldenmodus gibt es (vorerst) nur für die Gebiete 1–4
   name: 'Heldenmodus', icon: '🔥',
   scale: { 1: { hp: 3.1, dmg: 2.8 }, 2: { hp: 3.2, dmg: 2.85 }, 3: { hp: 3.3, dmg: 2.9 }, 4: { hp: 3.6, dmg: 3.15 } },
   reward: 2,          // × Beute-Gold

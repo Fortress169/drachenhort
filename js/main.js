@@ -21,6 +21,7 @@ import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
 let { state } = Save.load();
+WD.normalize(state);
 function persist() { HS.syncRun(state); Save.save(state); }
 
 const getState = () => state;
@@ -157,6 +158,8 @@ function openDebug() {
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
       btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
+      btn('Glutschlund öffnen', () => { for (const a of [1, 2, 3, 4]) state.progress.cleared[a] ||= 1; WD.normalize(state); toast('🌋 Glutschlund offen – auf der Karte'); }),
+      btn('+1 Glutschuppe', () => { WD.addMaterial(state, 'glutschuppe', 1); toast('🔶 +1 Glutschuppe'); }),
       btn('Heldenmodus öffnen', () => { state.progress.unlocked = 4; for (const a of [1, 2, 3, 4]) state.progress.cleared[a] ||= 1; toast('🔥 Heldenmodus offen – Umschalter auf der Abenteuer-Seite'); }),
       btn('Aufgaben fertig', () => { for (const t of QS.daily(state).tasks) t.have = t.n; toast('Tagesaufgaben erfüllt – abholen über 📜'); }),
       btn('Neue Tagesaufgaben', () => { state.quests.day = ''; QS.daily(state); toast('Neuer Tag, neue Aufgaben'); }),

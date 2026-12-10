@@ -1,6 +1,6 @@
 // Abenteuer-Startseite = Karte des Gebiets. Spalten sind die Stufen 1-1 … 1-6, darin 1–3 Räume.
 // Dein Weg leuchtet; den nächsten Raum tippst du direkt an, START geht hinein. Nach jeder Stufe kommst du hierher zurück.
-import { TAC_RUN, TAC_ROOMS, TAC_ITEMS, TAC_HARD } from '../config/tactics.js';
+import { TAC_RUN, TAC_ROOMS, TAC_ITEMS, TAC_HARD, TAC_MATERIALS } from '../config/tactics.js';
 import { ENEMIES, HEROES } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -21,7 +21,8 @@ export function rewardText(type, area = 1, first = false) {
   if (!g) return type === 'rest' ? 'Rast: heilt die Gruppe' : type === 'event' ? 'Überraschung' : '';
   const it = !item ? '' : item.chance >= 1 ? ' + sicher Ausrüstung' : ` + ${Math.round(item.chance * 100)} % Ausrüstung`;
   const sup = type === 'elite' ? ` + ${R.eliteReward} Vorräte` : type === 'chest' ? ` + ${R.chest[0]}–${R.chest[1]} Vorräte` : '';
-  return `💰 ${g[0]}–${g[1]} Gold${sup}${it}${area?.hard && type === 'boss' ? ' (episch)' : ''}${first && type === 'boss' ? ' + 🏆 Erstsieg-Bonus' : ''}`;
+  const mk = type === 'boss' && !area?.hard && T.areaDef(area).material, mat = mk ? ` + ${Math.round(TAC_MATERIALS[mk].chance * 100)} % ${TAC_MATERIALS[mk].icon} ${TAC_MATERIALS[mk].name}` : '';
+  return `💰 ${g[0]}–${g[1]} Gold${sup}${it}${area?.hard && type === 'boss' ? ' (episch)' : ''}${mat}${first && type === 'boss' ? ' + 🏆 Erstsieg-Bonus' : ''}`;
 }
 
 export function createHome({ getState, persist, openRun, collectChest, openQuests }) {
@@ -39,7 +40,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     const s = getState();
     const a = s.progress.area || 1;
     // Neuer Lauf, wenn keiner da ist – oder wenn auf der Weltkarte ein anderes Gebiet gewählt wurde und noch nichts begonnen ist
-    const hard = WD.hardOn(s);
+    const hard = WD.hardOn(s) && WD.hardArea(a);
     if (!T.isCurrentRun(s.tactics) || (s.tactics.phase === 'prep' && ((s.tactics.area || 1) !== a || !!s.tactics.hard !== hard))) { s.tactics = T.newRun(a, hard); sel = -1; persist(); }
     return s.tactics;
   }
@@ -94,7 +95,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       : won ? `${area.name} ${won}× befreit` : `Besiege ${ENEMIES[T.bossKey(r)].name} auf Stufe ${stageName(r.map.length - 1)}.`;
     infoEl.replaceChildren(...[
       h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2)),
-      WD.hardOpen(s) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
+      WD.hardOpen(s) && WD.hardArea(r.area) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, '⚔️ Normal'),
         h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, `🔥 ${TAC_HARD.name}`)) : null,
       WD.hardOpen(s) && r.phase === 'prep' && r.hard ? modeInfo(r) : null,

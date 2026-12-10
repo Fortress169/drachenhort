@@ -90,6 +90,19 @@ export const AREAS = [
     ],
     boss: 'glitzerkralle',
   },
+  {
+    id: 'glutschlund',
+    name: 'Glutschlund',
+    short: 'Schlund',
+    volcano: true,
+    palette: {
+      skyTop: '#5A3A44', skyBottom: '#D9774A',
+      far: '#6B4E52', mid: '#584045', near: '#45343A',
+      ground: '#4E3E40', groundTop: '#8A5A4A', lava: '#F39237', lavaLight: '#FFD166', rock: '#3A2E33',
+    },
+    pools: [],
+    boss: 'glutmaul',
+  },
 ];
 
 // hp/atk sind Multiplikatoren auf die Stufenwerte, interval = Sekunden pro Angriff
@@ -146,6 +159,13 @@ export const ENEMIES = {
                    iceArmor: { reduce: 0.94, melt: 6 },
                    // Frostatem: trifft die ganze Gruppe und lässt sie langsamer angreifen
                    breath: { every: 12, dmg: 0.4, slow: 0.25, slowTime: 3, label: 'Frostatem!' } },
+  // Glutschlund (feuerwesen: Eis stark, Feuer schwach)
+  glutsalamander: { name: 'Glutsalamander', kind: 'feuerwesen', hp: 1, atk: 1, interval: 1 },
+  feuerkobold:    { name: 'Feuerkobold', kind: 'feuerwesen', hp: 1, atk: 1, interval: 1, backline: true },
+  lavagolem:      { name: 'Lavagolem', kind: 'riese', tags: ['feuerwesen', 'gepanzert'], hp: 1, atk: 1, interval: 1 },
+  aschegeist:     { name: 'Aschegeist', kind: 'feuerwesen', tags: ['geist'], hp: 1, atk: 1, interval: 1, flying: true },
+  glutmaul:       { name: 'Glutmaul', title: 'Der Lavariese', kind: 'riese', tags: ['feuerwesen', 'gepanzert'], scale: 1.4,
+                    hp: 1, atk: 1, interval: 2, boss: true },
 };
 
 // Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf:

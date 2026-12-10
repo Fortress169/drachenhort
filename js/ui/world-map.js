@@ -9,9 +9,9 @@ import { drawEnemy, drawHero, INK, circle, ellipse } from './sprites.js';
 import { h, setText } from './dom.js';
 
 // Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
-const SPOTS = { 1: { x: 0.27, y: 0.83 }, 2: { x: 0.73, y: 0.6 }, 3: { x: 0.27, y: 0.37 }, 4: { x: 0.73, y: 0.14 } };
-const SOON = { 4: { level: '7–10' } };
-const IDS = [1, 2, 3, 4];
+const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 } };
+const SOON = {};
+const IDS = [1, 2, 3, 4, 5];
 
 // canTravel(n): darf die Gruppe dorthin (zeigt sonst selbst einen Hinweis)? travel(n): Gebiet wechseln. enter(): Gebiet betreten.
 export function createWorldMap({ getState, canTravel, travel, enter }) {
@@ -32,7 +32,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     if (!canTravel(n)) return;
     walk = { from: cur, to: n, segs: route(cur, n), p: 0 };
   }
-  const rad = (w, hh) => Math.min(w * 0.17, hh * 0.1);
+  const rad = (w, hh) => Math.min(w * 0.17, hh * 0.085);
   const name = (n) => (TAC_AREAS[n]?.name || AREAS[n].name);
   const bossOf = (n) => (TAC_AREAS[n] ? T.bossKey(n) : AREAS[n].boss);
   const level = (n) => TAC_AREAS[n]?.level || SOON[n]?.level || '?';
@@ -62,9 +62,9 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
   }
 
   function ground(ctx) {
-    // von unten nach oben: Wiese → Dämmerung → Steppe → Schnee
+    // von unten nach oben: Wiese → Dämmerung → Steppe → Schnee → Vulkan
     const g = ctx.createLinearGradient(0, Hh, 0, 0);
-    g.addColorStop(0, '#7FA86C'); g.addColorStop(0.3, '#8F8DB0'); g.addColorStop(0.55, '#D7A877'); g.addColorStop(0.8, '#C9DDEC'); g.addColorStop(1, '#EAF3FA');
+    g.addColorStop(0, '#7FA86C'); g.addColorStop(0.25, '#8F8DB0'); g.addColorStop(0.45, '#D7A877'); g.addColorStop(0.62, '#C9DDEC'); g.addColorStop(0.74, '#EAF3FA'); g.addColorStop(0.8, '#B98A7A'); g.addColorStop(1, '#5A3A44');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
     // Hügelbänder
     const band = (y, amp, col, ph) => {
@@ -72,20 +72,26 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
       for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, y + Math.sin(x / 47 + ph) * amp + Math.sin(x / 19 + ph * 2) * amp * 0.3);
       ctx.lineTo(W, Hh); ctx.closePath(); ctx.fill();
     };
-    band(Hh * 0.47, 8, 'rgba(201,138,99,.45)', 1);
-    band(Hh * 0.7, 7, 'rgba(110,104,152,.45)', 2);
-    band(Hh * 0.92, 6, 'rgba(94,148,80,.6)', 3);
-    // Berge oben
+    band(Hh * 0.58, 8, 'rgba(201,138,99,.45)', 1);
+    band(Hh * 0.76, 7, 'rgba(110,104,152,.45)', 2);
+    band(Hh * 0.93, 6, 'rgba(94,148,80,.6)', 3);
+    // Schneeberge
     ctx.strokeStyle = 'rgba(59,42,47,.45)'; ctx.lineWidth = 2;
-    for (const [x, w, hh] of [[0.12, 0.3, 0.16], [0.42, 0.26, 0.12], [0.95, 0.34, 0.2]]) {
-      ctx.fillStyle = '#A5C3DC'; ctx.beginPath(); ctx.moveTo((x - w / 2) * W, Hh * 0.27); ctx.lineTo(x * W, Hh * (0.27 - hh)); ctx.lineTo((x + w / 2) * W, Hh * 0.27); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#F4F8FC'; ctx.beginPath(); ctx.moveTo((x - w * 0.14) * W, Hh * (0.27 - hh * 0.62)); ctx.lineTo(x * W, Hh * (0.27 - hh)); ctx.lineTo((x + w * 0.14) * W, Hh * (0.27 - hh * 0.62)); ctx.closePath(); ctx.fill();
+    const base = 0.42;
+    for (const [x, w, hh] of [[0.12, 0.3, 0.12], [0.42, 0.26, 0.09], [0.95, 0.34, 0.14]]) {
+      ctx.fillStyle = '#A5C3DC'; ctx.beginPath(); ctx.moveTo((x - w / 2) * W, Hh * base); ctx.lineTo(x * W, Hh * (base - hh)); ctx.lineTo((x + w / 2) * W, Hh * base); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F4F8FC'; ctx.beginPath(); ctx.moveTo((x - w * 0.14) * W, Hh * (base - hh * 0.62)); ctx.lineTo(x * W, Hh * (base - hh)); ctx.lineTo((x + w * 0.14) * W, Hh * (base - hh * 0.62)); ctx.closePath(); ctx.fill();
     }
+    // Vulkan oben rechts mit Glut
+    ctx.fillStyle = '#4A3B3F'; ctx.beginPath(); ctx.moveTo(0.5 * W, Hh * 0.24); ctx.lineTo(0.7 * W, Hh * 0.04); ctx.lineTo(0.8 * W, Hh * 0.04); ctx.lineTo(1.02 * W, Hh * 0.24); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#F39237'; ctx.beginPath(); ctx.moveTo(0.7 * W, Hh * 0.04); ctx.lineTo(0.73 * W, Hh * 0.12); ctx.lineTo(0.76 * W, Hh * 0.08); ctx.lineTo(0.8 * W, Hh * 0.04); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 3; i++) { const p = (t * 0.2 + i / 3) % 1; ctx.fillStyle = `rgba(90,70,76,${0.5 * (1 - p)})`; circle(ctx, 0.75 * W + p * 30, Hh * (0.03 - p * 0.05), 8 + p * 18); ctx.fill(); }
     // Bäumchen, Gräser, Kakteen-Felsen als Streudeko
     for (let i = 0; i < 26; i++) {
-      const x = ((i * 97) % 100) / 100 * W, y = Hh * (0.3 + ((i * 53) % 70) / 100);
+      const x = ((i * 97) % 100) / 100 * W, y = Hh * (0.05 + ((i * 53) % 95) / 100);
       if (Object.values(SPOTS).some((sp) => Math.hypot(x - sp.x * W, (y - sp.y * Hh)) < rad(W, Hh) * 1.6)) continue;
-      if (y > Hh * 0.72) { ctx.fillStyle = '#5E9450'; circle(ctx, x, y - 8, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7A5A3A'; ctx.fillRect(x - 1.5, y - 2, 3, 5); }
+      if (y < Hh * 0.26) { ctx.fillStyle = '#3A2E33'; ellipse(ctx, x, y, 7, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#F39237'; ellipse(ctx, x, y - 1, 3, 1.5); ctx.fill(); }
+      else if (y > Hh * 0.72) { ctx.fillStyle = '#5E9450'; circle(ctx, x, y - 8, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7A5A3A'; ctx.fillRect(x - 1.5, y - 2, 3, 5); }
       else if (y > Hh * 0.5) { ctx.fillStyle = '#57527E'; ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.closePath(); ctx.fill(); ctx.fillRect(x - 6, y - 10, 12, 2); }
       else { ctx.fillStyle = '#B4704C'; ellipse(ctx, x, y, 7, 4); ctx.fill(); ctx.stroke(); }
     }

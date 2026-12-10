@@ -1,5 +1,5 @@
 // Helden-Tab (Porträt-Raster → Heldenseite) und Tasche (Ausrüstung). Nur Darstellung, Logik in game/heroes.js und game/items.js.
-import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TRAITS } from '../config/tactics.js';
+import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TRAITS, TAC_MATERIALS } from '../config/tactics.js';
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
@@ -171,6 +171,9 @@ export function createHeroUI({ getState, persist, rerender }) {
     return [
       h('div', { class: 'card' }, h('h3', {}, '🎒 Tasche'), h('p', { class: 'big-gold' }, h('span', { class: 'coin' }), ' ', h('b', {}, String(s.gold)), ' Gold'),
         h('p', { class: 'muted small' }, 'Gold und Teile aus einem Lauf kommen heim, wenn du gewinnst oder umkehrst. Bei einer Niederlage bleibt die Beute in den Höhlen.')),
+      Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, '🌟 Besondere Materialien'),
+        Object.entries(TAC_MATERIALS).filter(([k]) => s.materials?.[k]).map(([k, m]) => h('div', { class: 'mat-row' },
+          h('span', { class: 'mat-ico' }, m.icon), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, m.text))))) : null,
       h('div', { class: 'card' }, h('h3', {}, `Ausrüstung (${items.length})`),
         items.length ? h('div', { class: 'bag-grid' }, items.map((it) => h('div', { class: 'bag-cell' }, itemChip(it, { onClick: () => itemInfo(it) }))))
           : h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer. Elite-Gegner geben immer ein Teil (mindestens selten), normale Kämpfe und Truhen manchmal.'),

@@ -22,7 +22,7 @@ export function createNewState(now = Date.now()) {
     items: [],            // Ausrüstung in der Tasche (auch die angelegte)
     equip: { bruno: {}, wren: {}, fizzwick: {}, sela: {}, nyx: {}, theo: {}, linde: {}, pip: {} }, // Held → Platz → Teil-id
     herbs: 8,             // Kräuter (für die Kräuterhütte)
-    stock: { heiltrank: 3, feuertrank: 1, verband: 2 }, // Vorräte-Lager (der Rucksack wird daraus gepackt)
+    stock: { heiltrank: 3, feuertrank: 1, verband: 2, frosttrank: 0 }, // Vorräte-Lager (der Rucksack wird daraus gepackt)
     village: {
       levels: { truhe: 1, taverne: 1, tempel: 1, kraeuter: 1 },
       chestSince: now,
@@ -32,6 +32,7 @@ export function createNewState(now = Date.now()) {
       epoch: 0,        // 0 Dorf, 1 Stadt, 2 Burg
       built: [],       // Sondergebäude auf den Bauplätzen (Reihenfolge = Bauplatz)
     },
+    materials: {},        // Entwicklungs-Materialien (z. B. Glutschuppe)
     recruited: [],        // in der Taverne angeworbene Helden (Theo, Linde, Pip)
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst
     progress: { area: 1, unlocked: 1, cleared: {}, runs: 0, wins: 0, bossKills: 0, hard: false, hardCleared: {} },

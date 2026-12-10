@@ -2,6 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
+import { TAC_MATERIALS } from '../config/tactics.js';
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
@@ -160,7 +161,7 @@ export function settle(run) {
   if (run.settled || !['won', 'retreat', 'lost'].includes(run.phase)) return null;
   run.settled = true;
   const lost = run.phase === 'lost';
-  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], down: run.heroes.filter((h) => h.down).map((h) => h.id) };
+  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], materials: lost ? {} : run.loot.materials || {}, down: run.heroes.filter((h) => h.down).map((h) => h.id) };
 }
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
@@ -330,7 +331,10 @@ function winBattle(run) {
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
   const item = rollDrop(type, run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
   if (item) run.loot.items.push(item);
-  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, item };
+  // Entwicklungs-Material: selten vom Boss (nicht im Heldenmodus)
+  const mk = boss && !run.hard && areaDef(run).material, material = mk && Math.random() < TAC_MATERIALS[mk].chance ? mk : null;
+  if (material) (run.loot.materials ||= {})[material] = (run.loot.materials[material] || 0) + 1;
+  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, item, material };
   return ev;
 }
 
@@ -360,6 +364,11 @@ const armored = (t, element) => !!(t.key && enemyDef(t).armor && element !== 'bl
 // Eispanzer schluckt Schaden – außer Feuer oder wenn er gerade geschmolzen ist
 const iced = (t, element) => !!(t.key && enemyDef(t).iceArmor && element !== 'feuer' && !t.st.melted);
 // Geheimnis eines Bosses wurde sichtbar (die Oberfläche trägt es ins Bestiarium ein)
+// Hitze (Glutmaul): Eis oder Betäuben kühlt ganz ab
+function cool(t, ev) {
+  if (!enemyDef(t).heat || !t.st.heat) return;
+  t.st.heat = 0; ev.push({ t: 'status', ref: eref(t), text: '❄️ kühlt ab!' }); secret(ev, t.key, 'hitze');
+}
 function secret(ev, key, id) { if (TAC_BOSS_LORE[key]?.secrets.some((x) => x.id === id)) ev.push({ t: 'secret', key, id }); }
 function applyHit(run, target, d, ev, element) {
   const ref = target.key ? eref(target) : href(target);
@@ -379,6 +388,7 @@ function applyHit(run, target, d, ev, element) {
     if (!target.st.melted) ev.push({ t: 'status', ref, text: '🔥 Eispanzer schmilzt!' });
     target.st.melted = TAC.brokenTurns; secret(ev, target.key, 'eispanzer');
   }
+  if (target.key && element === 'eis' && target.hp > 0) cool(target, ev);
   if (target.key && target.hp > 0 && enemyDef(target).rage && !target.st.rage && target.hp < target.maxHp * TAC.rageAt) {
     target.st.rage = 1;
     ev.push({ t: 'enrage', ref });
@@ -484,7 +494,7 @@ export function actionPower(hero, id) {
   if (!hero?.mods || id.startsWith('item:')) return 1;
   return hero.mods.dmg * (1 + TAC_GROWTH.rankBonus * ((hero.mods.ranks?.[id] || 1) - 1));
 }
-// Aktion auf einem Rang (1–3): Grundwerte plus Änderungen aus TAC_RANKS
+// Aktion auf einem Rang (1–5): Grundwerte plus Änderungen aus TAC_RANKS
 export function actionAt(id, rank = 1) {
   const a = TAC_ACTIONS[id], rk = TAC_RANKS[id] || {};
   let out = a;
@@ -605,7 +615,7 @@ function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
       if (a.mark && e.hp > 0) { e.st.mark = a.mark; ev.push({ t: 'status', ref, text: 'markiert' }); }
       if (a.poison && e.hp > 0) { e.st.poison = a.turns; e.st.poisonV = a.poison; ev.push({ t: 'status', ref, text: 'vergiftet' }); }
       if (a.stun && e.hp > 0) {
-        e.st.stun = a.stun; ev.push({ t: 'status', ref, text: 'betäubt' });
+        e.st.stun = a.stun; ev.push({ t: 'status', ref, text: 'betäubt' }); cool(e, ev);
         if (enemyDef(e).armor) e.st.broken = TAC.brokenTurns;
       }
     }
@@ -622,7 +632,7 @@ function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
     if (target.hp > 0) {
       if (a.poison) { target.st.poison = a.turns; target.st.poisonV = a.poison; ev.push({ t: 'status', ref: eref(target), text: 'vergiftet' }); }
       if (a.stun) {
-        target.st.stun = a.stun; ev.push({ t: 'status', ref: eref(target), text: 'betäubt' });
+        target.st.stun = a.stun; ev.push({ t: 'status', ref: eref(target), text: 'betäubt' }); cool(target, ev);
         if (enemyDef(target).armor) { target.st.broken = TAC.brokenTurns; ev.push({ t: 'status', ref: eref(target), text: 'Panzer gebrochen!' }); }
       }
       if (a.mark) { target.st.mark = a.mark; ev.push({ t: 'status', ref: eref(target), text: 'markiert' }); }
@@ -690,7 +700,7 @@ export function enemyAct(run) {
   e.acted = true;
   e.cd[m.id] = b.round;
   const others = b.enemies.filter((x) => x !== e).length;
-  const mult = (e.elite ? TAC.eliteDmg : 1) * TAC.enemyDmg * areaDef(run).scale.dmg * (e.st.rage ? TAC.rageMult : 1) * (d.horde ? 1 + d.horde * others : 1);
+  const mult = (e.elite ? TAC.eliteDmg : 1) * TAC.enemyDmg * areaDef(run).scale.dmg * (e.st.rage ? TAC.rageMult : 1) * (d.horde ? 1 + d.horde * others : 1) * (d.heat ? 1 + d.heat * (e.st.heat || 0) : 1);
   if (d.horde && others && m.dmg) secret(ev, e.key, 'horde');
   if (m.charge) {
     e.charging = m.charge;
@@ -730,6 +740,12 @@ export function enemyAct(run) {
       if (m.slow && !t.down) { t.st.slow = m.slow; ev.push({ t: 'status', ref: href(t), text: 'verlangsamt' }); }
       if (m.poison && !t.down) { t.st.poison = m.turns; t.st.poisonV = m.poison; ev.push({ t: 'status', ref: href(t), text: 'vergiftet' }); }
     }
+  }
+  // Hitze steigt nach jedem eigenen Zug (Glutmaul)
+  if (d.heat && b.enemies.includes(e) && (e.st.heat || 0) < (d.heatMax || 6)) {
+    e.st.heat = (e.st.heat || 0) + 1;
+    ev.push({ t: 'status', ref: eref(e), text: `🌡️ Hitze ${e.st.heat}` });
+    if (e.st.heat >= 2) secret(ev, e.key, 'hitze');
   }
   return finishTurn(run, ev);
 }
