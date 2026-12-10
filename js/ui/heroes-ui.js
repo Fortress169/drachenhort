@@ -1,11 +1,11 @@
 // Helden-Tab (Porträt-Raster → Heldenseite) und Tasche (Ausrüstung). Nur Darstellung, Logik in game/heroes.js und game/items.js.
-import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TRAITS, TAC_MATERIALS } from '../config/tactics.js';
+import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TRAITS, TAC_MATERIALS, TAC_EVOLVE } from '../config/tactics.js';
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
 import { statText, sellValue, fits } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
-import { drawHero } from './sprites.js';
+import { drawHero, heroForms } from './sprites.js';
 import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
@@ -18,15 +18,15 @@ const restText = (min) => (min >= 60 ? `${Math.floor(min / 60)} Std. ${min % 60}
 
 // Ganze Figur als Bild (wird zwischengespeichert)
 const figCache = {};
-function figure(id, size, { down = false } = {}) {
-  const dpr = Math.min(devicePixelRatio || 1, 3), w = size, ht = Math.round(size * 1.15), key = [id, size, dpr, down].join();
+function figure(id, size, { down = false, form } = {}) {
+  const f = form ?? heroForms[id] ?? 1, dpr = Math.min(devicePixelRatio || 1, 3), w = size, ht = Math.round(size * 1.15), key = [id, size, dpr, down, f].join();
   const c = h('canvas', { class: 'hero-fig', width: Math.round(w * dpr), height: Math.round(ht * dpr) });
   c.style.width = w + 'px'; c.style.height = ht + 'px';
   if (!figCache[key]) {
     const src = document.createElement('canvas'); src.width = c.width; src.height = c.height;
     const g = src.getContext('2d'), k = size / 70 * dpr;
     g.setTransform(k, 0, 0, k, 0, 0);
-    drawHero(g, id, 35, 76, { t: 0.4, down });
+    drawHero(g, id, 35, 78, { t: 0.4, down, form: f });
     figCache[key] = src;
   }
   c.getContext('2d').drawImage(figCache[key], 0, 0);
@@ -73,7 +73,8 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('button', { class: 'btn btn-secondary hp-back', onClick: () => { open = null; rerender(); } }, '‹ Helden'),
         h('div', { class: 'hp-nav' }, h('button', { class: 'hp-arrow', onClick: () => go(-1) }, '‹'), h('button', { class: 'hp-arrow', onClick: () => go(1) }, '›'))),
       h('div', { class: 'hp-stage', style: `--hc:${HERO_COLORS[id]}` }, figure(id, 150),
-        h('div', { class: 'hp-name' }, h('b', {}, HEROES[id].name), h('small', {}, ROLE[id]), h('span', { class: 'hp-level' }, `Stufe ${x.level}`))),
+        h('div', { class: 'hp-name' }, h('b', {}, HEROES[id].name), H.title(s, id) ? h('em', { class: 'hp-title' }, H.title(s, id)) : null, h('small', {}, ROLE[id]),
+          h('span', { class: 'hp-level' }, `Stufe ${x.level}`, H.form(s, id) > 1 ? h('span', { class: 'hp-form' }, ` · ✦ Form ${H.form(s, id)}`) : null))),
       h('div', { class: 'card' },
         h('div', { class: 'xp-line' }, h('span', {}, max ? 'Erfahrung' : `Erfahrung ${x.xp} / ${need}`),
           h('div', { class: 'xp-bar big' }, h('i', { style: `width:${max ? 100 : Math.min(100, Math.round(100 * x.xp / need))}%` }))),
@@ -82,6 +83,7 @@ export function createHeroUI({ getState, persist, rerender }) {
         inj ? h('div', { class: 'injury' }, h('span', {}, `🤕 Angeschlagen: startet Läufe mit ${pct(TAC_GROWTH.injuryHp)} LP. Noch ${restText(hoursLeft(s, id))}.`),
           h('button', { class: 'btn btn-secondary', disabled: !VL.freeHealReady(s) && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
             VL.freeHealReady(s) ? 'Im Tempel heilen · heute kostenlos' : `Im Tempel heilen · ${VL.templeHealCost(s, id)} Gold`)) : null),
+      evolveCard(id),
       h('div', { class: 'card stat-grid' },
         stat('❤️', 'Lebenspunkte', String(st.maxHp)), stat('⚔️', 'Schaden', pct(st.dmg)), stat('🎯', 'Krit-Chance', pct(TAC.crit + st.crit)),
         stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed)), stat('💪', 'Stärke', String(powerOf(id, st)))),
@@ -93,7 +95,7 @@ export function createHeroUI({ getState, persist, rerender }) {
       }))),
       h('div', { class: 'card trait-card' }, h('h3', {}, `${TAC_TRAITS[id].icon} Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
-        TAC_HEROES[id].actions.map((a) => skillRow(id, a))),
+        H.actions(s, id).map((a) => skillRow(id, a))),
     ];
     return kids;
   }
@@ -104,12 +106,93 @@ export function createHeroUI({ getState, persist, rerender }) {
     return n ? `${n} in der Tasche` : 'nichts passendes';
   }
   function skillRow(id, a) {
-    const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), canUp = H.freePoints(s, id) > 0 && r < TAC_GROWTH.maxRank;
-    return h('div', { class: 'skill-row' }, h('span', { class: 'skill-ico' }, d.icon),
-      h('div', {}, h('b', {}, d.name, ' ', h('span', { class: 'pips' }, '●'.repeat(r) + '○'.repeat(TAC_GROWTH.maxRank - r))),
+    const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), mr = H.maxRankOf(a), canUp = H.freePoints(s, id) > 0 && r < mr;
+    return h('div', { class: 'skill-row' + (d.master ? ' master' : '') }, h('span', { class: 'skill-ico' }, d.icon),
+      h('div', {}, h('b', {}, d.name, ' ', h('span', { class: 'pips' }, '●'.repeat(r) + '○'.repeat(mr - r)), d.master ? h('span', { class: 'pill master-pill' }, '✦ Meister') : null),
         h('small', {}, d.desc), h('small', { class: 'skill-now' }, effectText(a, r, H.stats(s, id).dmg)),
-        r < TAC_GROWTH.maxRank ? h('small', { class: 'rank-bonus' }, `Rang ${r + 1}: ` + diffText(id, a, r)) : h('small', { class: 'rank-bonus' }, 'Höchster Rang erreicht')),
+        r < mr ? h('small', { class: 'rank-bonus' }, `Rang ${r + 1}: ` + diffText(id, a, r)) : h('small', { class: 'rank-bonus' }, 'Höchster Rang erreicht')),
       canUp ? h('button', { class: 'skill-plus', onClick: () => { if (H.rankUp(s, id, a)) { toast(`${d.name} jetzt Rang ${r + 1}`); done(); } } }, '+') : null);
+  }
+
+  // ---------- Entwicklung ----------
+  function evolveCard(id) {
+    const s = getState(), e = H.evolveInfo(s, id);
+    if (!e) return null;
+    const x = s.heroes[id], c = e.cost, m = TAC_ACTIONS[e.master], fm = TAC_EVOLVE.forms[e.form];
+    const need = (ok, txt) => h('li', { class: ok ? 'ok' : '' }, (ok ? '✓ ' : '○ ') + txt);
+    return h('div', { class: 'card evolve-card' + (e.ok ? ' ready' : '') },
+      h('h3', {}, '✦ Entwicklung', h('span', { class: 'pill' }, `Form ${e.form}`)),
+      h('p', { class: 'small' }, h('b', {}, `${HEROES[id].name} ${e.title}`), ` · neue Meisterfähigkeit ${m.icon} ${m.name}. Startet wieder bei Stufe 1, aber mit +${Math.round((fm.hp - 1) * 100)} % LP und +${Math.round((fm.dmg - 1) * 100)} % Schaden. Fähigkeits-Ränge werden zurückgesetzt, Ausrüstung bleibt.`),
+      h('ul', { class: 'evolve-need' },
+        need(e.levelOk, `Stufe ${c.level} (jetzt ${x.level})`),
+        need(e.have >= c.count, `${c.count}× ${e.mat.icon} ${e.mat.name} (${e.have} da)`),
+        need(s.gold >= c.gold, `${c.gold} Gold`)),
+      e.have < c.count ? h('p', { class: 'muted small' }, `${e.mat.icon} ${e.mat.name}en gibt es selten beim Boss im Glutschlund.`) : null,
+      h('button', { class: 'btn ' + (e.ok ? 'btn-primary' : 'btn-secondary'), disabled: !e.ok, onClick: () => askEvolve(id) }, e.ok ? '✦ Entwickeln' : e.reason));
+  }
+  function askEvolve(id) {
+    const s = getState(), e = H.evolveInfo(s, id);
+    openModal({
+      title: `${HEROES[id].name} entwickeln?`,
+      body: h('div', {}, h('p', {}, `${HEROES[id].name} wird zu ${HEROES[id].name} ${e.title} und lernt eine Meisterfähigkeit.`),
+        h('p', { class: 'small' }, `Kostet ${e.cost.count}× ${e.mat.name} und ${e.cost.gold} Gold. Danach Stufe 1 mit 0 Erfahrung, die Fähigkeits-Ränge gehen zurück auf 1. Stärker als vorher auf Stufe 1, aber erst einmal schwächer als jetzt auf Stufe ${s.heroes[id].level}.`)),
+      buttons: [{ label: 'Abbrechen' }, { label: '✦ Entwickeln', primary: true, onClick: () => doEvolve(id) }],
+    });
+  }
+  function doEvolve(id) {
+    const s = getState(), before = H.stats(s, id), oldForm = H.form(s, id);
+    if (!H.evolve(s, id)) return;
+    const after = H.stats(s, id);
+    persist();
+    evolveScene(id, oldForm, H.form(s, id), before, after);
+    rerender();
+  }
+  // Verwandlung: alte Form leuchtet auf, Blitz, neue Form mit Funkenregen
+  function evolveScene(id, from, to, before, after) {
+    const e = TAC_EVOLVE.heroes[id][to], m = TAC_ACTIONS[e.master];
+    const W = 260, Ht = 230, dpr = Math.min(devicePixelRatio || 1, 3);
+    const cv = h('canvas', { class: 'evolve-cv', width: W * dpr, height: Ht * dpr });
+    cv.style.width = W + 'px'; cv.style.height = Ht + 'px';
+    const info = h('div', { class: 'evolve-info' },
+      h('p', { class: 'center' }, h('b', {}, `${HEROES[id].name} ${e.title}`)),
+      h('p', { class: 'center small' }, `Wieder Stufe 1 · ❤️ ${after.maxHp} · ⚔️ ${pct(after.dmg)}`),
+      h('p', { class: 'center small' }, `Neu: ${m.icon} ${m.name} – ${m.desc.replace('Meisterfähigkeit: ', '')}`));
+    info.style.opacity = 0;
+    const md = openModal({ title: '✦ Entwicklung!', className: 'evolve-modal', body: h('div', {}, cv, info), buttons: [{ label: 'Großartig!', primary: true }] });
+    const g = cv.getContext('2d'), t0 = performance.now(), parts = [];
+    const frame = (now) => {
+      if (!cv.isConnected) return;
+      const t = (now - t0) / 1000;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Ht);
+      const bg = g.createRadialGradient(W / 2, Ht / 2, 10, W / 2, Ht / 2, 160);
+      bg.addColorStop(0, '#3D2A55'); bg.addColorStop(1, '#17122A'); g.fillStyle = bg; g.fillRect(0, 0, W, Ht);
+      const cx = W / 2, fy = Ht - 34, phase = t < 2 ? 0 : 1;
+      // Lichtstrahlen
+      const glow = Math.min(1, t / 2);
+      g.save(); g.translate(cx, fy - 50); g.globalAlpha = phase ? 0.5 : glow * 0.8;
+      for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6 + (phase ? 0.004 : 0.01 * glow)); g.fillStyle = i % 2 ? 'rgba(255,220,120,.35)' : 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-10, -150); g.lineTo(10, -150); g.fill(); }
+      g.restore();
+      g.save(); g.translate(cx, fy); g.scale(1.6, 1.6);
+      if (!phase) {
+        const sh = glow * 2.5; g.translate((Math.random() - 0.5) * sh, 0);
+        drawHero(g, id, 0, 0, { t, form: from });
+      } else drawHero(g, id, 0, 0, { t, form: to, cheer: Math.max(0, 1 - Math.abs(t - 2.6) * 2) });
+      g.restore();
+      if (!phase && t > 0.8) { g.fillStyle = `rgba(255,248,220,${Math.min(0.85, (t - 0.8) / 1.2 * 0.85)})`; g.beginPath(); g.ellipse(cx, fy - 50, 46 * glow, 70 * glow, 0, 0, Math.PI * 2); g.fill(); }
+      // Blitz beim Wechsel
+      if (t >= 2 && t < 2.6) { g.fillStyle = `rgba(255,255,255,${1 - (t - 2) / 0.6})`; g.fillRect(0, 0, W, Ht); }
+      if (phase && !parts.length) for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 110; parts.push({ x: cx, y: fy - 50, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, b: t }); }
+      for (const p of parts) {
+        const k = t - p.b; if (k > 1.6) continue;
+        g.globalAlpha = 1 - k / 1.6; g.fillStyle = '#FFE38A';
+        g.beginPath(); g.arc(p.x + p.vx * k, p.y + p.vy * k + 60 * k * k, 2.6 * (1 - k / 2), 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
+      if (phase && info.style.opacity === '0') info.style.opacity = 1;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return md;
   }
 
   const diffText = (id, a, r) => rankDiff(a, r, H.stats(getState(), id).dmg).map((x) => (x.from ? `${x.from} → ${x.to}` : x.to)).join(' · ');
@@ -124,8 +207,8 @@ export function createHeroUI({ getState, persist, rerender }) {
       body: h('div', {}, figure(id, 110),
         h('p', { class: 'center' }, `❤️ ${before.maxHp} → ${after.maxHp} · ⚔️ ${pct(before.dmg)} → ${pct(after.dmg)}`),
         H.freePoints(s, id) > 0 ? h('p', { class: 'center' }, h('b', {}, 'Wähle eine Fähigkeit zum Verbessern:')) : h('p', { class: 'center muted' }, 'Alle Fähigkeiten sind schon auf vollem Rang.'),
-        H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick' }, TAC_HEROES[id].actions.map((a) => {
-          const r = H.rank(s, id, a), full = r >= TAC_GROWTH.maxRank;
+        H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick' }, H.actions(s, id).map((a) => {
+          const r = H.rank(s, id, a), full = r >= H.maxRankOf(a);
           return h('button', { class: 'btn btn-secondary rank-btn', disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
             h('b', {}, `${TAC_ACTIONS[a].icon} ${TAC_ACTIONS[a].name} · Rang ${r}${full ? ' (voll)' : ` → ${r + 1}`}`),
             full ? null : h('small', {}, diffText(id, a, r)));

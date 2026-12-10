@@ -31,7 +31,50 @@ export function groundShadow(ctx, x, y, w) {
 }
 
 // ---------- Helden ----------
-export function drawHero(ctx, id, x, y, o) {
+// Entwicklungs-Form je Held (setzt main.js aus dem Spielstand, damit nicht jede Stelle sie durchreichen muss)
+export const heroForms = {};
+export function drawHero(ctx, id, x, y, o = {}) {
+  const f = o.form ?? heroForms[id] ?? 1;
+  if (f < 2 || o.bear) return drawHeroBase(ctx, id, x, y, o);
+  const t = o.t || 0, lx = x + (o.lunge || 0) * 16;
+  if (!o.down) formAura(ctx, lx, y, t, f);
+  ctx.save(); ctx.translate(lx, y); ctx.scale(1.1, 1.1); ctx.translate(-lx, -y);
+  drawHeroBase(ctx, id, x, y, o);
+  ctx.restore();
+  if (!o.down) formMarks(ctx, lx, y, t, f);
+}
+// Form 2: goldenes Leuchten hinter dem Helden und aufsteigende Funken
+function formAura(ctx, x, y, t, f) {
+  ctx.save();
+  const p = 0.85 + Math.sin(t * 2.2) * 0.15;
+  const g = ctx.createRadialGradient(x, y - 30, 4, x, y - 30, 42);
+  g.addColorStop(0, `rgba(255,226,140,${0.55 * p})`); g.addColorStop(0.6, `rgba(255,190,80,${0.22 * p})`); g.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - 30, 34, 44, 0, 0, Math.PI * 2); ctx.fill();
+  // Lichtring am Boden
+  ctx.strokeStyle = `rgba(255,214,110,${0.75 * p})`; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.ellipse(x, y, 24, 6.5, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+function formMarks(ctx, x, y, t, f) {
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const k = (t * 0.45 + i / 5) % 1, sx = x + Math.sin(i * 2.4 + t * 1.3) * 22, sy = y - 6 - k * 62, r = 2.4 * (1 - k) + 0.6;
+    ctx.globalAlpha = Math.sin(k * Math.PI);
+    formStar(ctx, sx, sy, r, '#FFE38A');
+  }
+  ctx.globalAlpha = 1;
+  // goldener Stern über dem Kopf = entwickelt
+  const by = y - 74 + Math.sin(t * 2.4) * 1.5;
+  formStar(ctx, x, by, 6, '#FFD23F', '#7A4B12');
+  ctx.restore();
+}
+function formStar(ctx, x, y, r, fill, line) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  if (line) { ctx.lineWidth = 1.6; ctx.strokeStyle = line; ctx.stroke(); }
+}
+function drawHeroBase(ctx, id, x, y, o) {
   if (id === 'wren') return drawWren(ctx, x, y, o);
   if (id === 'fizzwick') return drawFizzwick(ctx, x, y, o);
   if (id === 'sela') return drawSela(ctx, x, y, o);

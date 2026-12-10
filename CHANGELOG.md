@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.0 – Entwicklung (Form 2)
+- Bruno, Wren, Fizzwick und Sela können sich auf der Heldenseite entwickeln: ab Stufe 20, mit 2 Glutschuppen und 1500 Gold.
+- Danach Stufe 1 mit 0 Erfahrung, die Fähigkeits-Ränge gehen zurück. Dafür +50 % LP und +45 % Schaden (Form 2 auf Stufe 1 ≈ Form 1 auf Stufe 7). Ausrüstung bleibt.
+- Neuer Titel (Bruno der Wächter, Wren die Sturmjägerin, Fizzwick der Erzmagier, Sela die Sonnenhüterin) und neues Aussehen: goldenes Leuchten, Lichtring, Funken, Stern über dem Kopf, etwas größer.
+- Meisterfähigkeit je Held (Rang 1–3): 🏰 Schildwall (ganze Gruppe nimmt weniger Schaden), 🌪️ Sturmpfeil (alle Gegner, durch Panzer), ☄️ Meteor (Feuer auf alle), 🌞 Sonnenwunder (heilt alle, weckt Gefallene auf).
+- Verwandlungs-Szene mit Lichtstrahlen, Blitz und Funkenregen.
+- Debug: „Alle Stufe 20“.
+
 ## 0.26.1
 - „Vor dem Kampf“: neuer Knopf „↩ Umkehren und Beute sichern“. Wer den nächsten Gegner sieht und ihn zu stark findet, kann noch heimkehren, solange der Kampf nicht begonnen hat.
 

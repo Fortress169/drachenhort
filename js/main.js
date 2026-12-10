@@ -17,12 +17,16 @@ import { createVillageUI, fmtTime } from './ui/village-ui.js';
 import { openQuests } from './ui/quests-ui.js';
 import * as QS from './game/quests.js';
 import { avatar } from './ui/widgets.js';
+import { heroForms } from './ui/sprites.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
 let { state } = Save.load();
 WD.normalize(state);
-function persist() { HS.syncRun(state); Save.save(state); }
+// Entwicklungs-Formen für die Zeichnungen
+const syncForms = () => { for (const [id, x] of Object.entries(state.heroes)) heroForms[id] = x.form || 1; };
+syncForms();
+function persist() { HS.syncRun(state); syncForms(); Save.save(state); }
 
 const getState = () => state;
 const tactics = createTactics({ getState, persist, onClose: () => { home.refresh(); render(); } });
@@ -160,6 +164,7 @@ function openDebug() {
       btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
       btn('Glutschlund öffnen', () => { for (const a of [1, 2, 3, 4]) state.progress.cleared[a] ||= 1; WD.normalize(state); toast('🌋 Glutschlund offen – auf der Karte'); }),
       btn('+1 Glutschuppe', () => { WD.addMaterial(state, 'glutschuppe', 1); toast('🔶 +1 Glutschuppe'); }),
+      btn('Alle Stufe 20', () => { for (const id of HS.roster(state)) while (!HS.isMax(state, id)) HS.debugLevel(state, id); toast('Alle auf Höchststufe – Entwicklung auf der Heldenseite'); }),
       btn('Heldenmodus öffnen', () => { state.progress.unlocked = 4; for (const a of [1, 2, 3, 4]) state.progress.cleared[a] ||= 1; toast('🔥 Heldenmodus offen – Umschalter auf der Abenteuer-Seite'); }),
       btn('Aufgaben fertig', () => { for (const t of QS.daily(state).tasks) t.have = t.n; toast('Tagesaufgaben erfüllt – abholen über 📜'); }),
       btn('Neue Tagesaufgaben', () => { state.quests.day = ''; QS.daily(state); toast('Neuer Tag, neue Aufgaben'); }),

@@ -101,6 +101,15 @@ export const TAC_ACTIONS = {
                  desc: 'Alle Verbündeten machen 2 Runden lang 30 % mehr Schaden.' },
   laeuterung:  { name: 'Läuterung', icon: '☀️', from: [2, 3, 4], target: 'enemies', reach: ALL, dmg: [2, 4], element: 'licht', cd: 2,
                  desc: 'Licht trifft alle Gegner.' },
+  // Meisterfähigkeiten (kommen mit der Entwicklung, TAC_EVOLVE; höchstens Rang 3)
+  schildwall:  { name: 'Schildwall', icon: '🏰', from: ALL, target: 'allies', guard: 0.3, turns: 2, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: 2 Runden lang nimmt die ganze Gruppe 30 % weniger Schaden.' },
+  sturmpfeil:  { name: 'Sturmpfeil', icon: '🌪️', from: [2, 3, 4], target: 'enemies', reach: ALL, dmg: [5, 7], pierce: true, cd: 3, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Ein Pfeil fegt durch alle Gegner. Geht durch jeden Panzer.' },
+  meteor:      { name: 'Meteor', icon: '☄️', from: [3, 4], target: 'enemies', reach: ALL, dmg: [8, 11], element: 'feuer', cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Ein Feuerbrocken trifft alle Gegner mit vollem Schaden.' },
+  sonnenwunder:{ name: 'Sonnenwunder', icon: '🌞', from: ALL, target: 'allies', heal: [7, 10], purify: true, raise: true, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Heilt alle Verbündeten, entfernt Gift und weckt Gefallene auf.' },
   // Nyx
   stich:       { name: 'Dolchstich', icon: '🗡️', from: [1, 2, 3], target: 'enemy', reach: [1, 2, 3], dmg: [5, 7], element: 'schatten',
                  desc: 'Schneller Stich mit Schatten. Stark gegen Humanoide.' },
@@ -455,8 +464,29 @@ export const TAC_MAX_AREA = 5;
 // Entwicklungs-Materialien: selten vom Boss eines Gebiets (der Erstsieg gibt sicher eins)
 export const TAC_MATERIALS = {
   glutschuppe: { name: 'Glutschuppe', icon: '🔶', chance: 0.35,
-    text: 'Eine glühende Schuppe von Glutmaul. Damit können sich Helden später weiterentwickeln.' },
+    text: 'Eine glühende Schuppe von Glutmaul. Mit 2 davon entwickeln sich Bruno, Wren, Fizzwick und Sela zur Form 2 (Heldenseite).' },
 };
+// Kapitel 2: Entwicklung in 3 Formen. Danach wieder Stufe 1 (Ränge zurück), aber mit stärkeren Grundwerten
+// (Form 2 auf Stufe 1 ≈ Form 1 auf Stufe 7) und einer Meisterfähigkeit. Form 3 kommt mit einem späteren Gebiet.
+export const TAC_EVOLVE = {
+  forms: {
+    2: { name: 'Form 2', hp: 1.5, dmg: 1.45, cost: { level: 20, material: 'glutschuppe', count: 2, gold: 1500 } },
+  },
+  heroes: {
+    bruno:    { 2: { title: 'der Wächter', master: 'schildwall' } },
+    wren:     { 2: { title: 'die Sturmjägerin', master: 'sturmpfeil' } },
+    fizzwick: { 2: { title: 'der Erzmagier', master: 'meteor' } },
+    sela:     { 2: { title: 'die Sonnenhüterin', master: 'sonnenwunder' } },
+  },
+};
+// Fähigkeiten eines Helden in seiner Form (Grundfähigkeiten + Meisterfähigkeiten bis zu dieser Form)
+export function heroActionIds(id, form = 1) {
+  const out = [...TAC_HEROES[id].actions], ev = TAC_EVOLVE.heroes[id] || {};
+  for (let f = 2; f <= form; f++) if (ev[f]?.master) out.push(ev[f].master);
+  return out;
+}
+export const formMult = (form = 1) => TAC_EVOLVE.forms[form] || { hp: 1, dmg: 1 };
+
 // Erster Sieg über einen Gebiets-Boss: einmaliger Bonus (Gold × Gebiets-Belohnung, sicheres Teil dieser Seltenheit)
 export const TAC_FIRST_CLEAR = { gold: 120, rarity: 3 };
 
@@ -812,6 +842,10 @@ for (const [k, v] of Object.entries({
   spottvers: { 5: { mark: 4 } },
   kettenblitz: { 5: { chain: 4 } },
   doppelschuss: { 5: { hits: 4 } },
+  schildwall: { 2: { guard: 0.4 }, 3: { guard: 0.45, turns: 3 } },
+  sturmpfeil: { 3: { cd: 2 } },
+  meteor: { 3: { cd: 3 } },
+  sonnenwunder: { 3: { cd: 3 } },
 })) Object.assign(TAC_RANKS[k] ||= {}, v);
 
 // ---------- Schritt 3: Dorf (Schatztruhe, Taverne mit Missionen/Söldnern, Tempel, Kräuterhütte) ----------

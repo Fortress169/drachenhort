@@ -1,5 +1,5 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
-import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL } from '../config/tactics.js';
+import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
 import { fits, sellValue } from './items.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -25,10 +25,15 @@ export const levelCost = (level) => G.goldCost[level] || 0;
 export const isMax = (s, id) => s.heroes[id].level >= TAC.maxLevel;
 export const canLevel = (s, id) => !isMax(s, id) && s.heroes[id].xp >= xpNeed(s.heroes[id].level);
 export const rank = (s, id, action) => s.heroes[id].ranks?.[action] || 1;
-// Fähigkeits-Punkte: höchstens so viele, wie sich noch verteilen lassen (4 Fähigkeiten × 2 Ränge = 8)
-export const maxPoints = (id) => TAC_HEROES[id].actions.length * (G.maxRank - 1);
-export const spentPoints = (s, id) => TAC_HEROES[id].actions.reduce((n, a) => n + rank(s, id, a) - 1, 0);
-export const freePoints = (s, id) => Math.max(0, Math.min(s.heroes[id].points || 0, maxPoints(id) - spentPoints(s, id)));
+// Entwicklung: Form 1–3, Titel, Fähigkeiten dieser Form
+export const form = (s, id) => s.heroes[id].form || 1;
+export const actions = (s, id) => heroActionIds(id, form(s, id));
+export const title = (s, id) => TAC_EVOLVE.heroes[id]?.[form(s, id)]?.title || '';
+export const maxRankOf = (action) => TAC_ACTIONS[action]?.maxRank || G.maxRank;
+// Fähigkeits-Punkte: höchstens so viele, wie sich noch verteilen lassen (Summe der offenen Ränge)
+export const maxPoints = (s, id) => actions(s, id).reduce((n, a) => n + maxRankOf(a) - 1, 0);
+export const spentPoints = (s, id) => actions(s, id).reduce((n, a) => n + rank(s, id, a) - 1, 0);
+export const freePoints = (s, id) => Math.max(0, Math.min(s.heroes[id].points || 0, maxPoints(s, id) - spentPoints(s, id)));
 const capPoints = (s, id) => { s.heroes[id].points = freePoints(s, id); };
 export const injured = (s, id, now = Date.now()) => (s.heroes[id].injuredUntil || 0) > now;
 export const healCost = (s, id) => G.healCost * s.heroes[id].level;
@@ -43,13 +48,14 @@ export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0 };
   for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) st[k] += v;
-  const maxHp = Math.round(d.hp * G.base * (1 + G.hpPerLevel * (L - 1)) + st.hp);
+  const f = h.form || 1, fm = formMult(f);
+  const maxHp = Math.round(d.hp * G.base * fm.hp * (1 + G.hpPerLevel * (L - 1)) + st.hp);
   const inj = injured(s, id, now);
   return {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
-    dmg: G.base * (1 + G.dmgPerLevel * (L - 1)) * (1 + st.dmg),
+    dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * (L - 1)) * (1 + st.dmg),
     crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed,
-    ranks: { ...(h.ranks || {}) }, injured: inj,
+    ranks: { ...(h.ranks || {}) }, injured: inj, form: f,
   };
 }
 
@@ -61,7 +67,7 @@ export function syncRun(s, now = Date.now()) {
     if (!s.heroes[x.id]) continue;
     const st = stats(s, x.id, now), lost = x.maxHp - x.hp;
     if (st.maxHp !== x.maxHp) { x.maxHp = st.maxHp; if (!x.down) x.hp = Math.max(1, st.maxHp - lost); }
-    x.mods = { dmg: st.dmg, crit: st.crit, armor: st.armor, ranks: st.ranks };
+    x.mods = { dmg: st.dmg, crit: st.crit, armor: st.armor, ranks: st.ranks, form: st.form };
   }
 }
 // Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
@@ -90,7 +96,7 @@ export function levelUp(s, id) {
 }
 export function rankUp(s, id, action) {
   const h = s.heroes[id];
-  if (!(freePoints(s, id) > 0) || !TAC_HEROES[id].actions.includes(action) || rank(s, id, action) >= G.maxRank) return false;
+  if (!(freePoints(s, id) > 0) || !actions(s, id).includes(action) || rank(s, id, action) >= maxRankOf(action)) return false;
   (h.ranks ||= {})[action] = rank(s, id, action) + 1; h.points--;
   return true;
 }
@@ -123,3 +129,20 @@ export function sell(s, itemId) {
 }
 // Stärke eines Helden (zum Vergleichen), mit Stufe und Ausrüstung
 export const levelReady = (s) => roster(s).filter((id) => canLevel(s, id) || freePoints(s, id) > 0);
+
+// Entwicklung zur nächsten Form: Höchststufe + Material + Gold. Danach Stufe 1, Ränge und Punkte zurück.
+export function evolveInfo(s, id) {
+  const f = form(s, id) + 1, ev = TAC_EVOLVE.heroes[id]?.[f], fd = TAC_EVOLVE.forms[f];
+  if (!ev || !fd) return null;
+  const c = fd.cost, have = s.materials?.[c.material] || 0, mat = TAC_MATERIALS[c.material];
+  const reason = s.heroes[id].level < c.level ? `Erst Stufe ${c.level} erreichen` : have < c.count ? `${c.count}× ${mat.name} nötig (${have} da)` : s.gold < c.gold ? `${c.gold} Gold nötig` : '';
+  return { form: f, title: ev.title, master: ev.master, cost: c, mat, have, ok: !reason, reason, levelOk: s.heroes[id].level >= c.level };
+}
+export function evolve(s, id) {
+  const i = evolveInfo(s, id);
+  if (!i?.ok) return false;
+  const h = s.heroes[id];
+  s.gold -= i.cost.gold; s.materials[i.cost.material] -= i.cost.count;
+  h.form = i.form; h.level = 1; h.xp = 0; h.ranks = {}; h.points = 0;
+  return true;
+}

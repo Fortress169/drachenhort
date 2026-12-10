@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC_MATERIALS } from '../config/tactics.js';
+import { TAC_MATERIALS, heroActionIds } from '../config/tactics.js';
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
@@ -106,7 +106,7 @@ export function beginRun(run, ids, supplies, stats = {}) {
   if (!party.length) return [];
   run.heroes = party.map((id) => {
     const x = stats[id] || { maxHp: TAC_HEROES[id].hp, hp: TAC_HEROES[id].hp, dmg: 1, crit: 0, armor: 0, ranks: {} };
-    return { id, hp: x.hp, maxHp: x.maxHp, down: false, cds: {}, st: {}, mods: { dmg: x.dmg, crit: x.crit, armor: x.armor, ranks: x.ranks } };
+    return { id, hp: x.hp, maxHp: x.maxHp, down: false, cds: {}, st: {}, mods: { dmg: x.dmg, crit: x.crit, armor: x.armor, ranks: x.ranks, form: x.form || 1 } };
   });
   run.supplies = { ...supplies };
   run.phase = 'map';
@@ -166,7 +166,7 @@ export function settle(run) {
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
 export function heroPower(id, hp, mods) {
-  const d = TAC_HEROES[id], best = Math.max(0, ...d.actions.map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) : 0; }));
+  const d = TAC_HEROES[id], best = Math.max(0, ...heroActionIds(id, mods?.form).map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) : 0; }));
   return Math.round((hp ?? d.hp) * (1 + (mods?.armor || 0)) + best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)));
 }
 export function enemyPower(key, elite = false, area = 1) {
@@ -478,7 +478,7 @@ const isMix = (hero, el) => MAGIC.includes(el) && MAGIC.includes(hero.st.lastEl)
 // Pip: volle Melodie – das nächste Lied wirkt auf alle
 export const melodyFull = (hero, id) => hero?.id === 'pip' && (hero.st.melody || 0) >= TR.pip.max && TR.pip.songs.includes(id);
 export function heroActions(run, hero) {
-  const ids = hero.st?.bear ? [...BEAR_ACTIONS] : [...TAC_HEROES[hero.id].actions];
+  const ids = hero.st?.bear ? [...BEAR_ACTIONS] : heroActionIds(hero.id, hero.mods?.form);
   return ids.map((id) => {
     const a = actionDef(id, hero);
     const slot = heroSlot(run, hero.id);
@@ -596,7 +596,8 @@ function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
     else if (a.guard || a.taunt) ev.push({ t: 'status', ref: href(hero), text: a.name });
   } else if (a.target === 'allies') {
     for (const h of run.heroes) if (!h.down && a.buff) { h.st.buff = a.turns; h.st.buffV = a.buff; ev.push({ t: 'status', ref: href(h), text: '+Schaden' }); }
-    if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down) {
+    for (const h of run.heroes) if (!h.down && a.guard && !(h.st.guard && (h.st.guardV || 0) > a.guard)) { h.st.guard = a.turns; h.st.guardV = a.guard; h.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(h), text: a.name }); }
+    if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down || a.raise) {
       if (a.purify && (h.st.poison || h.st.slow)) { delete h.st.slow; delete h.st.poison; }
       healUnit(h, Math.round(roll(a.heal) * H), ev, hero); } }
   } else if (a.target === 'ally' && target) {

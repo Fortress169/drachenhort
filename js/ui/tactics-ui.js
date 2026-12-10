@@ -364,7 +364,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   function actBtn(a) {
     const sub = a.reason || (a.count !== undefined ? `noch ${a.count}` : a.element && a.element !== 'phys' ? ELEMENTS[a.element].name : a.from.length < 4 ? `Platz ${slots(a.from)}` : '');
-    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : a.all ? ' combo all' : '') },
+    const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : a.all ? ' combo all' : '') + (a.master ? ' master' : '') },
       h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub),
       a.combo ? h('i', { class: 'tac-combo-badge' }, '⚡ Kombo') : a.all ? h('i', { class: 'tac-combo-badge' }, '🎵 auf alle') : null);
     pressable(b, () => choose(a.id, a), () => { info = actionInfo(a, a.reason); ctrlKey = ''; });
