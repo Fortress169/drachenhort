@@ -601,7 +601,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }));
     const hb = run().hard ? TAC_HARD.bossMoves[T.bossKey(run())] : null;
     return h('div', { class: 'tac-panel' },
-      run().hard ? h('p', { class: 'tac-hard' }, h('b', {}, '🔥 Heldenmodus. '), `Die Gegner sind viel stärker, dafür gibt es doppeltes Gold und bessere Ausrüstung.${hb ? ` Neuer Boss-Trick: ${hb.text}` : ''}`) : null,
+      run().hard ? h('p', { class: 'tac-hard' }, h('b', {}, '🔥 Heldenmodus. '), `Die Gegner sind viel stärker, dafür gibt es doppeltes Gold und bessere Ausrüstung.${hb ? ` ${ENEMIES[T.bossKey(run())].name} hat dazugelernt und kennt einen neuen Trick …` : ''}`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
       slotsRow, resRow, teamBox(prepIds),
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,

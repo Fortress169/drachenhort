@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.2
+- Heldenmodus verrät den Boss-Trick nicht mehr vorab: nur noch „… hat dazugelernt und kennt einen neuen Trick“.
+
 ## 0.25.1
 - Erklärung zum Heldenmodus direkt unter dem Umschalter (kurz bei „Normal“, ausführlich mit Boss-Trick bei „Heldenmodus“).
 

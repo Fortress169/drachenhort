@@ -106,13 +106,13 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
   // Erklärung direkt unter dem Umschalter, auch bevor man den Heldenmodus wählt
   function modeInfo(r) {
     const hb = TAC_HARD.bossMoves[T.bossKey({ area: r.area })];
-    if (!r.hard) return h('div', { class: 'home-mode-info' }, h('b', {}, '🔥 Heldenmodus: '), 'alle Gebiete nochmal, Gegner etwa 3× so stark. Dafür doppeltes Gold, bessere Beute, Boss immer episch und ein neuer Boss-Trick.');
+    if (!r.hard) return h('div', { class: 'home-mode-info' }, h('b', {}, '🔥 Heldenmodus: '), 'alle Gebiete nochmal, Gegner etwa 3× so stark, und die Bosse haben dazugelernt. Dafür doppeltes Gold, bessere Beute, Boss immer episch.');
     return h('div', { class: 'home-mode-info on' },
       h('b', {}, '🔥 Heldenmodus gewählt'),
       h('ul', {},
         h('li', {}, 'Gegner etwa 3× so stark'),
         h('li', {}, 'doppeltes Gold, bessere Beute, Boss immer episch'),
-        hb ? h('li', {}, `neuer Boss-Trick: ${hb.text}`) : null));
+        hb ? h('li', {}, `${ENEMIES[T.bossKey({ area: r.area })].name} hat dazugelernt und kennt einen neuen Trick …`) : null));
   }
   function retreat() {
     const r = run();
