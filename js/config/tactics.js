@@ -795,10 +795,10 @@ export const TAC_ITEMS = {
   main: { waffe: { dmg: 0.06 }, helm: { hp: 3 }, ruestung: { hp: 4, armor: 0.03 }, amulett: { crit: 0.03 } },
   // Zusatzwerte für seltene und epische Teile
   extras: [{ dmg: 0.03 }, { hp: 3 }, { crit: 0.02 }, { armor: 0.02 }],
-  tierStep: 0.6,         // spätere Gebiete: +60 % je Gebiet
-  // Teile aus späteren Gebieten brauchen eine Mindest-Stufe. Darunter wirken sie schwächer (je fehlende Stufe −15 %, höchstens −60 %).
-  tierLevel: { 1: 1, 2: 3, 3: 5, 4: 8, 5: 12, 6: 15 },
-  underLevel: { per: 0.15, min: 0.4 },
+  // Jedes Teil hat eine Stufe (zufällig im Bereich seines Gebiets). Anlegen erst ab dieser Helden-Stufe.
+  // Werte wachsen mit der Teil-Stufe: × (1 + levelStep · (Stufe − 1)). Hält ältere Teile ohne Stufe über tier am Leben.
+  levelRange: { 1: [1, 3], 2: [3, 6], 3: [5, 8], 4: [7, 11], 5: [12, 20], 6: [15, 20] },
+  levelStep: 0.22,
   // Chancen je Seltenheit (gewöhnlich … episch) und Raumart
   drops: {
     fight: { chance: 0.3, odds: [60, 35, 5, 0] },

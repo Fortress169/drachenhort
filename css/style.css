@@ -1218,5 +1218,5 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .evolve-info { transition: opacity .6s ease; }
 .evolve-info p { margin: 4px 0; }
 .tac-act.master:not(.off) { background: linear-gradient(180deg, #FFF3C4, #F6E2A0); border-color: #D9A93A; }
-.lvl-warn { color: #C0532E; font-weight: 800; display: block; }
-span.lvl-warn { display: inline; }
+.pick-row.later { opacity: .6; }
+.gain.lock { color: #8A7A66; font-weight: 800; white-space: nowrap; }

@@ -1,6 +1,6 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
-import { fits, sellValue, itemFactor } from './items.js';
+import { fits, sellValue, reqLevel } from './items.js';
 
 export const hero = (s, id) => s.heroes[id];
 // Wer gehört zur Truppe? (Grundhelden + in der Taverne angeworbene)
@@ -47,7 +47,7 @@ export function equipped(s, id) {
 export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0 };
-  for (const it of equipped(s, id)) if (it) { const f = itemFactor(it, L); for (const [k, v] of Object.entries(it.stats)) st[k] += v * f; }
+  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) st[k] += v;
   const f = h.form || 1, fm = formMult(f);
   // Ab Stufe 11 bringt jede Stufe mehr (Kapitel 2)
   const lo = Math.min(L, 10) - 1, hi = Math.max(0, L - 10);
@@ -112,10 +112,22 @@ export function healNow(s, id) {
   return true;
 }
 
-// Ausrüstung
+// Ausrüstung. Anlegen erst ab der Stufe des Teils. Entwickelte Helden behalten ihre höchste Stufe dafür (peak).
+export const gearLevel = (s, id) => Math.max(s.heroes[id].level, s.heroes[id].peak || 0);
+export const canWear = (s, id, it) => fits(it, id) && reqLevel(it) <= gearLevel(s, id);
+// Alte Stände: entwickelte Helden (v0.27.0) bekommen ihre Höchststufe als peak; Teile, die ein Held noch nicht tragen darf, zurück in die Tasche
+export function normalize(s) {
+  for (const h of Object.values(s.heroes)) if ((h.form || 1) > 1 && !h.peak) h.peak = TAC.maxLevel;
+  let n = 0;
+  for (const [id, eq] of Object.entries(s.equip || {})) for (const [slot, itemId] of Object.entries(eq)) {
+    const it = s.items.find((x) => x.id === itemId);
+    if (it && s.heroes[id] && !canWear(s, id, it)) { delete eq[slot]; n++; }
+  }
+  return n;
+}
 export function equip(s, heroId, itemId) {
   const it = s.items.find((x) => x.id === itemId);
-  if (!it || !fits(it, heroId)) return false;
+  if (!it || !canWear(s, heroId, it)) return false;
   for (const eq of Object.values(s.equip)) for (const k of Object.keys(eq)) if (eq[k] === itemId) delete eq[k];
   (s.equip[heroId] ||= {})[it.slot] = itemId;
   return true;
@@ -145,6 +157,6 @@ export function evolve(s, id) {
   if (!i?.ok) return false;
   const h = s.heroes[id];
   s.gold -= i.cost.gold; s.materials[i.cost.material] -= i.cost.count;
-  h.form = i.form; h.level = 1; h.xp = 0; h.ranks = {}; h.points = 0;
+  h.peak = Math.max(h.peak || 0, h.level); h.form = i.form; h.level = 1; h.xp = 0; h.ranks = {}; h.points = 0;
   return true;
 }

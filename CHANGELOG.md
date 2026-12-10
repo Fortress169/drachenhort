@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.2 – Teile mit eigener Stufe
+- Jedes Teil hat eine Stufe, zufällig im Bereich seines Gebiets (Höhlen 1–3, Friedhof 3–6, Steppe 5–8, Frostgipfel 7–11, Glutschlund 12–20). Anlegen geht erst ab dieser Helden-Stufe (statt Abzügen).
+- Höhere Teil-Stufe = bessere Werte (+22 % je Stufe). Lohnt sich also, auch innerhalb eines Gebiets weiter zu sammeln.
+- Entwickelte Helden behalten ihre Ausrüstung und dürfen alles tragen, was sie vor der Entwicklung tragen konnten.
+- Teile zeigen „St. X“. Zu hohe Teile stehen grau mit 🔒 in der Auswahl.
+- Ältere Teile bekommen die untere Stufe ihres Gebiets. Was ein Held noch nicht tragen darf, kommt zurück in die Tasche.
+
 ## 0.27.1 – Stufe und Ausrüstung im Gleichgewicht
 - Ab Stufe 11 bringt jede Stufe deutlich mehr (+25 % LP und +22 % Schaden statt +9 %/+8 %).
 - Teile haben eine Mindest-Stufe (Gebiet 2: 3, 3: 5, 4: 8, Glutschlund/Heldenmodus 4: 12). Darunter wirken sie schwächer: −15 % je fehlende Stufe, höchstens −60 %. Zu sehen an den Teilen, in der Tasche und auf der Heldenseite (⚠).

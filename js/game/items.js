@@ -11,15 +11,18 @@ function weightedIndex(odds) {
 const round = (k, v) => (k === 'hp' ? Math.round(v) : Math.round(v * 1000) / 1000);
 
 // Ein Teil erzeugen. heroIds: wer eine Waffe bekommen kann (die Gruppe).
-export function makeItem({ rarity, tier = 1, slot, hero, heroIds = Object.keys(TAC_ITEMS.weapons) }) {
+export const levelRange = (tier) => TAC_ITEMS.levelRange[tier] || TAC_ITEMS.levelRange[Math.max(...Object.keys(TAC_ITEMS.levelRange).map(Number))];
+export function makeItem({ rarity, tier = 1, level, slot, hero, heroIds = Object.keys(TAC_ITEMS.weapons) }) {
   slot ||= pick(TAC_ITEMS.slotOrder);
-  const R = TAC_ITEMS.rarities[rarity], k = R.mult * (1 + TAC_ITEMS.tierStep * (tier - 1));
+  const [lo, hi] = levelRange(tier);
+  level ??= rnd(lo, hi);
+  const R = TAC_ITEMS.rarities[rarity], k = R.mult * (1 + TAC_ITEMS.levelStep * (level - 1));
   const stats = {};
   const add = (vals, f) => { for (const [s, v] of Object.entries(vals)) stats[s] = round(s, (stats[s] || 0) + v * f); };
   add(TAC_ITEMS.main[slot], k);
   const extras = [...TAC_ITEMS.extras].sort(() => Math.random() - 0.5).slice(0, R.extras);
   for (const e of extras) add(e, k * 0.8);
-  const item = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), slot, rarity, tier, stats };
+  const item = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), slot, rarity, tier, level, stats };
   if (slot === 'waffe') { item.hero = hero || pick(heroIds); item.name = TAC_ITEMS.weapons[item.hero][rarity >= 2 ? 1 : 0]; }
   else item.name = TAC_ITEMS.names[slot][Math.min(TAC_ITEMS.names[slot].length - 1, Math.max(0, rarity - 1))];
   return item;
@@ -30,15 +33,8 @@ export function rollDrop(type, heroIds, tier = 1, table = TAC_ITEMS.drops) {
   if (!d || Math.random() >= d.chance) return null;
   return makeItem({ rarity: weightedIndex(d.odds), tier, heroIds });
 }
-// Mindest-Stufe eines Teils und wie stark es auf einer Stufe wirkt (1 = voll)
-export const reqLevel = (item) => TAC_ITEMS.tierLevel[item.tier] ?? TAC_ITEMS.tierLevel[Math.max(...Object.keys(TAC_ITEMS.tierLevel).map(Number))];
-export const itemFactor = (item, level) => Math.max(TAC_ITEMS.underLevel.min, 1 - TAC_ITEMS.underLevel.per * Math.max(0, reqLevel(item) - level));
-// „ab Stufe 12“ bzw. „ab Stufe 12 · wirkt nur zu 70 %“ (wenn level angegeben und zu niedrig)
-export function levelNote(item, level) {
-  const r = reqLevel(item), f = level == null ? 1 : itemFactor(item, level);
-  if (r <= 1) return '';
-  return f < 1 ? `⚠ ab Stufe ${r} · wirkt nur zu ${Math.round(f * 100)} %` : `ab Stufe ${r}`;
-}
+// Mindest-Stufe zum Anlegen (ältere Teile ohne Stufe: unteres Ende ihres Gebiets)
+export const reqLevel = (item) => item.level ?? levelRange(item.tier || 1)[0];
 export const fits = (item, heroId) => item.slot !== 'waffe' || item.hero === heroId;
 export const sellValue = (item) => TAC_ITEMS.rarities[item.rarity].sell * item.tier;
 // Werte als Text, z. B. „+6 % Schaden · +3 LP“
