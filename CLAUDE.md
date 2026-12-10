@@ -134,6 +134,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.25.1 Heldenmodus-Erklärung direkt am Umschalter (Wunsch: nicht erst nach Start).
 - v0.25.2 Boss-Trick im Heldenmodus wird vorab nicht verraten (nur „hat dazugelernt“, Wunsch des Nutzers).
 - v0.25.3 Aufgeräumt: Heldenmodus-Kasten nur bei gewähltem Heldenmodus, kein Doppel-Kasten in der Vorbereitung, ein gemeinsamer Beute-Text (home.js rewardText).
+- v0.25.4 Punkte-Fix: H.freePoints (höchstens 8 = verteilbar), Stufe 10 gab vorher 9 Punkte → 1 verwaister Punkt + falsches ⬆.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

@@ -17,7 +17,7 @@ export function recruit(s, id) {
   if (!r || !recruitInfo(s, id).ok) return false;
   s.gold -= r.gold; (s.recruited ||= []).push(id);
   const h = s.heroes[id];
-  if (h.level < r.level) { h.points = (h.points || 0) + (r.level - h.level); h.level = r.level; h.xp = 0; }
+  if (h.level < r.level) { h.points = (h.points || 0) + (r.level - h.level); h.level = r.level; h.xp = 0; capPoints(s, id); }
   return true;
 }
 export const xpNeed = (level) => G.xpNeed[level] || Infinity;
@@ -25,6 +25,11 @@ export const levelCost = (level) => G.goldCost[level] || 0;
 export const isMax = (s, id) => s.heroes[id].level >= TAC.maxLevel;
 export const canLevel = (s, id) => !isMax(s, id) && s.heroes[id].xp >= xpNeed(s.heroes[id].level);
 export const rank = (s, id, action) => s.heroes[id].ranks?.[action] || 1;
+// Fähigkeits-Punkte: höchstens so viele, wie sich noch verteilen lassen (4 Fähigkeiten × 2 Ränge = 8)
+export const maxPoints = (id) => TAC_HEROES[id].actions.length * (G.maxRank - 1);
+export const spentPoints = (s, id) => TAC_HEROES[id].actions.reduce((n, a) => n + rank(s, id, a) - 1, 0);
+export const freePoints = (s, id) => Math.max(0, Math.min(s.heroes[id].points || 0, maxPoints(id) - spentPoints(s, id)));
+const capPoints = (s, id) => { s.heroes[id].points = freePoints(s, id); };
 export const injured = (s, id, now = Date.now()) => (s.heroes[id].injuredUntil || 0) > now;
 export const healCost = (s, id) => G.healCost * s.heroes[id].level;
 
@@ -60,7 +65,7 @@ export function syncRun(s, now = Date.now()) {
   }
 }
 // Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
-export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; }
+export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; capPoints(s, id); }
 
 // Erfahrung verteilen (über der Gebietsgrenze nur ein Bruchteil). Gibt [{id, xp}] zurück.
 // Magierturm: Erfahrungs-Bonus (hier statt in village.js, damit jede Erfahrung ihn bekommt)
@@ -80,12 +85,12 @@ export function grantXp(s, ids, amount, area = s.progress.area) {
 export function levelUp(s, id) {
   const h = s.heroes[id], cost = levelCost(h.level);
   if (!canLevel(s, id) || s.gold < cost) return false;
-  s.gold -= cost; h.xp -= xpNeed(h.level); h.level++; h.points = (h.points || 0) + 1;
+  s.gold -= cost; h.xp -= xpNeed(h.level); h.level++; h.points = (h.points || 0) + 1; capPoints(s, id);
   return true;
 }
 export function rankUp(s, id, action) {
   const h = s.heroes[id];
-  if (!(h.points > 0) || !TAC_HEROES[id].actions.includes(action) || rank(s, id, action) >= G.maxRank) return false;
+  if (!(freePoints(s, id) > 0) || !TAC_HEROES[id].actions.includes(action) || rank(s, id, action) >= G.maxRank) return false;
   (h.ranks ||= {})[action] = rank(s, id, action) + 1; h.points--;
   return true;
 }
@@ -117,4 +122,4 @@ export function sell(s, itemId) {
   return g;
 }
 // Stärke eines Helden (zum Vergleichen), mit Stufe und Ausrüstung
-export const levelReady = (s) => roster(s).filter((id) => canLevel(s, id) || s.heroes[id].points > 0);
+export const levelReady = (s) => roster(s).filter((id) => canLevel(s, id) || freePoints(s, id) > 0);

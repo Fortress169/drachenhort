@@ -46,7 +46,7 @@ export function createHeroUI({ getState, persist, rerender }) {
   function grid() {
     const s = getState();
     return [h('div', { class: 'hero-grid' }, H.roster(s).map((id) => {
-      const x = s.heroes[id], slot = s.party.indexOf(id), up = H.canLevel(s, id) || x.points > 0, inj = H.injured(s, id);
+      const x = s.heroes[id], slot = s.party.indexOf(id), up = H.canLevel(s, id) || H.freePoints(s, id) > 0, inj = H.injured(s, id);
       return h('button', { class: 'hero-tile', style: `--hc:${HERO_COLORS[id]}`, onClick: () => { open = id; rerender(); } },
         h('span', { class: 'hero-lvl' }, String(x.level)),
         up ? h('span', { class: 'hero-up' }, '⬆') : null,
@@ -92,7 +92,7 @@ export function createHeroUI({ getState, persist, rerender }) {
             h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, TAC_ITEMS.slots[slot].icon), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
       }))),
       h('div', { class: 'card trait-card' }, h('h3', {}, `${TAC_TRAITS[id].icon} Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
-      h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', x.points > 0 ? h('span', { class: 'pill pts' }, `${x.points} Punkt${x.points > 1 ? 'e' : ''} frei`) : null),
+      h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         TAC_HEROES[id].actions.map((a) => skillRow(id, a))),
     ];
     return kids;
@@ -104,7 +104,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     return n ? `${n} in der Tasche` : 'nichts passendes';
   }
   function skillRow(id, a) {
-    const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), canUp = s.heroes[id].points > 0 && r < TAC_GROWTH.maxRank;
+    const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), canUp = H.freePoints(s, id) > 0 && r < TAC_GROWTH.maxRank;
     return h('div', { class: 'skill-row' }, h('span', { class: 'skill-ico' }, d.icon),
       h('div', {}, h('b', {}, d.name, ' ', h('span', { class: 'pips' }, '●'.repeat(r) + '○'.repeat(TAC_GROWTH.maxRank - r))),
         h('small', {}, d.desc), h('small', { class: 'skill-now' }, effectText(a, r, H.stats(s, id).dmg)),
@@ -123,14 +123,14 @@ export function createHeroUI({ getState, persist, rerender }) {
       className: 'levelup',
       body: h('div', {}, figure(id, 110),
         h('p', { class: 'center' }, `❤️ ${before.maxHp} → ${after.maxHp} · ⚔️ ${pct(before.dmg)} → ${pct(after.dmg)}`),
-        h('p', { class: 'center' }, h('b', {}, 'Wähle eine Fähigkeit zum Verbessern:')),
-        h('div', { class: 'rank-pick' }, TAC_HEROES[id].actions.map((a) => {
+        H.freePoints(s, id) > 0 ? h('p', { class: 'center' }, h('b', {}, 'Wähle eine Fähigkeit zum Verbessern:')) : h('p', { class: 'center muted' }, 'Alle Fähigkeiten sind schon auf vollem Rang.'),
+        H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick' }, TAC_HEROES[id].actions.map((a) => {
           const r = H.rank(s, id, a), full = r >= TAC_GROWTH.maxRank;
           return h('button', { class: 'btn btn-secondary rank-btn', disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
             h('b', {}, `${TAC_ACTIONS[a].icon} ${TAC_ACTIONS[a].name} · Rang ${r}${full ? ' (voll)' : ` → ${r + 1}`}`),
             full ? null : h('small', {}, diffText(id, a, r)));
         }))),
-      buttons: [{ label: 'Später entscheiden', onClick: () => { done(); } }],
+      buttons: [{ label: H.freePoints(s, id) > 0 ? 'Später entscheiden' : 'Weiter', onClick: () => { done(); } }],
     });
     rerender();
   }

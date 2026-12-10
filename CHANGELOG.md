@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.25.4
+- Fähigkeits-Punkte: Es zählen nur noch Punkte, die sich verteilen lassen (4 Fähigkeiten × 2 Ränge = 8). Kein ⬆ mehr bei Stufe-10-Helden mit vollen Fähigkeiten; Aufstiegs-Fenster sagt „Alle Fähigkeiten voll“ statt grauer Knöpfe.
+
 ## 0.25.3
 - Heldenmodus-Kasten erscheint nur noch, wenn der Heldenmodus gewählt ist (nicht mehr bei „Normal“).
 - Doppelter Erklärkasten in der Vorbereitung entfernt (🔥 im Titel bleibt).
