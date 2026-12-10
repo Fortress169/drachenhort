@@ -3,7 +3,7 @@ import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TR
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
-import { statText, sellValue, fits } from '../game/items.js';
+import { statText, sellValue, fits, levelNote, reqLevel, itemFactor } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
 import { drawHero, heroForms } from './sprites.js';
 import { effectText, rankDiff } from './skill-text.js';
@@ -89,7 +89,8 @@ export function createHeroUI({ getState, persist, rerender }) {
         stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed)), stat('💪', 'Stärke', String(powerOf(id, st)))),
       h('div', { class: 'card' }, h('h3', {}, 'Ausrüstung'), h('div', { class: 'eq-grid' }, TAC_ITEMS.slotOrder.map((slot, k) => {
         const it = H.equipped(s, id)[k];
-        return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }))
+        return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }),
+            itemFactor(it, x.level) < 1 ? h('small', { class: 'lvl-warn' }, `⚠ wirkt zu ${Math.round(itemFactor(it, x.level) * 100)} % (ab Stufe ${reqLevel(it)})`) : null)
           : h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name),
             h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, TAC_ITEMS.slots[slot].icon), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
       }))),
@@ -226,6 +227,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     s.equip = JSON.parse(saved);
     return after - before;
   }
+  const note = (it, level, inline = false) => { const t = levelNote(it, level); return !t ? null : h(inline ? 'span' : 'small', { class: itemFactor(it, level) < 1 ? 'lvl-warn' : 'muted' }, (inline ? ' · ' : '') + t); };
   const gainTag = (g) => h('span', { class: 'gain ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') }, g > 0 ? `💪 +${g}` : g < 0 ? `💪 ${g}` : '±0');
 
   // Teil für einen Platz wählen
@@ -235,13 +237,13 @@ export function createHeroUI({ getState, persist, rerender }) {
     const m = openModal({
       title: `${TAC_ITEMS.slots[slot].icon} ${TAC_ITEMS.slots[slot].name} für ${HEROES[id].name}`,
       body: h('div', { class: 'pick-list' },
-        cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur), h('p', { class: 'small' }, statText(cur.stats))) : null,
+        cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur), h('p', { class: 'small' }, statText(cur.stats)), note(cur, s.heroes[id].level)) : null,
         list.length ? list.map((it) => {
           const w = H.wearer(s, it.id), diff = gain(s, id, it);
           return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => { H.equip(s, id, it.id); m.close(); done(); } }),
-            h('small', {}, statText(it.stats) + (w ? ` · trägt ${HEROES[w].name}` : '')),
+            h('small', {}, statText(it.stats) + (w ? ` · trägt ${HEROES[w].name}` : ''), note(it, s.heroes[id].level, true)),
             gainTag(diff));
-        }) : h('p', { class: 'muted small' }, slot === 'waffe' ? `Noch keine Waffe für ${HEROES[id].name}. Waffen findest du in Läufen – Elite-Gegner geben immer ein Teil.` : 'Noch nichts Passendes. Teile findest du in Läufen – Elite-Gegner geben immer eins.')),
+        }) : h('p', { class: 'muted small' }, cur ? 'Kein anderes passendes Teil in der Tasche.' : slot === 'waffe' ? `Noch keine Waffe für ${HEROES[id].name}. Waffen findest du in Läufen – Elite-Gegner geben immer ein Teil.` : 'Noch nichts Passendes. Teile findest du in Läufen – Elite-Gegner geben immer eins.')),
       buttons: [...(cur ? [{ label: 'Ablegen', onClick: () => { H.unequip(s, id, slot); done(); } }] : []), { label: 'Schließen' }],
     });
   }
@@ -275,6 +277,7 @@ export function createHeroUI({ getState, persist, rerender }) {
       body: h('div', {},
         h('p', {}, h('b', { style: `color:${R.color}` }, R.name), ` · ${TAC_ITEMS.slots[it.slot].name}${it.hero ? ` · nur für ${HEROES[it.hero].name}` : ''}`),
         h('p', {}, statText(it.stats)),
+        reqLevel(it) > 1 ? h('p', { class: 'small muted' }, `Ab Stufe ${reqLevel(it)}. Darunter wirkt es schwächer (−${Math.round(TAC_ITEMS.underLevel.per * 100)} % je fehlende Stufe).`) : null,
         w ? h('p', { class: 'muted small' }, `Trägt gerade ${HEROES[w].name}.`) : null,
         h('p', { class: 'small' }, h('b', {}, 'Wem bringt es am meisten?'), ' 💪 = Stärke-Gewinn gegenüber dem jetzigen Teil'),
         h('div', { class: 'gain-list' }, rows.map(({ id, g, cur, front }, i) => {
@@ -284,6 +287,7 @@ export function createHeroUI({ getState, persist, rerender }) {
             avatar(id, 40),
             h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name + (inParty ? '' : ' ·  Reserve')),
               front && !wears ? h('small', { class: 'gain-hint' }, `🛡️ vorne auf Platz ${s.party.indexOf(id) + 1}`) : null,
+              itemFactor(it, s.heroes[id].level) < 1 ? h('small', { class: 'lvl-warn' }, `⚠ wirkt nur zu ${Math.round(itemFactor(it, s.heroes[id].level) * 100)} %`) : null,
               h('small', {}, wears ? 'trägt es gerade' : cur ? `statt ${cur.name} (${TAC_ITEMS.rarities[cur.rarity].name.toLowerCase()})` : 'Platz ist leer')),
             wears ? h('span', { class: 'gain' }, '✔') : gainTag(g),
             best ? h('i', { class: 'gain-best' }, '⭐ am meisten') : null);

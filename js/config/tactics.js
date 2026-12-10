@@ -438,7 +438,7 @@ export const TAC_AREAS = {
              chest: ['Eingefrorene Kiste', 'Verlassenes Bergcamp'], rest: ['Warme Quelle', 'Windstille Hütte'], event: ['Glitzern im Schnee', 'Steiler Grat'], boss: ['Glitzerkralles Hort'] },
     events: ['eisgrotte', 'quelle', 'spalte', 'schrein', 'bruecke'],
     won: 'Glitzerkralle ist besiegt! Der Hort glitzert – und der Gipfel gehört euch.' },
-  5: { name: 'Glutschlund', short: 'den Schlund', level: '10–20', scale: { hp: 4, dmg: 3.7 }, reward: 3.6, xp: 6,
+  5: { name: 'Glutschlund', short: 'den Schlund', level: '12–20', scale: { hp: 5, dmg: 4.6 }, reward: 3.6, xp: 6,
     entry: ['glutsalamander', 'glutsalamander', 'feuerkobold'],
     fights: [
       ['glutsalamander', 'glutsalamander', 'feuerkobold'],
@@ -753,6 +753,8 @@ export const TAC_GROWTH = {
   base: 0.9,             // Stufe 1 hat 90 % der Grundwerte aus TAC_HEROES
   hpPerLevel: 0.09,      // +9 % LP je Stufe
   dmgPerLevel: 0.08,     // +8 % Schaden und Heilung je Stufe
+  hpPerLevel2: 0.25,     // ab Stufe 11 bringt jede Stufe mehr: +25 % LP
+  dmgPerLevel2: 0.22,    // und +22 % Schaden (Stufe und Ausrüstung sollen beide zählen)
   rankBonus: 0.2,        // je Fähigkeits-Rang über 1: +20 % Schaden bzw. Heilung (dazu TAC_RANKS)
   maxRank: 5,
   // Erfahrung bis zur nächsten Stufe (Index = aktuelle Stufe)
@@ -794,6 +796,9 @@ export const TAC_ITEMS = {
   // Zusatzwerte für seltene und epische Teile
   extras: [{ dmg: 0.03 }, { hp: 3 }, { crit: 0.02 }, { armor: 0.02 }],
   tierStep: 0.6,         // spätere Gebiete: +60 % je Gebiet
+  // Teile aus späteren Gebieten brauchen eine Mindest-Stufe. Darunter wirken sie schwächer (je fehlende Stufe −15 %, höchstens −60 %).
+  tierLevel: { 1: 1, 2: 3, 3: 5, 4: 8, 5: 12, 6: 15 },
+  underLevel: { per: 0.15, min: 0.4 },
   // Chancen je Seltenheit (gewöhnlich … episch) und Raumart
   drops: {
     fight: { chance: 0.3, odds: [60, 35, 5, 0] },

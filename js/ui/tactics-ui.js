@@ -8,7 +8,7 @@ import * as VL from '../game/village.js';
 import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import { drawAreaBackdrop } from './area-bg.js';
-import { statText } from '../game/items.js';
+import { statText, levelNote } from '../game/items.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
@@ -409,7 +409,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       out.push(h('div', { class: 'tac-xp' }, h('b', {}, `+${res.xp} EP`), h('small', {}, 'für jeden in der Gruppe'),
         ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
     }
-    if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))));
+    if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats) + (levelNote(res.item) ? ' · ' + levelNote(res.item) : ''))));
     if (res.material) { const m = WD.materialDef(res.material); out.push(h('div', { class: 'tac-find mat' }, h('small', {}, '🌟 Selten!'), h('b', {}, `${m.icon} ${m.name}`), h('small', {}, 'für die Entwicklung deiner Helden'))); }
     return out;
   }

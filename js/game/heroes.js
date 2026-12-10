@@ -1,6 +1,6 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
-import { fits, sellValue } from './items.js';
+import { fits, sellValue, itemFactor } from './items.js';
 
 export const hero = (s, id) => s.heroes[id];
 // Wer gehört zur Truppe? (Grundhelden + in der Taverne angeworbene)
@@ -47,13 +47,15 @@ export function equipped(s, id) {
 export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0 };
-  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) st[k] += v;
+  for (const it of equipped(s, id)) if (it) { const f = itemFactor(it, L); for (const [k, v] of Object.entries(it.stats)) st[k] += v * f; }
   const f = h.form || 1, fm = formMult(f);
-  const maxHp = Math.round(d.hp * G.base * fm.hp * (1 + G.hpPerLevel * (L - 1)) + st.hp);
+  // Ab Stufe 11 bringt jede Stufe mehr (Kapitel 2)
+  const lo = Math.min(L, 10) - 1, hi = Math.max(0, L - 10);
+  const maxHp = Math.round(d.hp * G.base * fm.hp * (1 + G.hpPerLevel * lo + G.hpPerLevel2 * hi) + st.hp);
   const inj = injured(s, id, now);
   return {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
-    dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * (L - 1)) * (1 + st.dmg),
+    dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * lo + G.dmgPerLevel2 * hi) * (1 + st.dmg),
     crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed,
     ranks: { ...(h.ranks || {}) }, injured: inj, form: f,
   };

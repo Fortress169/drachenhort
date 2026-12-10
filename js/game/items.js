@@ -30,6 +30,15 @@ export function rollDrop(type, heroIds, tier = 1, table = TAC_ITEMS.drops) {
   if (!d || Math.random() >= d.chance) return null;
   return makeItem({ rarity: weightedIndex(d.odds), tier, heroIds });
 }
+// Mindest-Stufe eines Teils und wie stark es auf einer Stufe wirkt (1 = voll)
+export const reqLevel = (item) => TAC_ITEMS.tierLevel[item.tier] ?? TAC_ITEMS.tierLevel[Math.max(...Object.keys(TAC_ITEMS.tierLevel).map(Number))];
+export const itemFactor = (item, level) => Math.max(TAC_ITEMS.underLevel.min, 1 - TAC_ITEMS.underLevel.per * Math.max(0, reqLevel(item) - level));
+// „ab Stufe 12“ bzw. „ab Stufe 12 · wirkt nur zu 70 %“ (wenn level angegeben und zu niedrig)
+export function levelNote(item, level) {
+  const r = reqLevel(item), f = level == null ? 1 : itemFactor(item, level);
+  if (r <= 1) return '';
+  return f < 1 ? `⚠ ab Stufe ${r} · wirkt nur zu ${Math.round(f * 100)} %` : `ab Stufe ${r}`;
+}
 export const fits = (item, heroId) => item.slot !== 'waffe' || item.hero === heroId;
 export const sellValue = (item) => TAC_ITEMS.rarities[item.rarity].sell * item.tier;
 // Werte als Text, z. B. „+6 % Schaden · +3 LP“

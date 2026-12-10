@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.1 – Stufe und Ausrüstung im Gleichgewicht
+- Ab Stufe 11 bringt jede Stufe deutlich mehr (+25 % LP und +22 % Schaden statt +9 %/+8 %).
+- Teile haben eine Mindest-Stufe (Gebiet 2: 3, 3: 5, 4: 8, Glutschlund/Heldenmodus 4: 12). Darunter wirken sie schwächer: −15 % je fehlende Stufe, höchstens −60 %. Zu sehen an den Teilen, in der Tasche und auf der Heldenseite (⚠).
+- Glutschlund stärker (LP ×5, Schaden ×4.6), empfohlen ab Stufe 12.
+- Simulation Glutschlund (klug, ganzer Lauf): Stufe 20 ohne Ausrüstung 26 %, Stufe 20 + selten 96 %, Stufe 13 + selten 44 %, Stufe 10 + episch (Glutschlund) 28 %, Stufe 16 + episch 100 %.
+
 ## 0.27.0 – Entwicklung (Form 2)
 - Bruno, Wren, Fizzwick und Sela können sich auf der Heldenseite entwickeln: ab Stufe 20, mit 2 Glutschuppen und 1500 Gold.
 - Danach Stufe 1 mit 0 Erfahrung, die Fähigkeits-Ränge gehen zurück. Dafür +50 % LP und +45 % Schaden (Form 2 auf Stufe 1 ≈ Form 1 auf Stufe 7). Ausrüstung bleibt.
