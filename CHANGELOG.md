@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.30.1
+- Ereignis-Ergebnis zeigt klar, was es gebracht hat (z. B. „❤️ Geheilt: +18 LP“, „🧪 +1 Heiltrank im Rucksack“, „💪 Nächster Kampf: 2 Runden mehr Schaden“, „💥 −12 LP“). Heilung bei voller Gruppe sagt jetzt „alle waren schon fit“. Auch im Auto-Verlauf.
+
 ## 0.30.0
 - Ereignisse neu: Statt „?“ steht eine gezeichnete Szene da (gefesselter Goblin, Schrein, Geist, Schneemann, Lavafluss …), die auf die Wahl reagiert: Vorräte fliegen zu den Helden, Gold blinkt auf, bei Pech prasseln Brocken herab.
 - Jede Wahl zeigt „✓ sicher“, „🎲 Glückssache“ oder „⚠ riskant“ und was sie bringen kann (🧪 ❤️ 💪 🪙 📖 …).

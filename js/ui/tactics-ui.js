@@ -528,7 +528,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'event') {
       if (!r.eventResult) play(T.resolveEvent(r, AU.autoEvent(r)));
       const er = r.eventResult; T.leaveEvent(r); r.result = null;
-      if (er) logAuto(T.eventDef(r)?.icon || '❓', `${T.eventDef(r)?.title || def?.name}: ${er.text}`);
+      if (er) logAuto(T.eventDef(r)?.icon || '❓', `${T.eventDef(r)?.title || def?.name}: ` + (er.fx || []).map((f) => f.text).join(' · '));
       persist();
     }
   }
@@ -602,6 +602,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
         picCard(ev.icon || '❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event ' + (r.eventResult.good ? 'good' : 'bad')),
+        r.eventResult.fx ? h('div', { class: 'tac-fx' }, r.eventResult.fx.map((f) => h('div', { class: 'tac-fxrow' + (f.icon === '💥' ? ' bad' : f.icon === '·' ? ' none' : '') }, h('span', {}, f.icon), h('b', {}, f.text)))) : null,
         r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },

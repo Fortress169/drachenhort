@@ -222,16 +222,29 @@ export function resolveEvent(run, optIdx) {
   if (opt.cost) run.loot.gold -= opt.cost;
   if (out.gold) { run.loot.gold = Math.max(0, run.loot.gold + out.gold); ev.push({ t: 'gold', amount: out.gold }); }
   if (out.maxHp) for (const h of run.heroes) { h.maxHp += out.maxHp; if (!h.down) h.hp += out.maxHp; }
-  if (out.heal) for (const h of run.heroes) if (!h.down) { const a = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * out.heal)); h.hp += a; ev.push({ t: 'heal', ref: href(h), amount: a }); }
+  let healed = 0, hurt = 0;
+  if (out.heal) for (const h of run.heroes) if (!h.down) { const a = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * out.heal)); h.hp += a; healed += a; ev.push({ t: 'heal', ref: href(h), amount: a }); }
   if (out.dmg) for (const h of run.heroes) if (!h.down) {
     const a = Math.min(h.hp - 1, Math.round(h.maxHp * out.dmg)); // Ereignisse lassen niemanden fallen
-    h.hp -= a; ev.push({ t: 'hit', ref: href(h), amount: a, eff: 1, element: 'phys' });
+    h.hp -= a; hurt += a; ev.push({ t: 'hit', ref: href(h), amount: a, eff: 1, element: 'phys' });
   }
   if (out.supply) for (const [k, n] of Object.entries(out.supply)) addSupply(run, k, n, gained);
   if (out.buff) { run.buffNext = Math.max(run.buffNext || 0, out.buff); ev.push({ t: 'buff', n: out.buff }); }
   if (out.maxHp) ev.push({ t: 'maxhp', n: out.maxHp });
   if (Object.keys(gained).length) ev.push({ t: 'chest', supplies: gained });
-  run.eventResult = { option: opt.label, text: out.text, hero: opt.hero || null, good: !out.dmg };
+  // Was es konkret gebracht hat (für die Ergebniskarte)
+  const fx = [];
+  if (out.heal) fx.push(healed ? { icon: '❤️', text: `Geheilt: +${healed} LP für die Gruppe` } : { icon: '❤️', text: 'Heilung – aber alle waren schon fit' });
+  if (out.maxHp) fx.push({ icon: '💗', text: `Alle +${out.maxHp} max. LP (bis zum Ende des Laufs)` });
+  for (const [k, n] of Object.entries(gained)) fx.push({ icon: TAC_SUPPLIES[k].icon, text: `+${n} ${TAC_SUPPLIES[k].name} im Rucksack` });
+  if (out.supply) for (const [k, n] of Object.entries(out.supply)) if (n < 0) fx.push({ icon: TAC_SUPPLIES[k].icon, text: `${n} ${TAC_SUPPLIES[k].name} geopfert` });
+  if (out.buff) fx.push({ icon: '💪', text: `Nächster Kampf: ${out.buff} Runden mehr Schaden` });
+  if (out.gold) fx.push({ icon: '🪙', text: `+${out.gold} Gold zur Beute` });
+  if (opt.cost) fx.push({ icon: '🪙', text: `−${opt.cost} Gold bezahlt` });
+  if (out.secret) fx.push({ icon: '📖', text: 'Neues über den Boss (siehe unten)' });
+  if (out.dmg) fx.push({ icon: '💥', text: `Autsch: −${hurt} LP für die Gruppe` });
+  if (!fx.length) fx.push({ icon: '·', text: 'Keine Wirkung' });
+  run.eventResult = { option: opt.label, text: out.text, hero: opt.hero || null, good: !out.dmg, fx };
   if (out.secret) { run.eventResult.secret = true; ev.push({ t: 'secret', key: bossKey(run), id: null }); }
   return ev;
 }

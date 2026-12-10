@@ -901,6 +901,10 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-pic.event.good .tac-pic-art { background: radial-gradient(circle at 50% 40%, #F2F8DA, #9CCB7A); }
 .tac-pic.event.bad .tac-pic-art { background: radial-gradient(circle at 50% 40%, #FBE3D9, #E09A80); }
 .tac-opts { display: grid; gap: 8px; }
+.tac-fx { display: grid; gap: 6px; margin: 2px 0 8px; }
+.tac-fxrow { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 12px; background: #E6F2DC; font-size: 14px; }
+.tac-fxrow.bad { background: #FBE1D6; }
+.tac-fxrow.none { background: #EEE7DA; font-weight: 400; }
 .tac-opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; text-align: left; border: 2px solid var(--ink); border-radius: 14px; background: #FFFBF0; color: var(--ink); font: inherit; box-shadow: 0 3px 0 var(--ink); }
 .tac-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .tac-opt:disabled { opacity: .5; box-shadow: none; }
