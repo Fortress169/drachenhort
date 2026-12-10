@@ -567,7 +567,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       slotsRow,
       teamBox(r.heroes.map((x) => x.id)),
       speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),
-      h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })));
+      h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })),
+      // Vor dem Kampf darf die Gruppe noch umkehren (der Kampf hat ja nicht begonnen)
+      h('button', { class: 'btn btn-secondary tac-retreat', onClick: () => openModal({
+        title: 'Umkehren?',
+        body: h('p', {}, `Die Gruppe kehrt mit ${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''} heim, ohne diesen Kampf anzufangen. Der Lauf ist damit beendet.`),
+        buttons: [{ label: 'Umkehren', primary: true, onClick: () => { readyPick = -1; T.retreat(r); persist(); ctrlKey = ''; } }, { label: 'Doch kämpfen' }],
+      }) }, '↩ Umkehren und Beute sichern'));
   }
 
   // ---------- Vorbereitung ----------

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.26.1
+- „Vor dem Kampf“: neuer Knopf „↩ Umkehren und Beute sichern“. Wer den nächsten Gegner sieht und ihn zu stark findet, kann noch heimkehren, solange der Kampf nicht begonnen hat.
+
 ## 0.26.0 – Kapitel 2, Teil 1: Glutschlund
 - Höchststufe 20 (Stufe 11–20 braucht deutlich mehr Erfahrung und Gold), Fähigkeiten bis Rang 5 (Hilfs-Fähigkeiten bekommen eigene Verbesserungen auf Rang 4/5).
 - Gebiet 5 Glutschlund (Stufe 10–20): Glutsalamander, Feuerkobold, Lavagolem (Panzer, Lavaschwall), Aschegeist (Geist). Feuerwesen: Eis stark, Feuer schwach.

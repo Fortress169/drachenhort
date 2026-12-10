@@ -1201,3 +1201,4 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .mat-row .mat-ico { font-size: 28px; line-height: 1; }
 .mat-row small { display: block; font-size: 13px; line-height: 1.3; }
 .tac-find.mat { background: #FFF1D6; border: 2px solid #F39237; border-radius: 12px; padding: 6px 10px; }
+.tac-retreat { display: block; width: 100%; margin-top: 8px; min-height: 44px; }
