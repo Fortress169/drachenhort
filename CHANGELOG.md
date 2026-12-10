@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0
+- Ereignisse neu: Statt „?“ steht eine gezeichnete Szene da (gefesselter Goblin, Schrein, Geist, Schneemann, Lavafluss …), die auf die Wahl reagiert: Vorräte fliegen zu den Helden, Gold blinkt auf, bei Pech prasseln Brocken herab.
+- Jede Wahl zeigt „✓ sicher“, „🎲 Glückssache“ oder „⚠ riskant“ und was sie bringen kann (🧪 ❤️ 💪 🪙 📖 …).
+- Helden-Optionen: Ist der passende Held dabei (z. B. Wren spannt ein Seil, Pip singt den Goblin weich), gibt es eine eigene, meist bessere Wahl.
+- 15 neue Ereignisse: 8 statt 5 pro Gebiet. Neu sind auch Gold-Belohnungen und ein Händler.
+- Auto-Kampf wählt bei Ereignissen die beste Möglichkeit.
+
 ## 0.29.1
 - Auto-Lauf ruhiger: ein festes 🤖-Feld mit Verlauf der letzten Räume statt springender Menüs; Karte, Vor-dem-Kampf und Ergebnis werden übersprungen, ein Raum = ein Schritt (~1–2 s). „✋ Selbst spielen“ schaltet zurück.
 

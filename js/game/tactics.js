@@ -191,13 +191,36 @@ export function retreat(run) { run.phase = 'retreat'; return []; }
 
 // ---------- Ereignisse ----------
 export const eventDef = (run) => TAC_EVENTS[roomDef(run)?.event];
-export function optionOk(run, opt) { return !opt.needs || (run.supplies[opt.needs] || 0) > 0; }
+export const heroHere = (run, id) => run.heroes.some((h) => h.id === id && !h.down);
+// Option sichtbar? Helden-Optionen nur, wenn der Held in der Gruppe ist
+export const optionShown = (run, opt) => !opt.hero || run.heroes.some((h) => h.id === opt.hero);
+// Grund, warum eine Option gerade nicht geht ('' = geht)
+export function optionBlock(run, opt) {
+  if (opt.hero && !heroHere(run, opt.hero)) return 'liegt am Boden';
+  if (opt.needs && !((run.supplies[opt.needs] || 0) > 0)) return 'needs';
+  if (opt.cost && (run.loot.gold || 0) < opt.cost) return 'zu wenig Gold';
+  return '';
+}
+export function optionOk(run, opt) { return optionShown(run, opt) && !optionBlock(run, opt); }
+// Einschätzung für die Anzeige: riskant, wenn etwas schiefgehen kann; dazu, was es bringen kann
+export function optionRisk(opt) {
+  const bad = opt.outcomes.filter((o) => o.dmg).reduce((a, o) => a + o.p, 0);
+  const gains = new Set();
+  for (const o of opt.outcomes) {
+    for (const [k, n] of Object.entries(o.supply || {})) if (n > 0) gains.add('supply:' + k);
+    if (o.heal) gains.add('heal'); if (o.maxHp) gains.add('maxHp'); if (o.buff) gains.add('buff');
+    if (o.gold > 0) gains.add('gold'); if (o.secret) gains.add('secret');
+  }
+  return { risky: bad > 0, bad, maybe: opt.outcomes.length > 1, gains: [...gains] };
+}
 export function resolveEvent(run, optIdx) {
   const def = eventDef(run), opt = def?.options[optIdx];
   if (run.phase !== 'event' || !opt || !optionOk(run, opt) || run.eventResult) return [];
   let r = Math.random(), out = opt.outcomes[opt.outcomes.length - 1];
   for (const o of opt.outcomes) { r -= o.p; if (r <= 0) { out = o; break; } }
-  const ev = [], gained = {};
+  const ev = [{ t: 'outcome', good: !out.dmg, nothing: !(out.heal || out.maxHp || out.supply || out.buff || out.gold || out.secret || out.dmg) }], gained = {};
+  if (opt.cost) run.loot.gold -= opt.cost;
+  if (out.gold) { run.loot.gold = Math.max(0, run.loot.gold + out.gold); ev.push({ t: 'gold', amount: out.gold }); }
   if (out.maxHp) for (const h of run.heroes) { h.maxHp += out.maxHp; if (!h.down) h.hp += out.maxHp; }
   if (out.heal) for (const h of run.heroes) if (!h.down) { const a = Math.min(h.maxHp - h.hp, Math.round(h.maxHp * out.heal)); h.hp += a; ev.push({ t: 'heal', ref: href(h), amount: a }); }
   if (out.dmg) for (const h of run.heroes) if (!h.down) {
@@ -205,9 +228,10 @@ export function resolveEvent(run, optIdx) {
     h.hp -= a; ev.push({ t: 'hit', ref: href(h), amount: a, eff: 1, element: 'phys' });
   }
   if (out.supply) for (const [k, n] of Object.entries(out.supply)) addSupply(run, k, n, gained);
-  if (out.buff) run.buffNext = out.buff;
+  if (out.buff) { run.buffNext = Math.max(run.buffNext || 0, out.buff); ev.push({ t: 'buff', n: out.buff }); }
+  if (out.maxHp) ev.push({ t: 'maxhp', n: out.maxHp });
   if (Object.keys(gained).length) ev.push({ t: 'chest', supplies: gained });
-  run.eventResult = { option: opt.label, text: out.text };
+  run.eventResult = { option: opt.label, text: out.text, hero: opt.hero || null, good: !out.dmg };
   if (out.secret) { run.eventResult.secret = true; ev.push({ t: 'secret', key: bossKey(run), id: null }); }
   return ev;
 }

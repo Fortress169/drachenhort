@@ -376,7 +376,7 @@ export const TAC_RUN = {
 export const TAC_AREAS = {
   1: { name: 'Goblin-Höhlen', short: 'die Höhlen', level: '1–3', scale: { hp: 1, dmg: 1 }, reward: 1, xp: 1,
     entry: TAC_RUN.entry, fights: TAC_RUN.fights, elites: TAC_RUN.elites, boss: TAC_RUN.boss, names: TAC_RUN.names,
-    events: ['kritzeleien', 'goblin', 'pilze', 'schrein', 'bruecke'],
+    events: ['kritzeleien', 'goblin', 'pilze', 'lore', 'wuerfel', 'tropfstein', 'schrein', 'bruecke'],
     won: 'Brockenbauch ist besiegt, die Goblin-Höhlen sind frei.' },
   2: { name: 'Nebelfriedhof', short: 'den Friedhof', level: '3–5', scale: { hp: 1.25, dmg: 1.15 }, reward: 1.5, xp: 1.8,
     entry: ['klapperskelett', 'klapperskelett', 'irrlicht'],
@@ -396,7 +396,7 @@ export const TAC_AREAS = {
     boss: ['rasselbein', 'klapperskelett', 'skelettBogner'],
     names: { fight: ['Moosige Gräber', 'Knochenacker', 'Verfallene Kapelle', 'Nebelpfad', 'Alte Gruft'], elite: ['Mausoleum', 'Glockenturm', 'Beinhaus'],
              chest: ['Vergessenes Grab', 'Opferstock'], rest: ['Laternenschein', 'Stille Kapelle'], event: ['Flüsternder Stein', 'Nebelbank'], boss: ['Rasselbeins Thron'] },
-    events: ['grabstein', 'gruft', 'nebel', 'schrein', 'bruecke'],
+    events: ['grabstein', 'gruft', 'nebel', 'geist', 'irrlicht', 'totengraeber', 'schrein', 'bruecke'],
     won: 'Rasselbein ist besiegt, der Nebel über dem Friedhof lichtet sich.' },
   3: { name: 'Ork-Steppe', short: 'die Steppe', level: '5–7', scale: { hp: 1.5, dmg: 1.38 }, reward: 2.1, xp: 3,
     entry: ['orkRaufbold', 'wargReiter', 'wargReiter'],
@@ -416,7 +416,7 @@ export const TAC_AREAS = {
     boss: ['grimmzahn', 'orkRaufbold', 'orkSchamane'],
     names: { fight: ['Staubige Ebene', 'Wargpfad', 'Felsenring', 'Verlassenes Lager', 'Dornensenke'], elite: ['Kriegslager', 'Totempfahl', 'Golemfelsen'],
              chest: ['Ork-Beutekiste', 'Händlerkarren'], rest: ['Wasserloch', 'Windschatten'], event: ['Rauchzeichen', 'Seltsamer Ort'], boss: ['Grimmzahns Zelt'] },
-    events: ['orklager', 'wasserloch', 'sturm', 'schrein', 'bruecke'],
+    events: ['orklager', 'wasserloch', 'sturm', 'karawane', 'adlerhorst', 'trommeln', 'schrein', 'bruecke'],
     won: 'Grimmzahn ist besiegt, seine Horde zerstreut sich in alle Winde.' },
   4: { name: 'Frostgipfel', short: 'den Gipfel', level: '7–10', scale: { hp: 1.85, dmg: 1.78 }, reward: 2.8, xp: 4.5,
     entry: ['eiskobold', 'eiskobold', 'frostwolf'],
@@ -436,7 +436,7 @@ export const TAC_AREAS = {
     boss: ['glitzerkralle', 'eiskobold', 'frostgeist'],
     names: { fight: ['Verschneiter Pass', 'Eisfeld', 'Gletscherzunge', 'Wolfsschlucht', 'Kristallhang'], elite: ['Yeti-Höhle', 'Rudelplatz', 'Eiswand'],
              chest: ['Eingefrorene Kiste', 'Verlassenes Bergcamp'], rest: ['Warme Quelle', 'Windstille Hütte'], event: ['Glitzern im Schnee', 'Steiler Grat'], boss: ['Glitzerkralles Hort'] },
-    events: ['eisgrotte', 'quelle', 'spalte', 'schrein', 'bruecke'],
+    events: ['eisgrotte', 'quelle', 'spalte', 'schneemann', 'eisloch', 'lawine', 'schrein', 'bruecke'],
     won: 'Glitzerkralle ist besiegt! Der Hort glitzert – und der Gipfel gehört euch.' },
   5: { name: 'Glutschlund', short: 'den Schlund', level: '12–20', scale: { hp: 5, dmg: 4.6 }, reward: 3.6, xp: 6,
     entry: ['glutsalamander', 'glutsalamander', 'feuerkobold'],
@@ -456,7 +456,7 @@ export const TAC_AREAS = {
     boss: ['glutmaul', 'glutsalamander', 'feuerkobold'],
     names: { fight: ['Aschefeld', 'Lavarinne', 'Schwefelgrube', 'Glühende Halle', 'Schlackenhang'], elite: ['Golemschmiede', 'Koboldnest', 'Feuerkessel'],
              chest: ['Verkohlte Truhe', 'Zwergenkiste'], rest: ['Kühle Höhle', 'Erkaltete Lava'], event: ['Rauchsäule', 'Seltsames Glühen'], boss: ['Glutmauls Kessel'] },
-    events: ['lavafluss', 'esse', 'aschenregen', 'schrein', 'bruecke'],
+    events: ['lavafluss', 'esse', 'aschenregen', 'salamander', 'obsidian', 'geysir', 'schrein', 'bruecke'],
     material: 'glutschuppe',
     won: 'Glutmaul ist besiegt! Der Vulkan grollt nur noch leise.' },
 };
@@ -492,171 +492,358 @@ export const TAC_FIRST_CLEAR = { gold: 120, rarity: 3 };
 
 // Ereignisse: Text, dann 2 Möglichkeiten. Ergebnisse werden ausgewürfelt (p = Wahrscheinlichkeit).
 // Wirkungen: heal/dmg (je Held, Anteil der max. LP), supply, maxHp (je Held, bleibt für diesen Lauf), buff (nächster Kampf, Runden)
+// Ereignisse: icon fürs Bild, prop = Zeichnung in der Szene (js/ui/event-props.js).
+// Optionen mit hero: nur sichtbar, wenn der Held in der Gruppe ist – meist die beste Wahl.
+// Folgen: heal/dmg (Anteil der LP), maxHp, supply, buff (Runden mehr Schaden), gold, secret.
 export const TAC_EVENTS = {
+  // Goblin-Höhlen
   kritzeleien: {
-    title: 'Goblin-Kritzeleien',
+    title: 'Goblin-Kritzeleien', icon: '🖍️', prop: 'wand',
     text: 'An der Wand: krakelige Bilder eines riesigen Trolls. Darunter steht eine verstaubte Kiste.',
     options: [
       { label: 'Bilder studieren', outcomes: [{ p: 1, text: 'Ihr rätselt eine Weile – und versteht plötzlich, was da gezeichnet ist.', secret: true }] },
       { label: 'Kiste öffnen', outcomes: [
         { p: 0.7, text: 'Zwei Fläschchen, gut verkorkt.', supply: { heiltrank: 1, feuertrank: 1 } },
         { p: 0.3, text: 'Nur alte Socken. Igitt.' } ] },
+      { hero: 'nyx', label: 'Nyx knackt das Geheimfach', outcomes: [{ p: 1, text: 'Klick. Unter dem Kistenboden liegt ein zweites Fach – voll mit Tränken.', supply: { heiltrank: 1, feuertrank: 1, verband: 1 } }] },
     ],
   },
   goblin: {
-    title: 'Ein gefesselter Goblin',
+    title: 'Ein gefesselter Goblin', icon: '🪢', prop: 'gefesselt',
     text: 'In einer Nische zappelt ein Goblin in Seilen. „Psst! Bindet mich los, und ich zeig euch was Feines!“',
     options: [
       { label: 'Losbinden', outcomes: [
         { p: 0.6, text: 'Er führt euch zu einem Vorratslager und plaudert dabei über seinen Boss.', supply: { heiltrank: 1 }, secret: true },
         { p: 0.4, text: 'Kaum frei, schlägt er Alarm! Steine prasseln auf euch herab.', dmg: 0.15 } ] },
       { label: 'Weitergehen', outcomes: [{ p: 1, text: 'Ihr lasst ihn zappeln. Sein Schimpfen hallt noch lange durch die Gänge.' }] },
+      { hero: 'pip', label: 'Pip singt ihn weich', outcomes: [{ p: 1, text: 'Nach drei Strophen weint der Goblin vor Rührung und verrät alles – samt Vorratsversteck.', supply: { heiltrank: 1 }, secret: true }] },
     ],
   },
   pilze: {
-    title: 'Leuchtende Pilze',
+    title: 'Leuchtende Pilze', icon: '🍄', prop: 'pilze',
     text: 'Ein Teppich aus blau glimmenden Pilzen. Sie riechen nach Zimt und … ein bisschen nach Socken.',
     options: [
       { label: 'Probieren', outcomes: [
         { p: 0.55, text: 'Köstlich! Alle fühlen sich gestärkt.', heal: 0.3, maxHp: 4 },
         { p: 0.45, text: 'Bäh. Allen ist übel.', dmg: 0.12 } ] },
-      { label: 'Einpacken', outcomes: [{ p: 1, text: 'Sela braut daraus unterwegs einen Verband.', supply: { verband: 1 } }] },
+      { label: 'Einpacken', outcomes: [{ p: 1, text: 'Daraus lässt sich unterwegs ein Verband machen.', supply: { verband: 1 } }] },
+      { hero: 'linde', label: 'Linde sucht die guten aus', outcomes: [{ p: 1, text: '„Die mit den Punkten, nie die gestreiften.“ Köstlich – und alle werden zäher.', heal: 0.3, maxHp: 5 }] },
     ],
   },
+  lore: {
+    title: 'Eine verlassene Lore', icon: '🛒', prop: 'lore',
+    text: 'Auf rostigen Schienen steht eine Grubenlore, bis oben mit Säcken beladen. Oben an der Decke hängen schlafende Fledermäuse.',
+    options: [
+      { label: 'Säcke durchwühlen', outcomes: [
+        { p: 0.6, text: 'Vorräte! Ihr stopft euch die Taschen voll.', supply: { heiltrank: 1, verband: 1 } },
+        { p: 0.4, text: 'Es raschelt – die Fledermäuse wachen auf und zwicken euch.', dmg: 0.14 } ] },
+      { label: 'Leise vorbei', outcomes: [{ p: 1, text: 'Auf Zehenspitzen. Keine Fledermaus rührt sich.' }] },
+      { hero: 'bruno', label: 'Bruno schiebt die Lore weg', outcomes: [{ p: 1, text: 'Bruno schiebt die ganze Lore in einen Seitengang. Dort durchsucht ihr sie in aller Ruhe.', supply: { heiltrank: 1, verband: 1 }, gold: 10 }] },
+    ],
+  },
+  wuerfel: {
+    title: 'Würfelnde Goblins', icon: '🎲', prop: 'wuerfel',
+    text: 'Zwei Goblins hocken um eine umgedrehte Kiste und würfeln um Goldmünzen. „He! Spielt ihr mit?“',
+    options: [
+      { label: 'Mitspielen', outcomes: [
+        { p: 0.5, text: 'Sechs! Ihr gewinnt den ganzen Topf.', gold: 25 },
+        { p: 0.5, text: 'Ihr verliert – und die Goblins werfen euch zum Abschied mit Würfeln ab.', dmg: 0.1 } ] },
+      { label: 'Ablehnen', outcomes: [{ p: 1, text: '„Spielverderber!“ Ihr geht weiter.' }] },
+      { hero: 'pip', label: 'Pip spielt zum Tanz auf', outcomes: [{ p: 1, text: 'Die Goblins tanzen, bis sie umfallen. Ihr sammelt den Einsatz ein – und sie plaudern über ihren Boss.', gold: 20, secret: true }] },
+    ],
+  },
+  tropfstein: {
+    title: 'Ein Tropfstein-Becken', icon: '💧', prop: 'wasser',
+    text: 'Von der Decke tropft es in ein glasklares Becken. Am Rand wächst weiches grünes Moos.',
+    options: [
+      { label: 'Trinken', outcomes: [{ p: 1, text: 'Eiskalt und erfrischend.', heal: 0.2 }] },
+      { label: 'Moos sammeln', outcomes: [{ p: 1, text: 'Weich genug für einen Verband.', supply: { verband: 1 } }] },
+      { hero: 'linde', label: 'Linde mischt einen Trank', outcomes: [{ p: 1, text: 'Moos, Wasser, ein Hauch Druidenmagie: zwei Heiltränke.', supply: { heiltrank: 2 } }] },
+    ],
+  },
+  // überall
   schrein: {
-    title: 'Ein alter Schrein',
+    title: 'Ein alter Schrein', icon: '🕯️', prop: 'schrein',
     text: 'Ein moosiger Steinaltar mit einer kleinen Opferschale. Darüber flackert ein warmes Licht.',
     options: [
       { label: 'Heiltrank opfern', needs: 'heiltrank', outcomes: [{ p: 1, text: 'Das Licht hüllt euch ein. Alle werden dauerhaft zäher (für diesen Lauf).', supply: { heiltrank: -1 }, maxHp: 8, heal: 0.2 }] },
       { label: 'Kurz beten', outcomes: [
         { p: 0.7, text: 'Ihr fühlt euch gesegnet: Im nächsten Kampf macht ihr 2 Runden lang mehr Schaden.', buff: 2 },
         { p: 0.3, text: 'Nichts passiert. Wahrscheinlich war es nur eine Laterne.' } ] },
+      { hero: 'theo', label: 'Theo hält eine Andacht', outcomes: [{ p: 1, text: 'Das Licht strahlt hell auf. Alle sind geheilt und kämpfen im nächsten Kampf 3 Runden lang stärker.', heal: 0.2, buff: 3 }] },
     ],
   },
   bruecke: {
-    title: 'Die wackelige Brücke',
+    title: 'Die wackelige Brücke', icon: '🌉', prop: 'bruecke',
     text: 'Eine Hängebrücke über einen tiefen Spalt. Ein paar Bretter fehlen. Daneben führt ein langer Umweg durch den Schlamm.',
     options: [
       { label: 'Drüberlaufen', outcomes: [
         { p: 0.65, text: 'Geschafft! Auf der anderen Seite liegt eine vergessene Tasche.', supply: { heiltrank: 1 } },
         { p: 0.35, text: 'Ein Brett bricht! Alle schrammen sich die Knie auf.', dmg: 0.18 } ] },
       { label: 'Umweg', outcomes: [{ p: 1, text: 'Matschig, aber sicher. Bruno flucht über seine Stiefel.' }] },
+      { hero: 'wren', label: 'Wren spannt ein Seil', outcomes: [{ p: 1, text: 'Ein Pfeil mit Seil, festgezurrt – alle kommen sicher rüber. Drüben liegt eine Tasche.', supply: { heiltrank: 1 } }] },
     ],
   },
   // Nebelfriedhof
   grabstein: {
-    title: 'Ein sprechender Grabstein',
+    title: 'Ein sprechender Grabstein', icon: '🪦', prop: 'grabstein',
     text: 'Ein alter Grabstein räuspert sich. „Wollt ihr wissen, was der Knochenkönig fürchtet? Oder legt ihr mir lieber ein paar Blumen hin?“',
     options: [
       { label: 'Zuhören', outcomes: [{ p: 1, text: 'Der Stein erzählt lange und umständlich – aber ein Teil davon ist sehr nützlich.', secret: true }] },
       { label: 'Blumen hinlegen', outcomes: [
         { p: 0.7, text: 'Der Stein seufzt zufrieden. Eine warme Brise heilt eure Kratzer.', heal: 0.25 },
         { p: 0.3, text: 'Nichts passiert. Der Stein schnarcht.' } ] },
+      { hero: 'sela', label: 'Sela spricht einen Segen', outcomes: [{ p: 1, text: 'Der Stein ist so gerührt, dass er euch heilt – und dabei ein Geheimnis ausplaudert.', heal: 0.25, secret: true }] },
     ],
   },
   gruft: {
-    title: 'Eine offene Gruft',
+    title: 'Eine offene Gruft', icon: '🚪', prop: 'gruft',
     text: 'Eine Steintür steht einen Spalt offen. Drinnen glitzert etwas zwischen den Spinnweben.',
     options: [
       { label: 'Hineinklettern', outcomes: [
         { p: 0.6, text: 'Zwei verstaubte Fläschchen – noch gut!', supply: { heiltrank: 1, feuertrank: 1 } },
         { p: 0.4, text: 'Ein Knochenarm greift nach euch! Ihr entkommt mit blauen Flecken.', dmg: 0.15 } ] },
       { label: 'Tür zuschieben', outcomes: [{ p: 1, text: 'Rumms. Irgendwie fühlt ihr euch mutiger: Im nächsten Kampf macht ihr 2 Runden lang mehr Schaden.', buff: 2 }] },
+      { hero: 'nyx', label: 'Nyx schleicht hinein', outcomes: [{ p: 1, text: 'Lautlos wie ein Schatten. Nyx kommt mit vollen Taschen zurück.', supply: { heiltrank: 1, feuertrank: 1 }, gold: 10 }] },
     ],
   },
   nebel: {
-    title: 'Dichter Nebel',
+    title: 'Dichter Nebel', icon: '🌫️', prop: 'nebel',
     text: 'Der Nebel wird so dicht, dass ihr eure eigenen Füße nicht mehr seht. Irgendwo kichert etwas.',
     options: [
-      { label: 'Zusammenbleiben', outcomes: [{ p: 1, text: 'Ihr haltet euch an den Händen. Sela summt ein Lied – allen geht es besser.', heal: 0.15 }] },
+      { label: 'Zusammenbleiben', outcomes: [{ p: 1, text: 'Ihr haltet euch an den Händen und summt ein Lied – allen geht es besser.', heal: 0.15 }] },
       { label: 'Abkürzung suchen', outcomes: [
         { p: 0.5, text: 'Ihr stolpert über eine verlorene Tasche.', supply: { verband: 1, heiltrank: 1 } },
         { p: 0.5, text: 'Ihr stolpert über eine Grabkante. Autsch.', dmg: 0.12 } ] },
+      { hero: 'wren', label: 'Wren führt die Gruppe', outcomes: [{ p: 1, text: 'Wrens Augen sehen auch im Nebel. Sie führt euch direkt zu einer verlorenen Tasche.', supply: { verband: 1, heiltrank: 1 } }] },
+    ],
+  },
+  geist: {
+    title: 'Ein trauriger Geist', icon: '👻', prop: 'geist',
+    text: 'Ein kleiner Geist schwebt über einem Grab und schluchzt. „Niemand besucht mich mehr …“',
+    options: [
+      { label: 'Ihm zuhören', outcomes: [{ p: 1, text: 'Er erzählt von früher – und davon, wie der Knochenkönig kämpft.', secret: true }] },
+      { label: 'Ihn verscheuchen', outcomes: [
+        { p: 0.5, text: 'Er flieht und lässt ein Säckchen Münzen fallen.', gold: 20 },
+        { p: 0.5, text: 'Er wird wütend und spukt euch eiskalt durch.', dmg: 0.14 } ] },
+      { hero: 'theo', label: 'Theo erlöst ihn', outcomes: [{ p: 1, text: 'Ein warmes Licht – der Geist lächelt und verschwindet. Ihr fühlt euch stärker als zuvor.', maxHp: 6, heal: 0.2 }] },
+    ],
+  },
+  irrlicht: {
+    title: 'Ein Irrlicht', icon: '✨', prop: 'irrlicht',
+    text: 'Ein bläuliches Licht tanzt zwischen den Gräbern und winkt euch, ihm zu folgen.',
+    options: [
+      { label: 'Folgen', outcomes: [
+        { p: 0.5, text: 'Es führt euch zu einem vergessenen Vorrat.', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.5, text: 'Es führt euch in ein Dornengestrüpp und kichert.', dmg: 0.14 } ] },
+      { label: 'Ignorieren', outcomes: [{ p: 1, text: 'Ihr bleibt auf dem Weg. Das Licht schmollt.' }] },
+      { hero: 'fizzwick', label: 'Fizzwick fängt es ein', outcomes: [{ p: 1, text: 'Ein Zauberglas, ein Plopp – gefangen! Es verrät den Weg zu seinem Schatz.', supply: { feuertrank: 1 }, gold: 15 }] },
+    ],
+  },
+  totengraeber: {
+    title: 'Der mürrische Totengräber', icon: '⛏️', prop: 'schaufel',
+    text: 'Neben einem frischen Erdhaufen steckt eine Schaufel. Ein alter Mann schnauft: „Hilft mir mal einer?“',
+    options: [
+      { label: 'Mitgraben', outcomes: [{ p: 1, text: 'Schwere Arbeit. Zum Dank teilt er sein Abendbrot.', heal: 0.2 }] },
+      { label: 'Nach Lohn fragen', outcomes: [
+        { p: 0.6, text: 'Er grummelt, zahlt aber.', gold: 15 },
+        { p: 0.4, text: 'Er haut euch mit der Schaufel auf die Finger.', dmg: 0.1 } ] },
+      { hero: 'bruno', label: 'Bruno gräbt allein', outcomes: [{ p: 1, text: 'In Rekordzeit fertig! Der Alte ist begeistert und schenkt euch seinen Vorrat.', supply: { heiltrank: 1, verband: 1 }, gold: 10 }] },
     ],
   },
   // Ork-Steppe
   orklager: {
-    title: 'Ein schlafender Ork-Späher',
+    title: 'Ein schlafender Ork-Späher', icon: '💤', prop: 'schlaefer',
     text: 'Hinter einem Felsen schnarcht ein Ork. Neben ihm liegt eine Karte voller Kritzeleien.',
     options: [
       { label: 'Karte stibitzen', outcomes: [
         { p: 0.7, text: 'Die Karte zeigt Grimmzahns Zelt – mit Notizen, wie er kämpft.', secret: true },
         { p: 0.3, text: 'Er wacht auf und brüllt! Ihr rennt, aber nicht schnell genug.', dmg: 0.15 } ] },
-      { label: 'Vorbeischleichen', outcomes: [{ p: 1, text: 'Leise, leise … geschafft. Nyx grinst.' }] },
+      { label: 'Vorbeischleichen', outcomes: [{ p: 1, text: 'Leise, leise … geschafft.' }] },
+      { hero: 'nyx', label: 'Nyx nimmt alles mit', outcomes: [{ p: 1, text: 'Karte, Geldbeutel, Proviant. Der Ork schnarcht einfach weiter. Nyx grinst.', secret: true, gold: 15 }] },
     ],
   },
   wasserloch: {
-    title: 'Ein klares Wasserloch',
+    title: 'Ein klares Wasserloch', icon: '🦌', prop: 'wasser',
     text: 'Mitten in der staubigen Steppe: kühles, klares Wasser. Ein paar Gazellen schauen euch misstrauisch an.',
     options: [
       { label: 'Trinken und rasten', outcomes: [{ p: 1, text: 'Herrlich. Alle kommen wieder zu Kräften.', heal: 0.3 }] },
-      { label: 'Flaschen füllen', outcomes: [{ p: 1, text: 'Sela mischt Kräuter hinein: ein Heiltrank für später.', supply: { heiltrank: 1 } }] },
+      { label: 'Flaschen füllen', outcomes: [{ p: 1, text: 'Mit ein paar Kräutern wird daraus ein Heiltrank für später.', supply: { heiltrank: 1 } }] },
+      { hero: 'linde', label: 'Linde spricht mit den Gazellen', outcomes: [{ p: 1, text: 'Die Gazellen zeigen euch eine Kräuterwiese. Ihr rastet und packt ein.', heal: 0.3, supply: { verband: 1 } }] },
     ],
   },
   sturm: {
-    title: 'Ein Staubsturm zieht auf',
+    title: 'Ein Staubsturm zieht auf', icon: '🌪️', prop: 'sturm',
     text: 'Am Horizont wächst eine braune Wand. In wenigen Augenblicken ist sie da.',
     options: [
       { label: 'Durchlaufen', outcomes: [
         { p: 0.6, text: 'Ihr kämpft euch durch und seid danach hellwach: Im nächsten Kampf 2 Runden mehr Schaden.', buff: 2 },
         { p: 0.4, text: 'Sand überall. Wirklich überall.', dmg: 0.15 } ] },
       { label: 'Unterstellen', outcomes: [{ p: 1, text: 'Ihr wartet unter einem Felsvorsprung und verschnauft.', heal: 0.1 }] },
+      { hero: 'bruno', label: 'Hinter Brunos Schild', outcomes: [{ p: 1, text: 'Bruno stemmt den Schild in den Wind, alle ducken sich dahinter. Danach seid ihr kampfbereit wie nie.', buff: 3 }] },
     ],
   },
+  karawane: {
+    title: 'Eine gestrandete Karawane', icon: '🛞', prop: 'wagen',
+    text: 'Ein Händlerwagen steckt mit gebrochenem Rad im Graben. Der Händler rauft sich die Haare.',
+    options: [
+      { label: 'Beim Schieben helfen', outcomes: [
+        { p: 0.7, text: 'Der Wagen kommt frei! Der Händler bedankt sich mit Ware.', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.3, text: 'Der Wagen rollt zurück – über eure Füße.', dmg: 0.12 } ] },
+      { label: 'Etwas kaufen', cost: 10, outcomes: [{ p: 1, text: 'Er macht euch einen Freundschaftspreis: Heiltrank und Verband.', supply: { heiltrank: 1, verband: 1 } }] },
+      { hero: 'bruno', label: 'Bruno hebt den Wagen an', outcomes: [{ p: 1, text: 'Mit einem Ruck steht der Wagen wieder. Der Händler zahlt und packt noch etwas dazu.', supply: { heiltrank: 1, feuertrank: 1 }, gold: 15 }] },
+    ],
+  },
+  adlerhorst: {
+    title: 'Ein Adlerhorst', icon: '🦅', prop: 'nest',
+    text: 'Hoch auf einem Felsturm thront ein Adlernest. Etwas darin glänzt in der Sonne.',
+    options: [
+      { label: 'Hochklettern', outcomes: [
+        { p: 0.55, text: 'Oben liegt ein verlorener Beutel mit Tränken.', supply: { heiltrank: 1, feuertrank: 1 } },
+        { p: 0.45, text: 'Der Adler kommt zurück und ist gar nicht erfreut.', dmg: 0.16 } ] },
+      { label: 'Weiterziehen', outcomes: [{ p: 1, text: 'Ihr winkt dem Adler und geht weiter.' }] },
+      { hero: 'wren', label: 'Wren pfeift den Adler herbei', outcomes: [{ p: 1, text: 'Der Adler landet auf Wrens Arm und zeigt euch von oben, wo Grimmzahns Horde lagert.', secret: true, buff: 2 }] },
+    ],
+  },
+  trommeln: {
+    title: 'Ork-Kriegstrommeln', icon: '🥁', prop: 'trommel',
+    text: 'Eine riesige Kriegstrommel steht unbewacht am Wegrand. Aus der Ferne antworten andere Trommeln.',
+    options: [
+      { label: 'Trommel zerschlagen', outcomes: [
+        { p: 0.6, text: 'Krach! Die fernen Trommeln verstummen verwirrt. Ihr fühlt euch unbesiegbar.', buff: 2 },
+        { p: 0.4, text: 'Ein Wachposten hat es gehört. Pfeile fliegen!', dmg: 0.15 } ] },
+      { label: 'Leise vorbei', outcomes: [{ p: 1, text: 'Ihr lasst die Trommel stehen.' }] },
+      { hero: 'pip', label: 'Pip trommelt einen Marsch', outcomes: [{ p: 1, text: 'Pips Rhythmus geht allen ins Blut: Im nächsten Kampf 3 Runden mehr Schaden – und alle sind munter.', buff: 3, heal: 0.1 }] },
+    ],
+  },
+  // Frostgipfel
   eisgrotte: {
-    title: 'Eine glitzernde Grotte',
+    title: 'Eine glitzernde Grotte', icon: '🧗', prop: 'kristall',
     text: 'In den Eiswänden sind Kratzspuren riesiger Krallen. Zwischen den Kristallen liegt ein halb erfrorener Bergsteiger.',
     options: [
-      { label: 'Kratzspuren lesen', outcomes: [{ p: 1, text: 'Fizzwick betrachtet die Spuren lange. „Ich weiß jetzt, wie sie kämpft.“', secret: true }] },
+      { label: 'Kratzspuren lesen', outcomes: [{ p: 1, text: 'Ihr betrachtet die Spuren lange und wisst jetzt, wie sie kämpft.', secret: true }] },
       { label: 'Bergsteiger wärmen', outcomes: [
         { p: 0.7, text: 'Er taut auf und schenkt euch zum Dank seinen Proviant.', supply: { heiltrank: 1, verband: 1 } },
         { p: 0.3, text: 'Er taut auf, niest – und rennt davon. Euch ist jetzt kalt.', dmg: 0.1 } ] },
+      { hero: 'sela', label: 'Sela heilt den Bergsteiger', outcomes: [{ p: 1, text: 'Ein Lichtstrahl, und er ist wieder fit. Er gibt euch alles, was er hat.', supply: { heiltrank: 1, verband: 1, feuertrank: 1 } }] },
     ],
   },
   quelle: {
-    title: 'Eine heiße Quelle',
+    title: 'Eine heiße Quelle', icon: '♨️', prop: 'quelle',
     text: 'Mitten im Schnee dampft ein Becken mit warmem Wasser. Daneben wachsen rote Feuerbeeren.',
     options: [
       { label: 'Baden', outcomes: [{ p: 1, text: 'Wohlig warm. Alle kommen wieder zu Kräften.', heal: 0.35 }] },
-      { label: 'Feuerbeeren pflücken', outcomes: [{ p: 1, text: 'Fizzwick braut daraus einen Feuertrank. Gegen Eis genau das Richtige.', supply: { feuertrank: 1 } }] },
+      { label: 'Feuerbeeren pflücken', outcomes: [{ p: 1, text: 'Daraus wird ein Feuertrank. Gegen Eis genau das Richtige.', supply: { feuertrank: 1 } }] },
+      { hero: 'fizzwick', label: 'Fizzwick braut Feuertränke', outcomes: [{ p: 1, text: 'Beeren, Quellwasser, ein Zauberspruch – zwei Feuertränke dampfen in den Flaschen.', supply: { feuertrank: 2 } }] },
     ],
   },
   spalte: {
-    title: 'Eine Gletscherspalte',
+    title: 'Eine Gletscherspalte', icon: '🏔️', prop: 'spalte',
     text: 'Der Weg endet an einer tiefen Spalte. Eine Schneebrücke führt hinüber – oder ein langer Umweg.',
     options: [
       { label: 'Über die Schneebrücke', outcomes: [
         { p: 0.6, text: 'Sie hält! Drüben steht eine vergessene Vorratskiste.', supply: { heiltrank: 1, feuertrank: 1 } },
         { p: 0.4, text: 'Die Brücke bricht ein Stück. Ihr rettet euch, aber es tut weh.', dmg: 0.18 } ] },
       { label: 'Umweg gehen', outcomes: [{ p: 1, text: 'Lang und kalt, aber sicher.' }] },
+      { hero: 'wren', label: 'Wren prüft jeden Schritt', outcomes: [{ p: 1, text: 'Wren tastet sich vor und zeigt euch die festen Stellen. Drüben wartet die Kiste.', supply: { heiltrank: 1, feuertrank: 1 } }] },
     ],
   },
+  schneemann: {
+    title: 'Ein verdächtiger Schneemann', icon: '⛄', prop: 'schneemann',
+    text: 'Mitten auf dem Pfad steht ein Schneemann mit Mütze. Hat er gerade geblinzelt?',
+    options: [
+      { label: 'Umwerfen', outcomes: [
+        { p: 0.5, text: 'Drin war ein Vorratsbeutel versteckt!', supply: { feuertrank: 1, heiltrank: 1 } },
+        { p: 0.5, text: 'Drin war ein Eiskobold. Er ist sauer.', dmg: 0.15 } ] },
+      { label: 'Freundlich grüßen', outcomes: [{ p: 1, text: 'Der Schneemann sagt nichts. Natürlich nicht.' }] },
+      { hero: 'fizzwick', label: 'Fizzwick taut ihn an', outcomes: [{ p: 1, text: 'Ein kleines Feuer – heraus purzelt ein schlotternder Kobold und lässt seine Beute fallen.', supply: { feuertrank: 1, heiltrank: 1 }, gold: 10 }] },
+    ],
+  },
+  eisloch: {
+    title: 'Ein Eisloch', icon: '🎣', prop: 'eisloch',
+    text: 'Ein rundes Loch im gefrorenen See. Daneben liegt eine Angel, als hätte jemand sie eben vergessen.',
+    options: [
+      { label: 'Angeln', outcomes: [
+        { p: 0.6, text: 'Ein dicker Fisch! Heiße Fischsuppe für alle.', heal: 0.25 },
+        { p: 0.4, text: 'Nichts beißt. Nur eure Zehen frieren.' } ] },
+      { label: 'Weitergehen', outcomes: [{ p: 1, text: 'Ihr lasst die Angel liegen.' }] },
+      { hero: 'linde', label: 'Linde ruft eine Robbe', outcomes: [{ p: 1, text: 'Eine freundliche Robbe bringt Fische – und eine glitzernde Flasche vom Seegrund.', heal: 0.25, supply: { feuertrank: 1 } }] },
+    ],
+  },
+  lawine: {
+    title: 'Ein bedrohlicher Schneehang', icon: '❄️', prop: 'hang',
+    text: 'Über euch hängt eine dicke Schneewechte. Ein lautes Wort, und sie kommt herunter.',
+    options: [
+      { label: 'Schnell durchlaufen', outcomes: [
+        { p: 0.55, text: 'Geschafft! Das Herz klopft – ihr seid hellwach für den nächsten Kampf.', buff: 2 },
+        { p: 0.45, text: 'Rumms! Die Lawine erwischt euch am Rand.', dmg: 0.2 } ] },
+      { label: 'Großen Bogen machen', outcomes: [{ p: 1, text: 'Ein langer Umweg. Kalt, aber sicher.' }] },
+      { hero: 'nyx', label: 'Nyx findet einen Schleichpfad', outcomes: [{ p: 1, text: 'Unter einem Felsüberhang entlang – und dort liegt ein verlorener Rucksack.', supply: { heiltrank: 1, feuertrank: 1 } }] },
+    ],
+  },
+  // Glutschlund
   lavafluss: {
-    title: 'Ein Lavafluss',
+    title: 'Ein Lavafluss', icon: '🌋', prop: 'lava',
     text: 'Ein Strom aus glühender Lava versperrt den Weg. Ein paar schwarze Steine ragen heraus – oder ihr wartet, bis er abkühlt.',
     options: [
       { label: 'Über die Steine springen', outcomes: [
         { p: 0.6, text: 'Geschafft! Am anderen Ufer liegt eine verkohlte Kiste mit Vorräten.', supply: { heiltrank: 1, frosttrank: 1 } },
         { p: 0.4, text: 'Ein Stein wackelt. Heiße Füße für alle.', dmg: 0.18 } ] },
       { label: 'Warten', outcomes: [{ p: 1, text: 'Die Lava erkaltet langsam. Ihr ruht euch derweil aus.', heal: 0.15 }] },
+      { hero: 'fizzwick', label: 'Fizzwick friert die Steine', outcomes: [{ p: 1, text: 'Ein Frosthauch, und die Steine sind kalt und fest. Drüben wartet die Kiste.', supply: { heiltrank: 1, frosttrank: 1 } }] },
     ],
   },
   esse: {
-    title: 'Eine alte Zwergen-Esse',
+    title: 'Eine alte Zwergen-Esse', icon: '⚒️', prop: 'esse',
     text: 'In einer Felsnische steht eine verlassene Esse, noch warm. Auf dem Amboss liegt eine Zeichnung von einem riesigen Lavawesen.',
     options: [
-      { label: 'Zeichnung studieren', outcomes: [{ p: 1, text: 'Fizzwick liest die Notizen am Rand. „Er wird immer heißer … und Kälte bringt ihn zur Ruhe.“', secret: true }] },
+      { label: 'Zeichnung studieren', outcomes: [{ p: 1, text: 'Notizen am Rand: „Er wird immer heißer … und Kälte bringt ihn zur Ruhe.“', secret: true }] },
       { label: 'Waffen nachschärfen', outcomes: [{ p: 1, text: 'Funken sprühen. Im nächsten Kampf trefft ihr 2 Runden lang härter.', buff: 2 }] },
+      { hero: 'bruno', label: 'Bruno schmiedet', outcomes: [{ p: 1, text: 'Bruno hämmert wie ein Zwerg. Alle Klingen glänzen: 3 Runden mehr Schaden.', buff: 3 }] },
     ],
   },
   aschenregen: {
-    title: 'Ascheregen',
+    title: 'Ascheregen', icon: '🌑', prop: 'asche',
     text: 'Aus dem Krater regnet feine graue Asche. Man sieht kaum die eigene Hand.',
     options: [
       { label: 'Weitergehen', outcomes: [
         { p: 0.5, text: 'Ihr tastet euch durch und findet einen Kühltrank im Staub.', supply: { frosttrank: 1 } },
         { p: 0.5, text: 'Husten, Augenbrennen, aber ihr kommt durch.', dmg: 0.12 } ] },
       { label: 'Unterstellen', outcomes: [{ p: 1, text: 'Unter einem Felsdach wartet ihr den Regen ab.', heal: 0.1 }] },
+      { hero: 'theo', label: 'Unter Theos Schild', outcomes: [{ p: 1, text: 'Theos Schild leuchtet und hält die Asche fern. Im Staub blitzt ein Kühltrank.', supply: { frosttrank: 1 }, heal: 0.1 }] },
+    ],
+  },
+  salamander: {
+    title: 'Ein kleiner Feuersalamander', icon: '🦎', prop: 'salamander',
+    text: 'Ein winziger glühender Salamander sitzt auf einem Stein und schaut euch neugierig an.',
+    options: [
+      { label: 'Füttern', outcomes: [
+        { p: 0.7, text: 'Er frisst aus der Hand und führt euch zu einem kühlen Versteck mit Vorräten.', supply: { frosttrank: 1 } },
+        { p: 0.3, text: 'Er beißt zu. Klein, aber heiß!', dmg: 0.1 } ] },
+      { label: 'In Ruhe lassen', outcomes: [{ p: 1, text: 'Er winkt mit dem Schwanz.' }] },
+      { hero: 'linde', label: 'Linde freundet sich an', outcomes: [{ p: 1, text: 'Er kuschelt sich an Linde und zeigt euch einen geheimen, kühlen Gang voller Vorräte.', supply: { frosttrank: 1, heiltrank: 1 }, heal: 0.15 }] },
+    ],
+  },
+  obsidian: {
+    title: 'Ein Obsidian-Spiegel', icon: '🪞', prop: 'spiegel',
+    text: 'Eine glatte schwarze Steinwand. Darin spiegelt sich nicht ihr – sondern etwas Großes, Glühendes.',
+    options: [
+      { label: 'Hineinsehen', outcomes: [
+        { p: 0.7, text: 'Ihr seht, wie das Wesen kämpft – und merkt es euch gut.', secret: true },
+        { p: 0.3, text: 'Das Wesen sieht zurück. Eine Hitzewelle trifft euch.', dmg: 0.16 } ] },
+      { label: 'Wegschauen', outcomes: [{ p: 1, text: 'Manches will man gar nicht wissen.' }] },
+      { hero: 'fizzwick', label: 'Fizzwick liest die Runen', outcomes: [{ p: 1, text: 'Am Rahmen stehen alte Runen. Fizzwick liest vor – und der Spiegel stärkt euch.', secret: true, buff: 2 }] },
+    ],
+  },
+  geysir: {
+    title: 'Ein Dampf-Geysir', icon: '💨', prop: 'geysir',
+    text: 'Zischend schießt alle paar Atemzüge heißer Dampf aus dem Boden. Dahinter geht es weiter.',
+    options: [
+      { label: 'Im richtigen Moment rennen', outcomes: [
+        { p: 0.55, text: 'Perfektes Timing! Hinter dem Geysir liegen Vorräte eines Pechvogels.', supply: { frosttrank: 1, heiltrank: 1 } },
+        { p: 0.45, text: 'Zu spät. Pfffft – heißer Dampf!', dmg: 0.18 } ] },
+      { label: 'Abwarten', outcomes: [{ p: 1, text: 'Ihr wartet, bis er müde wird. Die Wärme tut sogar gut.', heal: 0.1 }] },
+      { hero: 'theo', label: 'Theo schirmt alle ab', outcomes: [{ p: 1, text: 'Hinter Theos Schild geht ihr gemütlich durch und sammelt die Vorräte ein.', supply: { frosttrank: 1, heiltrank: 1 } }] },
     ],
   },
 };
@@ -743,6 +930,21 @@ export const TAC_LINES = {
     spalte: { hero: 'wren', text: 'Ich geh zuerst. Ich bin die Leichteste.' },
     sturm: { hero: 'bruno', text: 'Augen zu und durch. Oder lieber nicht durch?' },
     lavafluss: { hero: 'wren', text: 'Springen? Ich spring zuerst. Nicht nachmachen, Bruno.' },
+    lore: { hero: 'bruno', text: 'Die Lore schaff ich allein. Wetten?' },
+    wuerfel: { hero: 'nyx', text: 'Die Würfel sind gezinkt. Ich erkenne meine eigenen Tricks.' },
+    tropfstein: { hero: 'linde', text: 'Dieses Moos ist ein kleiner Schatz.' },
+    geist: { hero: 'sela', text: 'Armer Kleiner. Er hat so lange gewartet.' },
+    irrlicht: { hero: 'fizzwick', text: 'Ein Irrlicht! Ich wollte schon immer eins im Glas.' },
+    totengraeber: { hero: 'bruno', text: 'Schaufeln? Kann ich.' },
+    karawane: { hero: 'bruno', text: 'Ein Wagen im Graben. Das ist ein Job für Muskeln.' },
+    adlerhorst: { hero: 'wren', text: 'Ein Adler! Mit dem verstehe ich mich bestimmt.' },
+    trommeln: { hero: 'pip', text: 'Eine Trommel! Darf ich? Bitte?' },
+    schneemann: { hero: 'nyx', text: 'Schneemänner blinzeln nicht. Normalerweise.' },
+    eisloch: { hero: 'linde', text: 'Unter dem Eis lebt mehr, als ihr denkt.' },
+    lawine: { hero: 'wren', text: 'Psst. Ganz leise jetzt.' },
+    salamander: { hero: 'linde', text: 'Oh, ist der niedlich! Und so warm.' },
+    obsidian: { hero: 'fizzwick', text: 'Runen am Rahmen! Altzwergisch, wenn ich mich nicht irre.' },
+    geysir: { hero: 'theo', text: 'Hinter mich. Mein Schild hält das aus.' },
     esse: { hero: 'fizzwick', text: 'Eine Zwergen-Esse! Hier wurde mal etwas Großes geschmiedet.' },
     aschenregen: { hero: 'sela', text: 'Tücher vor den Mund. Und nah beieinander bleiben.' },
   },

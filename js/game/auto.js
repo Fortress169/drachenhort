@@ -76,5 +76,16 @@ export function autoPath(run) {
   for (const p of pref) { const c = ch.find((x) => x.node.type === p); if (c) return c.i; }
   return ch[0].i;
 }
-// Ereignis: erste Möglichkeit, die geht
-export const autoEvent = (run) => Math.max(0, T.eventDef(run).options.findIndex((o) => T.optionOk(run, o)));
+// Ereignis: Möglichkeit mit dem besten Erwartungswert (Helden-Optionen sind meist sicher und gut)
+export function eventValue(run, opt) {
+  const hp = run.heroes.reduce((a, x) => a + (x.down ? 0 : x.hp), 0) / run.heroes.reduce((a, x) => a + x.maxHp, 0);
+  return opt.outcomes.reduce((a, o) => a + o.p * (
+    Object.values(o.supply || {}).reduce((x, n) => x + n, 0) + (o.heal || 0) * (hp < 0.7 ? 8 : 3) + (o.maxHp || 0) / 4
+    + (o.buff || 0) * 0.4 + (o.gold || 0) / 20 + (o.secret ? 0.6 : 0) - (o.dmg || 0) * (hp < 0.5 ? 16 : 8)), 0) - (opt.cost || 0) / 20;
+}
+export function autoEvent(run) {
+  const opts = T.eventDef(run).options;
+  let best = -1, val = -Infinity;
+  opts.forEach((o, i) => { if (!T.optionOk(run, o)) return; const v = eventValue(run, o); if (v > val) { val = v; best = i; } });
+  return Math.max(0, best);
+}

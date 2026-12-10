@@ -14,6 +14,7 @@ import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
+import { drawProp } from './event-props.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
@@ -59,7 +60,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   let ctrlKey = '';
   const pos = new Map();   // Einheit → x (weich gleitend)
   const fx = new Map();    // Einheit → { lunge, shake }
-  let texts = [], bolts = [], dying = [], rings = [], banner = null;
+  let texts = [], bolts = [], dying = [], rings = [], banner = null, flyers = [], debris = [], evReact = 0;
   // Vorbereitung: Aufstellung (Platz 1–4), gewählter Platz zum Tauschen, Rucksack
   let prepIds = [...(getState().party || T.suggestedParty())], prepPick = -1, prepSup = T.suggestedSupplies();
   let readyPick = -1;      // Vor dem Kampf: gewählter Platz zum Tauschen
@@ -189,7 +190,21 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp, r.area || 1); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
           banner = { text: ev.boss ? `${ENEMIES[T.bossKey(r)].name} besiegt!` : 'Raum geschafft!', life: 1.6, max: 1.6, color: '#F2C14E' }; dur = Math.max(dur, 1); break;
         case 'lose': banner = { text: 'Die Gruppe ist erschöpft …', life: 2, max: 2, color: '#F08A70' }; dur = Math.max(dur, 1.2); break;
-        case 'chest': floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
+        case 'outcome': evReact = 1; dur = Math.max(dur, 0.6);
+          if (!ev.good) for (const x0 of r.heroes.map((x) => xOf(r, T.href(x)))) for (let i = 0; i < 3; i++) debris.push({ x: x0 + (Math.random() - 0.5) * 30, y: -20 - Math.random() * 80, vy: 160 + Math.random() * 80, life: 1.1, rot: Math.random() * 6 });
+          else if (!ev.nothing) rings.push({ x: propX(), y: gy() - 40, r: 8, max: 70, life: 0.7, maxLife: 0.7, color: '#F2C14E' });
+          break;
+        case 'gold': floatText(propX(), gy() - 120, `${ev.amount > 0 ? '+' : ''}${ev.amount} Gold`, '#F2C14E', 18, 1.6); break;
+        case 'buff': floatText(W / 2, gy() - 150, `💪 Nächster Kampf: ${ev.n} Runden stärker`, '#F39237', 15, 2);
+          for (const x of r.heroes) if (!x.down) rings.push({ x: xOf(r, T.href(x)), y: gy() - 30, r: 6, max: 34, life: 0.7, maxLife: 0.7, color: '#F39237' });
+          dur = Math.max(dur, 0.5); break;
+        case 'maxhp': for (const x of r.heroes) floatText(xOf(r, T.href(x)), headY(T.href(x), r) - 30, `+${ev.n} max. LP`, '#F49AC1', 12, 1.5); break;
+        case 'chest':
+          if (r.phase === 'event' || T.roomDef(r)?.type === 'chest') Object.entries(ev.supplies).forEach(([k, n], i) => { for (let j = 0; j < n; j++) {
+            const tgt = r.heroes[(i + j) % r.heroes.length];
+            flyers.push({ icon: TAC_SUPPLIES[k].icon, x0: propX(), y0: gy() - 60, x1: xOf(r, T.href(tgt)), y1: gy() - 60, delay: 0.3 + (i + j) * 0.15, life: 0.8, max: 0.8 });
+          } });
+          floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
       }
     }
     busy = Math.max(busy, dur / speed());
@@ -484,7 +499,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (prepIds.length < 4) { finishRun(); return; }
     const st = s.stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)]));
     s.tactics = T.newRun(area, hard); persist();
-    texts = []; bolts = []; dying = []; rings = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = [];
+    texts = []; bolts = []; dying = []; rings = []; flyers = []; debris = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = [];
     beginFromPrep(s.tactics);
   }
   const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, '🔁 Nochmal') : null);
@@ -513,7 +528,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'event') {
       if (!r.eventResult) play(T.resolveEvent(r, AU.autoEvent(r)));
       const er = r.eventResult; T.leaveEvent(r); r.result = null;
-      if (er) logAuto('❓', `${T.eventDef(r)?.title || def?.name}: ${er.text}`);
+      if (er) logAuto(T.eventDef(r)?.icon || '❓', `${T.eventDef(r)?.title || def?.name}: ${er.text}`);
       persist();
     }
   }
@@ -586,16 +601,12 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'event') {
       const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
-        picCard('❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event'),
+        picCard(ev.icon || '❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event ' + (r.eventResult.good ? 'good' : 'bad')),
         r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        picCard('❓', ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
-        h('div', { class: 'tac-ways' }, ev.options.map((o, i) => {
-          const ok = T.optionOk(r, o);
-          return h('button', { class: 'btn ' + (ok ? 'btn-primary' : 'btn-secondary'), disabled: !ok, onClick: () => play(T.resolveEvent(r, i)) },
-            o.label + (ok ? '' : ` (kein ${TAC_SUPPLIES[o.needs].name})`));
-        })));
+        picCard(ev.icon || '❓', ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
+        h('div', { class: 'tac-opts' }, ev.options.map((o, i) => (T.optionShown(r, o) ? optBtn(r, o, i) : null))));
     }
     if (['won', 'lost', 'retreat'].includes(r.phase)) {
       if (busy > 0) return h('div');
@@ -614,6 +625,18 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div');
   }
 
+  // Ereignis-Wahl: Held (falls nötig), Text, Einschätzung (sicher/Glückssache/riskant) und was es bringen kann
+  const GAIN_ICON = { heal: '❤️', maxHp: '💗', buff: '💪', gold: '🪙', secret: '📖' };
+  function optBtn(r, o, i) {
+    const block = T.optionBlock(r, o), ok = !block, risk = T.optionRisk(o);
+    const tag = risk.risky ? h('i', { class: 'opt-tag risky' }, '⚠ riskant') : risk.maybe ? h('i', { class: 'opt-tag maybe' }, '🎲 Glückssache') : h('i', { class: 'opt-tag safe' }, '✓ sicher');
+    const icons = risk.gains.map((g) => (g.startsWith('supply:') ? TAC_SUPPLIES[g.slice(7)].icon : GAIN_ICON[g])).join(' ');
+    const why = block === 'needs' ? `kein ${TAC_SUPPLIES[o.needs].name}` : block;
+    return h('button', { class: 'tac-opt' + (o.hero ? ' hero' : ''), disabled: !ok, onClick: () => play(T.resolveEvent(r, i)) },
+      o.hero ? avatar(o.hero, 34) : null,
+      h('span', { class: 'opt-main' }, h('b', {}, o.label + (o.cost ? ` · ${o.cost} Gold` : '')),
+        h('small', {}, tag, icons ? h('span', { class: 'opt-gains' }, icons) : null, why ? h('span', { class: 'opt-why' }, `(${why})`) : null)));
+  }
   // ---------- Vor dem Kampf ----------
   function readyPanel(r, big) {
     const def = T.roomDef(r), boss = def.type === 'boss';
@@ -934,7 +957,29 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     });
     // Raum ohne Kampf: Truhe / Feuer
     if (!b && r.phase !== 'ready') roomProp(r, G);
+    drawFx(dt, G);
     drawTexts(dt);
+  }
+  const propX = () => W * 0.68;
+  // Ereignis-Folgen: fliegende Vorräte, fallende Brocken
+  function drawFx(dt, G) {
+    evReact = Math.max(0, evReact - dt * 1.4);
+    flyers = flyers.filter((f) => ((f.delay -= dt) > 0 ? true : (f.life -= dt) > 0));
+    ctx.font = '22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of flyers) {
+      if (f.delay > 0) continue;
+      const k = 1 - f.life / f.max, e = Math.min(1, k * 1.25);
+      ctx.globalAlpha = e > 0.9 ? (1 - e) * 10 : 1;
+      ctx.fillText(f.icon, f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 60);
+    }
+    ctx.globalAlpha = 1;
+    debris = debris.filter((d) => (d.life -= dt) > 0);
+    for (const d of debris) {
+      d.y = Math.min(d.y + d.vy * dt, 0); d.rot += dt * 6;
+      ctx.save(); ctx.translate(d.x, G - 50 + d.y); ctx.rotate(d.rot); ctx.globalAlpha = Math.min(1, d.life * 3);
+      ctx.fillStyle = '#8C857C'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-5, -4, 10, 8, 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
   function drawTexts(dt) {
     texts = texts.filter((x) => (x.life -= dt) > 0);
@@ -1118,11 +1163,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   function roomProp(r, G) {
-    const x = W * 0.68, type = T.roomDef(r)?.type;
+    const x = propX(), type = T.roomDef(r)?.type;
     if (r.phase === 'prep') return;
     if (type === 'event') {
-      ctx.font = '44px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.globalAlpha = 0.8 + Math.sin(t * 3) * 0.2; ctx.fillText('❓', x, G - 40 + Math.sin(t * 2) * 4); ctx.globalAlpha = 1;
+      drawProp(ctx, T.eventDef(r)?.prop, x, G, t, { used: !!r.eventResult, react: evReact, good: r.eventResult?.good !== false });
     } else if (type === 'chest') {
       const open2 = r.phase !== 'chest';
       ctx.fillStyle = '#8A5A3B'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
