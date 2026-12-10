@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.3
+- Heldenmodus-Kasten erscheint nur noch, wenn der Heldenmodus gewählt ist (nicht mehr bei „Normal“).
+- Doppelter Erklärkasten in der Vorbereitung entfernt (🔥 im Titel bleibt).
+- Beute-Text im Lauf und auf der Startseite einheitlich (auch Ausrüstungs-Chance und Rast/Überraschung).
+
 ## 0.25.2
 - Heldenmodus verrät den Boss-Trick nicht mehr vorab: nur noch „… hat dazugelernt und kennt einen neuen Trick“.
 

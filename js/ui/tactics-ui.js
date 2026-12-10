@@ -13,6 +13,7 @@ import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar, HERO_COLORS } from './widgets.js';
+import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
 import { openModal, toast } from './modal.js';
 
@@ -392,14 +393,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   // Was ein Raum einbringt (Gold geht bei einer Niederlage mit der restlichen Beute verloren)
   function rewardText(type) {
-    const R = TAC_RUN, g = T.goldRange(run(), type);
-    if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${R.eliteReward} Vorräte`;
-    if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${R.chest[0]}–${R.chest[1]} Vorräte`;
-    const r0 = run(), a0 = r0.area || 1;
-    if (type === 'boss' && !(r0.hard ? WD.hardCleared(getState(), a0) : WD.cleared(getState(), a0))) return `💰 ${g[0]}–${g[1]} Gold + 🏆 Erstsieg-Bonus (${Math.round(WD.firstClearGold(a0) * (r0.hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1))} Gold + episches Teil)`;
-    if (g) return `💰 ${g[0]}–${g[1]} Gold`;
-    return '';
+    const r0 = run(), a0 = r0.area || 1, t = roomReward(type, r0);
+    if (type !== 'boss' || (r0.hard ? WD.hardCleared(getState(), a0) : WD.cleared(getState(), a0))) return t;
+    return `${t} + 🏆 Erstsieg-Bonus (${Math.round(WD.firstClearGold(a0) * (r0.hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1))} Gold + episches Teil)`;
   }
+
   const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
   const goldLine = (n) => h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `+${n} Gold`), h('small', {}, 'zur Beute des Laufs'));
 
@@ -599,9 +597,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
-    const hb = run().hard ? TAC_HARD.bossMoves[T.bossKey(run())] : null;
     return h('div', { class: 'tac-panel' },
-      run().hard ? h('p', { class: 'tac-hard' }, h('b', {}, '🔥 Heldenmodus. '), `Die Gegner sind viel stärker, dafür gibt es doppeltes Gold und bessere Ausrüstung.${hb ? ` ${ENEMIES[T.bossKey(run())].name} hat dazugelernt und kennt einen neuen Trick …` : ''}`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
       slotsRow, resRow, teamBox(prepIds),
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,

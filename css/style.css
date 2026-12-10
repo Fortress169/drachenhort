@@ -1193,7 +1193,5 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .home-mode-btn { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: #EDE6D6; font: inherit; font-weight: 800; color: var(--ink); }
 .home-mode-btn.on { background: var(--honey); box-shadow: 0 2px 0 var(--ink); }
 .home-mode-btn.hard.on { background: #F08A5D; color: #fff; text-shadow: 0 1px 0 var(--ink); }
-.home-mode-info { margin: 2px 0 4px; padding: 4px 10px; border: 2px dashed #E0A080; border-radius: 12px; background: #FFF4EC; font-size: 12.5px; line-height: 1.25; color: var(--ink); }
-.home-mode-info.on { border-style: solid; border-color: #E07A5F; background: #FFE9DF; }
+.home-mode-info { margin: 2px 0 4px; padding: 4px 10px; border: 2px solid #E07A5F; border-radius: 12px; background: #FFE9DF; font-size: 12.5px; line-height: 1.25; color: var(--ink); }
 .home-mode-info ul { margin: 2px 0 0; padding-left: 16px; }
-.tac-hard { margin: 0 0 8px; padding: 8px 10px; border: 2px solid #E07A5F; border-radius: 12px; background: #FFE9DF; font-size: 14px; line-height: 1.35; }

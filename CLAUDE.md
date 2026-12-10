@@ -133,6 +133,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.24.1 Reserve in der Vorbereitung als 4er-Raster (Pip war abgeschnitten): „passt“. Wahl B Endgame. v0.25.0 Heldenmodus (TAC_HARD: nach Boss 4, scale je Gebiet 3.1/2.8 … 3.6/3.15, reward ×2, tierBonus 1, eigene drops, bossMoves je Boss; run.hard, T.areaDef/enemyDef mit hard, WD.hardOpen/hardOn/setHard/hardCleared, Umschalter in home.js). Simulation L10 klug: Ausr. selten T4 → H1 80 %, H2 31 %, H3 32 %, H4 3 %; episch T4 → 100/100/99/84 %; episch T5 → ~100/98 %. Wartet auf Feedback.
 - v0.25.1 Heldenmodus-Erklärung direkt am Umschalter (Wunsch: nicht erst nach Start).
 - v0.25.2 Boss-Trick im Heldenmodus wird vorab nicht verraten (nur „hat dazugelernt“, Wunsch des Nutzers).
+- v0.25.3 Aufgeräumt: Heldenmodus-Kasten nur bei gewähltem Heldenmodus, kein Doppel-Kasten in der Vorbereitung, ein gemeinsamer Beute-Text (home.js rewardText).
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).
