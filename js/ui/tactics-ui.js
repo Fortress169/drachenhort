@@ -74,7 +74,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const heroIdx = (r, id) => heroList(r).findIndex((x) => x.id === id) + 1;
   const speed = () => Math.min(3, Math.max(1, getState().settings.tacSpeed || 1));
   const autoOn = () => !!getState().settings.auto && AU.autoAllowed(getState(), run());
-  let autoWait = 0;
+  let autoWait = 0, autoLog = [];
   const key = (ref) => (ref.s === 'h' ? 'h:' + ref.id : 'e:' + ref.uid);
   const fxOf = (ref) => { const k = key(ref); if (!fx.has(k)) fx.set(k, { lunge: 0, shake: 0 }); return fx.get(k); };
 
@@ -334,6 +334,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const r = run();
     const cur = r && r.phase === 'battle' ? T.current(r) : null;
     const heroTurn = cur && !cur.key;
+    if (r && autoOn() && !['prep', 'won', 'lost', 'retreat'].includes(r.phase)) {
+      const ak = JSON.stringify(['auto', autoLog, stage(r), r.phase === 'battle']);
+      if (ak === ctrlKey) return;
+      ctrlKey = ak; infoEl.hidden = true; ctrlEl.replaceChildren(autoPanel(r)); return;
+    }
     const k = JSON.stringify([r?.phase, r?.layer, r?.eventResult, r?.phase === 'map' && r.heroes.map((x) => x.hp), r?.phase === 'prep' && [prepIds, prepPick, prepSup], r?.result, readyPick, r?.phase === 'ready' && r.heroes.map((x) => x.id), r?.battle?.round, r?.battle?.turn, selected, itemsOpen, busy > 0, heroTurn && T.heroSlot(r, cur.id), r?.supplies, info?.title, info?.text]);
     if (k === ctrlKey) return;
     ctrlKey = k;
@@ -479,19 +484,46 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (prepIds.length < 4) { finishRun(); return; }
     const st = s.stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)]));
     s.tactics = T.newRun(area, hard); persist();
-    texts = []; bolts = []; dying = []; rings = []; banner = null; ctrlKey = ''; headKey = '';
+    texts = []; bolts = []; dying = []; rings = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = [];
     beginFromPrep(s.tactics);
   }
   const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, '🔁 Nochmal') : null);
+  // Auto-Lauf: ein Schritt = ein ganzer Raum (kein Hin- und Herspringen zwischen Karte, Vor-dem-Kampf und Ergebnis)
+  const logAuto = (icon, text) => { autoLog = [...autoLog, { icon, text }].slice(-4); };
   function autoStep(r) {
     selected = null; itemsOpen = false; info = null; ctrlKey = '';
-    if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } }
-    else if (r.phase === 'ready') { readyPick = -1; play(T.startFight(r)); }
-    else if (r.phase === 'map' && r.result) { r.result = null; persist(); }
-    else if (r.phase === 'map') play(T.choosePath(r, AU.autoPath(r)));
-    else if (r.phase === 'chest') play(T.claimChest(r));
-    else if (r.phase === 'rest') play(T.rest(r));
-    else if (r.phase === 'event') { if (r.eventResult) { r.result = null; T.leaveEvent(r); persist(); } else play(T.resolveEvent(r, AU.autoEvent(r))); }
+    if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } return; }
+    if (r.phase === 'map' && r.result) {
+      const res = r.result;
+      if (res.kind === 'win' || res.kind === 'boss') logAuto('⚔️', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · ✨ Fund' : '') + (res.material ? ' · 🌟' : ''));
+      r.result = null;
+    }
+    if (r.phase === 'map') {
+      if (!T.nextChoices(r).length) { persist(); return; }
+      T.choosePath(r, AU.autoPath(r)); pos.clear();
+    }
+    const def = T.roomDef(r);
+    if (r.phase === 'ready') { readyPick = -1; play(T.startFight(r)); return; }
+    if (r.phase === 'chest') {
+      const ev = T.claimChest(r), res = r.result; r.result = null;
+      logAuto('🎁', `${stage(r)} Truhe · +${res.gold} Gold` + (supText(res.supplies) ? ' · ' + supText(res.supplies) : '') + (res.item ? ' · ✨ Fund' : ''));
+      play(ev); return;
+    }
+    if (r.phase === 'rest') { const ev = T.rest(r); r.result = null; logAuto('🔥', `${stage(r)} Lagerfeuer · alle geheilt`); play(ev); return; }
+    if (r.phase === 'event') {
+      if (!r.eventResult) play(T.resolveEvent(r, AU.autoEvent(r)));
+      const er = r.eventResult; T.leaveEvent(r); r.result = null;
+      if (er) logAuto('❓', `${T.eventDef(r)?.title || def?.name}: ${er.text}`);
+      persist();
+    }
+  }
+  function autoPanel(r) {
+    const s = getState();
+    return h('div', { class: 'tac-panel tac-autop' },
+      h('p', { class: 'tac-lead' }, h('b', {}, `🤖 Auto-Lauf · Stufe ${stage(r)}`), r.phase === 'battle' ? ' · Kampf läuft' : ''),
+      h('div', { class: 'tac-autolog' }, autoLog.length ? autoLog.map((e, i) => h('div', { class: 'tac-logrow' + (i === autoLog.length - 1 ? ' new' : '') }, h('span', {}, e.icon), h('span', {}, e.text)))
+        : h('div', { class: 'tac-logrow muted' }, h('span', {}, '⏳'), h('span', {}, 'Die Helden ziehen los …'))),
+      h('div', { class: 'tac-row' }, smallBtn('✋ Selbst spielen', () => { s.settings.auto = false; persist(); ctrlKey = ''; toast('🤖 Auto-Kampf aus – du spielst'); })));
   }
   function finishRun() { getState().tactics = null; close(); }
   function leaveRoom(r) { r.result = null; if (r.phase === 'event') T.leaveEvent(r); persist(); close(); }
@@ -771,7 +803,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (showAuto && autoOn() && busy <= 0 && !document.querySelector('#modal-root .overlay')) {
       autoWait += dt;
       const heroTurn = r.phase === 'battle' && T.current(r) && !T.current(r).key;
-      const wait = (heroTurn ? 0.55 : r.phase === 'battle' ? 99 : 1.4) / speed();
+      const wait = heroTurn ? 0.55 / speed() : r.phase === 'battle' ? 99 : 1.8 / Math.min(2, speed()); // Räume ruhig, Kampf nach Tempo
       if (autoWait >= wait) { autoWait = 0; autoStep(r); }
     } else autoWait = 0;
     draw(r, dt);
@@ -783,7 +815,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function draw(r, dt) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBg(r);
-    if (r.phase === 'map' && !r.result && busy <= 0) { drawMap(r); drawTexts(dt); return; }
+    if (r.phase === 'map' && !r.result && busy <= 0 && !autoOn()) { drawMap(r); drawTexts(dt); return; }
     const G = gy();
     const b = r.battle;
     const cur = b ? T.currentRef(r) : null;

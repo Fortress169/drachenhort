@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.29.1
+- Auto-Lauf ruhiger: ein festes 🤖-Feld mit Verlauf der letzten Räume statt springender Menüs; Karte, Vor-dem-Kampf und Ergebnis werden übersprungen, ein Raum = ein Schritt (~1–2 s). „✋ Selbst spielen“ schaltet zurück.
+
 ## 0.29.0 – Auto-Kampf
 - 🤖 oben im Lauf (nur in Gebieten, deren Boss du schon besiegt hast; im Heldenmodus erst nach dem Heldenmodus-Sieg): die Helden spielen selbst – Züge, Wegwahl, Truhen, Rasten, Ereignisse – bis der Lauf endet. Jederzeit wieder ausschalten.
 - Gleiche Spielweise wie die Test-Simulation (heilt rechtzeitig, unterbricht Ausholen, kühlt Glutmaul, nimmt Heiler zuerst). Simulation: ungefähr so gut wie klug selbst gespielt.
