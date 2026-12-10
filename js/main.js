@@ -157,6 +157,7 @@ function openDebug() {
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),
       btn('+8 Std vorspulen', () => { VL.skipTime(state, 8 * 3600e3); toast('8 Stunden vergehen …'); }),
+      btn('Heldenmodus öffnen', () => { state.progress.unlocked = 4; for (const a of [1, 2, 3, 4]) state.progress.cleared[a] ||= 1; toast('🔥 Heldenmodus offen – Umschalter auf der Abenteuer-Seite'); }),
       btn('Aufgaben fertig', () => { for (const t of QS.daily(state).tasks) t.have = t.n; toast('Tagesaufgaben erfüllt – abholen über 📜'); }),
       btn('Neue Tagesaufgaben', () => { state.quests.day = ''; QS.daily(state); toast('Neuer Tag, neue Aufgaben'); }),
       btn('Nächste Epoche', () => { const n = VL.nextEpoch(state); if (!n) return toast('Schon Burg'); state.village.epoch = VL.epoch(state) + 1; toast(`${n.icon} Jetzt ${n.name}`); })),

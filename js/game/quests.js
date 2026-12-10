@@ -97,6 +97,7 @@ export function progress(s, a) {
     case 'plus': return Math.max(0, ...s.items.map((it) => it.plus || 0));
     case 'rarity': return Math.max(0, ...s.items.map((it) => it.rarity || 0), s.stats.bestRarity || 0);
     case 'stat': return s.stats[a.arg] || 0;
+    case 'hard': return Object.values(s.progress.hardCleared || {}).filter((n) => n > 0).length;
     default: return 0;
   }
 }

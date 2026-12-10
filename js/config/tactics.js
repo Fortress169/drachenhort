@@ -803,5 +803,35 @@ export const TAC_ACHIEVEMENTS = [
   { id: 'combos50', icon: '⚡', name: 'Eingespielt', text: 'Löse 50 Kombos aus', check: 'stat', arg: 'combos', goal: 50, gold: 200 },
   { id: 'brew50', icon: '🧪', name: 'Kräuterkunde', text: 'Braue 50 Vorräte', check: 'stat', arg: 'brews', goal: 50, gold: 150 },
   { id: 'mission30', icon: '🐴', name: 'Viel unterwegs', text: 'Schließe 30 Missionen ab', check: 'stat', arg: 'missions', goal: 30, gold: 150 },
+  { id: 'hard4', icon: '🔥', name: 'Wahre Helden', text: 'Besiege alle vier Bosse im Heldenmodus', check: 'hard', goal: 4, gold: 800 },
   { id: 'daily10', icon: '📜', name: 'Fleißig', text: 'Schaffe an 10 Tagen alle Tagesaufgaben', check: 'stat', arg: 'dailyDone', goal: 10, gold: 300 },
 ];
+
+// Heldenmodus: nach dem Sieg über den Boss von Gebiet `unlock` gibt es jedes Gebiet in schwer.
+// scale ersetzt die Gebiets-Werte, reward/tier verbessern die Beute, drops ersetzt die Seltenheits-Chancen,
+// bossMoves geben jedem Boss einen neuen Trick (moves + special wie bei TAC_ENEMIES).
+export const TAC_HARD = {
+  unlock: 4,
+  name: 'Heldenmodus', icon: '🔥',
+  scale: { 1: { hp: 3.1, dmg: 2.8 }, 2: { hp: 3.2, dmg: 2.85 }, 3: { hp: 3.3, dmg: 2.9 }, 4: { hp: 3.6, dmg: 3.15 } },
+  reward: 2,          // × Beute-Gold
+  tierBonus: 1,       // Ausrüstung zählt wie 1 Gebiet weiter
+  firstClear: 2,      // × Erstsieg-Bonus
+  drops: {
+    fight: { chance: 0.35, odds: [0, 55, 35, 10] },
+    chest: { chance: 0.6, odds: [0, 35, 45, 20] },
+    elite: { chance: 1, odds: [0, 0, 50, 50] },
+    boss:  { chance: 1, odds: [0, 0, 0, 100] },     // Boss: immer episch
+  },
+  bossMoves: {
+    brockenbauch: { text: 'Brüllt die Goblins an: alle Gegner schlagen 2 Runden lang härter zu.',
+      moves: [{ id: 'hart_bruellen', name: 'Wutgebrüll', icon: '😤', rally: 0.35, turns: 2, weight: 3, cooldown: 4 }] },
+    rasselbein: { text: 'Grabesfluch: trifft alle Helden und vergiftet sie.',
+      moves: [{ id: 'hart_fluch', name: 'Grabesfluch', icon: '☠️', reach: [1, 2, 3, 4], all: true, dmg: [3, 4], poison: 3, turns: 3, weight: 2, cooldown: 4 }] },
+    grimmzahn: { text: 'Wirbelaxt: holt aus und trifft dann alle vorne mit voller Wucht.',
+      moves: [{ id: 'hart_wirbel', name: 'Holt zur Wirbelaxt aus …', icon: '⏳', charge: 'wirbelaxt', weight: 2, every: 4 }],
+      special: { wirbelaxt: { id: 'wirbelaxt', name: 'Wirbelaxt!', icon: '🌀', reach: [1, 2], all: true, dmg: [15, 19] } } },
+    glitzerkralle: { text: 'Eissplitter-Regen: trifft alle Helden und verlangsamt sie.',
+      moves: [{ id: 'hart_splitter', name: 'Eissplitter-Regen', icon: '💠', reach: [1, 2, 3, 4], all: true, dmg: [5, 7], slow: 1, weight: 2, cooldown: 3 }] },
+  },
+};

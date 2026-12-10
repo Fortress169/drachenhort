@@ -2,7 +2,7 @@
 // Der ganze Lauf ist ein einfaches Objekt (state.tactics) und wird nach jedem Zug gespeichert.
 // Jede Funktion, die etwas verändert, gibt eine Liste von Ereignissen zurück, die die Oberfläche abspielt.
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
-import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR } from '../config/tactics.js';
+import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS } from '../config/tactics.js';
 import { rollDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
@@ -20,7 +20,16 @@ function weighted(weights, exclude = []) {
 }
 // Gebiet eines Laufs (oder einer Zahl). Alte Läufe ohne Angabe sind die Goblin-Höhlen.
 const areaNo = (x) => (typeof x === 'number' ? x : x?.area || 1);
-export const areaDef = (x) => TAC_AREAS[areaNo(x)] || TAC_AREAS[1];
+const HARD_DEFS = {};
+// Heldenmodus: dieselbe Gegend mit stärkeren Werten und mehr Beute (x.hard bei Läufen)
+export const areaDef = (x) => {
+  const n = TAC_AREAS[areaNo(x)] ? areaNo(x) : 1, A = TAC_AREAS[n];
+  if (!x?.hard) return A;
+  return (HARD_DEFS[n] ||= { ...A, scale: TAC_HARD.scale[n] || A.scale, reward: A.reward * TAC_HARD.reward, hard: true });
+};
+// Ausrüstung aus einem Lauf: Stufe (Gebiet) und Seltenheits-Tabelle
+const lootTier = (run) => areaNo(run) + (run?.hard ? TAC_HARD.tierBonus : 0);
+const dropTable = (run) => (run?.hard ? TAC_HARD.drops : TAC_ITEMS.drops);
 // Beute-Gold je Raum in diesem Gebiet
 export const goldRange = (x, type) => { const g = TAC_RUN.gold[type], k = areaDef(x).reward; return g ? [Math.round(g[0] * k), Math.round(g[1] * k)] : null; };
 function makeNode(type, used, R) {
@@ -70,9 +79,9 @@ export function makeMap(area = 1) {
 }
 
 // ---------- Lauf ----------
-export function newRun(area = 1) {
+export function newRun(area = 1, hard = false) {
   return {
-    v: RUN_VERSION, area, phase: 'prep', layer: -1, node: 0, map: makeMap(area), path: [],
+    v: RUN_VERSION, area, hard: !!hard, phase: 'prep', layer: -1, node: 0, map: makeMap(area), path: [],
     heroes: [], supplies: {}, battle: null, buffNext: 0, eventResult: null,
     loot: { gold: 0, items: [] }, result: null, settled: false,
     stats: { rounds: 0, kills: 0, falls: 0 },
@@ -128,7 +137,7 @@ export function claimChest(run) {
   const gold = roll(goldRange(run, 'chest'));
   run.loot.gold += gold;
   run.phase = 'map';
-  const item = rollDrop('chest', run.heroes.map((h) => h.id), areaNo(run));
+  const item = rollDrop('chest', run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
   if (item) run.loot.items.push(item);
   run.result = { kind: 'chest', gold, supplies: gained, item };
   return [{ t: 'chest', supplies: gained }];
@@ -207,7 +216,9 @@ export function leaveEvent(run) { if (run.phase === 'event' && run.eventResult) 
 function makeEnemy(run, key, elite = false) {
   const d = TAC_ENEMIES[key], b = run.battle;
   const hp = Math.round(d.hp * areaDef(run).scale.hp * (elite ? TAC.eliteHp : 1));
-  return { uid: b.nextUid++, key, hp, maxHp: hp, elite, st: {}, cd: {}, intent: null, charging: null, acted: false };
+  const e = { uid: b.nextUid++, key, hp, maxHp: hp, elite, st: {}, cd: {}, intent: null, charging: null, acted: false };
+  if (run.hard && d.boss && TAC_HARD.bossMoves[key]) e.hard = true;
+  return e;
 }
 function startBattle(run, r) {
   run.phase = 'battle';
@@ -236,7 +247,14 @@ export function unitOf(run, ref) {
 export const heroSlot = (run, id) => run.heroes.findIndex((h) => h.id === id) + 1;
 export const enemySlot = (run, uid) => run.battle.enemies.findIndex((e) => e.uid === uid) + 1;
 const heroSpeed = (h) => TAC_HEROES[h.id].speed;
-const enemyDef = (e) => TAC_ENEMIES[e.key];
+const HARD_ENEMY = {};
+// Werte eines Gegners; Bosse im Heldenmodus haben einen zusätzlichen Trick
+export const enemyDef = (e) => {
+  const d = TAC_ENEMIES[e.key];
+  if (!e.hard) return d;
+  const x = TAC_HARD.bossMoves[e.key];
+  return (HARD_ENEMY[e.key] ||= { ...d, moves: [...d.moves, ...x.moves], special: { ...(d.special || {}), ...(x.special || {}) } });
+};
 
 export function currentRef(run) { const b = run.battle; return b ? b.order[b.turn] || null : null; }
 export function current(run) { return unitOf(run, currentRef(run)); }
@@ -310,7 +328,7 @@ function winBattle(run) {
   const ev = [{ t: 'win', boss, xp, type }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
-  const item = rollDrop(type, run.heroes.map((h) => h.id), areaNo(run));
+  const item = rollDrop(type, run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
   if (item) run.loot.items.push(item);
   run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, item };
   return ev;

@@ -25,8 +25,8 @@ export function makeItem({ rarity, tier = 1, slot, hero, heroIds = Object.keys(T
   return item;
 }
 // Beute nach einem Raum (oder null)
-export function rollDrop(type, heroIds, tier = 1) {
-  const d = TAC_ITEMS.drops[type];
+export function rollDrop(type, heroIds, tier = 1, table = TAC_ITEMS.drops) {
+  const d = table[type];
   if (!d || Math.random() >= d.chance) return null;
   return makeItem({ rarity: weightedIndex(d.odds), tier, heroIds });
 }

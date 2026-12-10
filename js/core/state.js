@@ -34,7 +34,7 @@ export function createNewState(now = Date.now()) {
     },
     recruited: [],        // in der Taverne angeworbene Helden (Theo, Linde, Pip)
     party: ['bruno', 'wren', 'fizzwick', 'sela'], // zuletzt gewählte Aufstellung, Platz 1 zuerst
-    progress: { area: 1, unlocked: 1, cleared: {}, runs: 0, wins: 0, bossKills: 0 },
+    progress: { area: 1, unlocked: 1, cleared: {}, runs: 0, wins: 0, bossKills: 0, hard: false, hardCleared: {} },
     tactics: null,        // laufender Dungeon-Lauf, wird nach jedem Zug gespeichert
     bestiary: {},         // Wissen über Gegner (Siege, Boss-Geheimnisse)
     notices: [],          // einmalige Hinweise

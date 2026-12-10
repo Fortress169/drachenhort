@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0 – Heldenmodus
+- Nach dem Sieg über Glitzerkralle gibt es jedes Gebiet im 🔥 Heldenmodus (Umschalter auf der Abenteuer-Seite vor dem Start).
+- Gegner deutlich stärker (Höhlen am leichtesten, Frostgipfel am schwersten), dafür doppeltes Beute-Gold, Ausrüstung eine Gebietsstufe besser und häufiger selten/episch, Boss immer episch, eigener Erstsieg-Bonus (episch).
+- Jeder Boss hat im Heldenmodus einen neuen Trick: Brockenbauch Wutgebrüll, Rasselbein Grabesfluch, Grimmzahn Wirbelaxt, Glitzerkralle Eissplitter-Regen.
+- Neuer Erfolg „Wahre Helden“ (alle vier Bosse im Heldenmodus).
+- Debug: „Heldenmodus öffnen“.
+
 ## 0.24.1
 - Vorbereitung: Reserve als Raster mit 4 Spalten – Pip wird nicht mehr abgeschnitten.
 

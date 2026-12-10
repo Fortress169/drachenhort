@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS, TAC_HARD } from '../config/tactics.js';
 import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -395,7 +395,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const R = TAC_RUN, g = T.goldRange(run(), type);
     if (type === 'elite') return `💰 ${g[0]}–${g[1]} Gold + ${R.eliteReward} Vorräte`;
     if (type === 'chest') return `💰 ${g[0]}–${g[1]} Gold + ${R.chest[0]}–${R.chest[1]} Vorräte`;
-    if (type === 'boss' && !WD.cleared(getState(), run().area || 1)) return `💰 ${g[0]}–${g[1]} Gold + 🏆 Erstsieg-Bonus (${WD.firstClearGold(run().area || 1)} Gold + episches Teil)`;
+    const r0 = run(), a0 = r0.area || 1;
+    if (type === 'boss' && !(r0.hard ? WD.hardCleared(getState(), a0) : WD.cleared(getState(), a0))) return `💰 ${g[0]}–${g[1]} Gold + 🏆 Erstsieg-Bonus (${Math.round(WD.firstClearGold(a0) * (r0.hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1))} Gold + episches Teil)`;
     if (g) return `💰 ${g[0]}–${g[1]} Gold`;
     return '';
   }
@@ -428,7 +429,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return `🧊 ${ENEMIES[e.key].name}s Eispanzer halbiert jeden Schaden. Feuer (Fizzwick, Feuertrank) geht hindurch und schmilzt ihn 2 Runden lang.`;
   }
   // Aufgeladene Angriffe: was nächste Runde kommt
-  function chargeOf(e) { return e.charging ? TAC_ENEMIES[e.key].special?.[e.charging] : null; }
+  function chargeOf(e) { return e.charging ? T.enemyDef(e).special?.[e.charging] : null; }
   function chargeWarn(r) {
     const e = r.battle?.enemies.find((x) => x.charging); if (!e) return '';
     const sp = chargeOf(e); if (!sp) return '';
@@ -446,8 +447,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;
     if (r.phase === 'won') {
-      r.firstClear = WD.grantFirstClear(s, r.area || 1, r.heroes.map((x) => x.id));
-      const opened = WD.recordBossWin(s, r.area || 1);
+      r.firstClear = WD.grantFirstClear(s, r.area || 1, r.heroes.map((x) => x.id), r.hard);
+      const opened = WD.recordBossWin(s, r.area || 1, r.hard);
       if (opened) { r.opened = opened; toast(`🗺️ Neues Gebiet offen: ${T.areaDef(opened).name}`); }
     }
     persist();
@@ -598,7 +599,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
+    const hb = run().hard ? TAC_HARD.bossMoves[T.bossKey(run())] : null;
     return h('div', { class: 'tac-panel' },
+      run().hard ? h('p', { class: 'tac-hard' }, h('b', {}, '🔥 Heldenmodus. '), `Die Gegner sind viel stärker, dafür gibt es doppeltes Gold und bessere Ausrüstung.${hb ? ` Neuer Boss-Trick: ${hb.text}` : ''}`) : null,
       h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung. '), 'Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.'),
       slotsRow, resRow, teamBox(prepIds),
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
@@ -680,7 +683,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const hk = r.layer + r.phase + r.path.join('');
     if (hk !== headKey) {
       headKey = hk;
-      setText(titleEl, T.areaDef(r).name);
+      setText(titleEl, T.areaDef(r).name + (r.hard ? ' 🔥' : ''));
       const inside = ['ready', 'battle', 'chest', 'rest', 'event'].includes(r.phase);
       roomsEl.replaceChildren(...r.map.map((nodes, i) => {
         const walked = i < r.layer || (i === r.layer && !inside);

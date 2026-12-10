@@ -1187,3 +1187,10 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .qs-swap { font-size: 12px; padding: 0 8px; }
 .qs-ok { flex: 0 0 auto; font-size: 20px; color: var(--moss); font-weight: 900; width: 44px; text-align: center; }
 .qs-bonus { border-style: dashed; }
+
+/* v0.25 Heldenmodus */
+.home-mode { display: flex; gap: 8px; margin: 6px 0 2px; }
+.home-mode-btn { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: #EDE6D6; font: inherit; font-weight: 800; color: var(--ink); }
+.home-mode-btn.on { background: var(--honey); box-shadow: 0 2px 0 var(--ink); }
+.home-mode-btn.hard.on { background: #F08A5D; color: #fff; text-shadow: 0 1px 0 var(--ink); }
+.tac-hard { margin: 0 0 8px; padding: 8px 10px; border: 2px solid #E07A5F; border-radius: 12px; background: #FFE9DF; font-size: 14px; line-height: 1.35; }
