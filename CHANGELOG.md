@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.1
+- Klapperskelett: Aufstehen sichtbar – fällt erst zum Knochenhaufen (LP 0), steht dann mit „steht wieder auf!“ auf, Leiste füllt sich grün. Knochen-Plakette zeigt, ob der Trick noch übrig ist.
+
 ## 0.36.0
 - Gemalte Symbole (3 Blätter): Leiste unten, Gold/Kräuter/Einstellungen oben, Truhe/Steckbriefe/Aufgaben auf der Abenteuer-Seite, Räume der Lauf-Karte, Werte auf der Heldenseite, Aufsteigen, Angeschlagen, Aufgaben/Erfolge.
 

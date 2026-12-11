@@ -7,7 +7,7 @@ export const STATUS_BADGE = {
   stun: ['#E9B949', 'stars'], mark: ['#E2553F', 'target'], guard: ['#5E9FD6', 'shield'], taunt: ['#E07A3F', 'shout'],
   buff: ['#E58A2E', 'up'], slow: ['#5BA8A0', 'spiral'], poison: ['#6DAE4B', 'drop'], blind: ['#7D7A8C', 'cloud'],
   broken: ['#8A8F98', 'crack'], melted: ['#4F9BD9', 'drop'], rage: ['#D2453A', 'flame'], bear: ['#8B5A34', 'paw'],
-  ward: ['#E8C14A', 'sun'], wut: ['#C8382F', 'burst'], shadow: ['#6E55A8', 'moon'], melody: ['#D96AA0', 'note'], heat: ['#E8722E', 'flame'],
+  ward: ['#E8C14A', 'sun'], wut: ['#C8382F', 'burst'], shadow: ['#6E55A8', 'moon'], melody: ['#D96AA0', 'note'], heat: ['#E8722E', 'flame'], bones: ['#8C7458', 'bone'],
 };
 
 // Ein Symbol in Weiß zeichnen, Mittelpunkt (0,0), Größe ~ r
@@ -27,6 +27,8 @@ function glyph(ctx, kind, r, col = W) {
     case 'flame': P(); ctx.moveTo(0, -r * 0.75); ctx.bezierCurveTo(r * 0.7, -r * 0.1, r * 0.6, r * 0.7, 0, r * 0.7); ctx.bezierCurveTo(-r * 0.6, r * 0.7, -r * 0.65, 0, -r * 0.15, -r * 0.25); ctx.quadraticCurveTo(-r * 0.05, -r * 0.45, 0, -r * 0.75); ctx.fill(); break;
     case 'paw': P(); ctx.ellipse(0, r * 0.25, r * 0.36, r * 0.3, 0, 0, 7); ctx.fill(); for (const [dx, dy] of [[-0.45, -0.2], [-0.16, -0.5], [0.16, -0.5], [0.45, -0.2]]) { P(); ctx.arc(dx * r, dy * r, r * 0.15, 0, 7); ctx.fill(); } break;
     case 'sun': P(); ctx.arc(0, 0, r * 0.3, 0, 7); ctx.fill(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P(); ctx.moveTo(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45); ctx.lineTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68); ctx.stroke(); } break;
+    case 'bone': ctx.save(); ctx.rotate(-0.7); ctx.lineWidth = r * 0.3; P(); ctx.moveTo(-r * 0.42, 0); ctx.lineTo(r * 0.42, 0); ctx.stroke();
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { P(); ctx.arc(sx * r * 0.48, sy * r * 0.17, r * 0.2, 0, 7); ctx.fill(); } ctx.restore(); break;
     case 'burst': star(ctx, 0, 0, r * 0.7, 7, 0.55); break;
     case 'moon': P(); ctx.arc(0, 0, r * 0.6, 0.5, Math.PI * 2 - 0.5 + 0.0001); ctx.arc(r * 0.32, -r * 0.1, r * 0.45, Math.PI * 2 - 0.8, 0.9, true); ctx.fill(); break;
     case 'note': P(); ctx.ellipse(-r * 0.22, r * 0.42, r * 0.26, r * 0.2, -0.4, 0, 7); ctx.fill(); ctx.lineWidth = r * 0.14; P(); ctx.moveTo(r * 0.02, r * 0.4); ctx.lineTo(r * 0.02, -r * 0.6); ctx.quadraticCurveTo(r * 0.45, -r * 0.45, r * 0.5, -r * 0.1); ctx.stroke(); break;

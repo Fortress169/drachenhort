@@ -90,6 +90,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const fxOf = (ref) => { const k = key(ref); if (!fx.has(k)) fx.set(k, { lunge: 0, shake: 0, act: 9, hurt: 9, dash: 0 }); return fx.get(k); };
   // Bild-Animation: Ausholen → Sprung nach vorn (Angriffs-Pose halten) → zurück; Treffer kommen beim Aufprall an (lag)
   const HIT_AT = 0.2;
+  const RISE_UP = 0.9, RISE_END = 1.9; // Klapperskelett: so lange am Boden, Ende der Anzeige
   let lag = 0, sparks = [], quake = 0;
   const spell = createSpellFx();
   let actStyle = null, hitN = 0, prevHit = null;
@@ -228,6 +229,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
             hitN++; prevHit = [x, gy() - 34];
           } else if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId), wait: lag && isMelee(actId) ? lag - 0.04 : 0, big: !!lag, dir: actor.s === 'h' ? 1 : -1 });
           break;
+        }
+        case 'rise': {
+          // Klapperskelett: erst sichtbar umfallen (Leiste auf 0), dann klappert es wieder hoch
+          const f = fxOf(ev.ref); f.rise = { at: -lag, hp: ev.hp };
+          dur = Math.max(dur, lag + 1.35); break;
         }
         case 'miss': floatText(x, headY(ev.ref, r) - 6, 'verfehlt', '#C9D1D9', 15, 0.9); break;
         case 'heal': if (ev.amount > 0) floatText(x, headY(ev.ref, r) - 6, '+' + ev.amount, '#8BD17A', 19, 0.9);
@@ -957,7 +963,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       pos.set(k, pos.has(k) ? pos.get(k) + (tx - pos.get(k)) * Math.min(1, dt * 9) : tx);
     }
     const ad = dt * speed();
-    for (const f of fx.values()) { f.lunge = Math.max(0, f.lunge - dt * 3.5); f.shake = Math.max(0, f.shake - dt * 4); f.act += ad; f.hurt += ad; }
+    for (const f of fx.values()) { f.lunge = Math.max(0, f.lunge - dt * 3.5); f.shake = Math.max(0, f.shake - dt * 4); f.act += ad; f.hurt += ad; if (f.rise && (f.rise.at += ad) > RISE_END) f.rise = null; }
     quake += ad; if (quake >= 0 && quake < 0.22) { const q = (1 - quake / 0.22) * 4; ctx.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q); }
 
     // Schamanen-Band zum Boss
@@ -1013,13 +1019,20 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       if (e.charging) chargeAura(x, G, sc);
       const iceOn = TAC_ENEMIES[e.key].iceArmor;
       const am = artOf(ref, r) ? anim(f, -1) : null;
+      const rs = f.rise, down = rs && rs.at >= 0 && rs.at < RISE_UP;
+      if (am && down) { am.pose = 'boden'; am.dx = 0; }
       drawEnemy(ctx, e.key, x + (am ? am.dx : 0), G, am ? { t: t + e.uid, pose: am.pose, white: am.white, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow }
         : { t: t + e.uid, shake: f.shake, lunge: f.lunge, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
       if (f.lunge > 0) { /* Gegner „springen“ nicht, Schütteln reicht */ }
       if (iceOn) iceShell(x, G, sc, !!e.st.melted);
-      hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F');
+      if (rs) {
+        // vor dem Einschlag alte LP, dann 0, dann füllt sich die Leiste grün
+        const p = rs.at < RISE_UP ? 0 : Math.min(1, (rs.at - RISE_UP) / 0.45);
+        hpBar(x, G + 8, rs.at < 0 ? (f.lastHp ?? e.hp) : Math.round(rs.hp * ease(p)), e.maxHp, rs.at >= RISE_UP ? '#7FB069' : '#E07A5F');
+      } else { hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F'); f.lastHp = e.hp; }
       const top = headY(ref, r);
-      statusIcons(e, x, top - 4);
+      statusIcons(e, x, top - 4, !e.st.risen && TAC_ENEMIES[e.key]?.reassemble && !down);
+      if (rs && rs.at >= RISE_UP) riseLabel(x, top - 54, rs.at - RISE_UP);
       if (!e.acted) intentBubble(r, e, x, top - 26);
       if (e.charging) chargeTag(e, x, top - 50);
       slotLabel(x, G + 30, i + 1);
@@ -1157,8 +1170,21 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.font = '700 9px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillStyle = 'rgba(251,243,224,.35)'; ctx.fillText(n, x, y + 4);
   }
-  function statusIcons(u, x, y) {
+  // „steht wieder auf!“ mit Knochen-Plakette, steigt langsam und verblasst
+  function riseLabel(x, y, a) {
+    const k = Math.min(1, a / 0.15) * Math.min(1, (RISE_END - RISE_UP - a) / 0.3);
+    if (k <= 0) return;
+    ctx.save(); ctx.globalAlpha = k; y -= a * 14;
+    ctx.font = '800 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const txt = 'steht wieder auf!', w = ctx.measureText(txt).width + 22, x0 = x - w / 2;
+    drawStatusBadge(ctx, 'bones', x0 + 8, y, 9, 0);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.strokeText(txt, x0 + 22, y);
+    ctx.fillStyle = '#E8DFC8'; ctx.fillText(txt, x0 + 22, y);
+    ctx.restore();
+  }
+  function statusIcons(u, x, y, bones = false) {
     const ks = Object.keys(u.st).filter((k) => STATUS_BADGE[k] && u.st[k]);
+    if (bones) ks.unshift('bones');
     if (!ks.length) return;
     const r = 8, step = r * 2 + 4;
     ks.forEach((k, i) => drawStatusBadge(ctx, k, x + (i - (ks.length - 1) / 2) * step, y, r, STACKS.includes(k) ? u.st[k] : 0));

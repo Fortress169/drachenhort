@@ -436,7 +436,7 @@ function applyHit(run, target, d, ev, element) {
     if (rise && !target.st.risen && element !== 'feuer' && element !== 'licht') {
       // Klapperskelett: setzt sich einmal wieder zusammen (Feuer und Licht verhindern es)
       target.st = { risen: 1 }; target.hp = Math.max(1, Math.round(target.maxHp * rise)); target.charging = null;
-      ev.push({ t: 'status', ref, text: 'setzt sich wieder zusammen!' });
+      ev.push({ t: 'rise', ref, hp: target.hp });
       if (run.battle.enemies.some((e) => e.key === 'rasselbein')) secret(ev, 'rasselbein', 'aufstehen');
       return;
     }
