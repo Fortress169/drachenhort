@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.37.0
+- Entwicklung Form 2 auch für Nyx (Schattenklinge, Schattentanz), Theo (Lichtritter, Gottesurteil), Linde (Waldhüterin, Wildwuchs) und Pip (Meisterbarde, Heldenballade).
+
 ## 0.36.1
 - Klapperskelett: Aufstehen sichtbar – fällt erst zum Knochenhaufen (LP 0), steht dann mit „steht wieder auf!“ auf, Leiste füllt sich grün. Knochen-Plakette zeigt, ob der Trick noch übrig ist.
 

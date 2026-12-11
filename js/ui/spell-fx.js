@@ -16,9 +16,9 @@ export const FX_STYLE = {
   // Eis
   frostnova: 'frost', eiszapfen: 'shard', eisblick: 'shard', frosthauch: 'breath', frostatem: 'breath',
   // Licht / Schatten
-  laeuterung: 'sunray', schattenschritt: 'shadow',
+  laeuterung: 'sunray', gottesurteil: 'sunray', schattenschritt: 'shadow', schattentanz: 'shadow',
   // Natur
-  dornen: 'thorn', ranken: 'vines', ranke: 'vines', sporen: 'spores',
+  dornen: 'thorn', ranken: 'vines', wildwuchs: 'vines', ranke: 'vines', sporen: 'spores',
   // Barde, Bär, Geister, Rauch
   spottvers: 'notes', schlaflied: 'notes', bruellen: 'roar',
   spukhauch: 'ghost', flackern: 'ghost', aschewolke: 'smoke', rauchbombe: 'smoke', glutblick: 'zap',

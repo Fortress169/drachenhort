@@ -110,6 +110,14 @@ export const TAC_ACTIONS = {
                  desc: 'Meisterfähigkeit: Ein Feuerbrocken trifft alle Gegner mit vollem Schaden.' },
   sonnenwunder:{ name: 'Sonnenwunder', icon: '🌞', from: ALL, target: 'allies', heal: [7, 10], purify: true, raise: true, cd: 4, master: true, maxRank: 3,
                  desc: 'Meisterfähigkeit: Heilt alle Verbündeten, entfernt Gift und weckt Gefallene auf.' },
+  schattentanz:{ name: 'Schattentanz', icon: '🌘', from: ALL, target: 'enemies', reach: ALL, dmg: [5, 7], element: 'schatten', blind: 2, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Nyx wirbelt durch alle Gegner. Schatten-Schaden, und alle sind 2 Runden geblendet (−30 % Schaden).' },
+  gottesurteil:{ name: 'Gottesurteil', icon: '🔱', from: ALL, target: 'enemy', reach: ALL, dmg: [14, 18], element: 'licht', pierce: true, stun: 1, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Ein Lichtstrahl trifft einen Gegner auf jedem Platz mit voller Wucht und betäubt ihn. Geht durch Panzer.' },
+  wildwuchs:   { name: 'Wildwuchs', icon: '🌳', from: ALL, target: 'enemies', reach: ALL, dmg: [3, 5], slow: 2, poison: 3, turns: 3, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Der Wald erwacht. Alle Gegner werden verlangsamt und 3 Runden lang vergiftet.' },
+  heldenballade:{ name: 'Heldenballade', icon: '🎻', from: ALL, target: 'allies', heal: [4, 6], purify: true, buff: 0.35, turns: 2, cd: 4, master: true, maxRank: 3,
+                 desc: 'Meisterfähigkeit: Ein Lied für alle: heilt etwas, vertreibt Gift, und 2 Runden lang +35 % Schaden.' },
   // Nyx
   stich:       { name: 'Dolchstich', icon: '🗡️', from: [1, 2, 3], target: 'enemy', reach: [1, 2, 3], dmg: [5, 7], element: 'schatten',
                  desc: 'Schneller Stich mit Schatten. Stark gegen Humanoide.' },
@@ -477,6 +485,10 @@ export const TAC_EVOLVE = {
     wren:     { 2: { title: 'die Sturmjägerin', master: 'sturmpfeil' } },
     fizzwick: { 2: { title: 'der Erzmagier', master: 'meteor' } },
     sela:     { 2: { title: 'die Sonnenhüterin', master: 'sonnenwunder' } },
+    nyx:      { 2: { title: 'die Schattenklinge', master: 'schattentanz' } },
+    theo:     { 2: { title: 'der Lichtritter', master: 'gottesurteil' } },
+    linde:    { 2: { title: 'die Waldhüterin', master: 'wildwuchs' } },
+    pip:      { 2: { title: 'der Meisterbarde', master: 'heldenballade' } },
   },
 };
 // Fähigkeiten eines Helden in seiner Form (Grundfähigkeiten + Meisterfähigkeiten bis zu dieser Form)
