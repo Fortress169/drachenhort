@@ -1,6 +1,7 @@
 // Platzhalter-Figuren im Bilderbuch-Stil (Canvas). Alle Figuren stehen mit den Füßen auf y=0
 // und schauen nach rechts. Gegner werden beim Zeichnen gespiegelt.
 import { hasArt, drawArt } from './art.js';
+const FLYERS = new Set(['fledermaus', 'irrlicht', 'frostgeist', 'aschegeist']);
 import { ART_SPRITES } from '../config/art.js';
 export const INK = '#3B2A2F';
 
@@ -536,7 +537,9 @@ export function drawEnemy(ctx, key, x, y, o) {
     if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }
     let pose = o.dead ? (m.poses.includes('boden') ? 'boden' : 'getroffen') : o.pose || ((o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe');
     if (pose === 'ruhe' && o.charging && m.poses.includes('ausholen')) pose = 'ausholen';
-    drawArt(ctx, key, pose, (o.lunge || 0) * -12, 0, { t, white: o.white ?? (sh > 0.6 ? (sh - 0.6) * 2.5 : 0), breathe: !o.dead });
+    // Flieger schweben etwas über dem Boden (am Boden liegen sie flach)
+    const hover = FLYERS.has(key) && pose !== 'boden' ? -(12 + Math.sin(t * 3.2) * 3) : 0;
+    drawArt(ctx, key, pose, (o.lunge || 0) * -12, hover, { t, white: o.white ?? (sh > 0.6 ? (sh - 0.6) * 2.5 : 0), breathe: !o.dead });
   } else {
   ctx.scale(-scale, scale); // nach links schauen
   if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }

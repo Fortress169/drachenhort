@@ -24,11 +24,13 @@ SHEETS = {
   'fizzwick': ('fizzwick.jpg', 72, HERO), 'nyx': ('nyx.jpg', 78, HERO),
   'linde': ('linde.jpg', 80, HERO), 'baer': ('baer.jpg', 74, HERO), 'pip': ('pip.jpg', 78, HERO),
   'goblin': ('goblin.jpg', 70, HERO), 'goblinKrieger': ('goblinKrieger.jpg', 74, HERO), 'schamane': ('schamane.jpg', 78, HERO),
+  'fledermaus': ('fledermaus.jpg', 52, HERO), 'schleim': ('schleim.jpg', 60, HERO), 'pilzling': ('pilzling.jpg', 64, HERO), 'steingolem': ('steingolem.jpg', 92, HERO),
+  'wren': ('wren.jpg', 78, HERO),
   'brockenbauch': ('brockenbauch.png', 128, BOSS), 'rasselbein': ('rasselbein.jpg', 118, BOSS),
   'grimmzahn': ('grimmzahn.jpg', 118, BOSS), 'glitzerkralle': ('glitzerkralle.jpg', 118, BOSS),
   'glutmaul': ('glutmaul.jpg', 128, BOSS), 'hortdrache': ('hortdrache.jpg', 130, BOSS),
   # Dinge: Truhe (zu, öffnet, voll, leer), Lagerfeuer (4 Flammen-Bilder als Animation)
-  'truhe': ('truhe.jpg', 40, ['zu', 'oeffnet', 'voll', 'leer']), 'lagerfeuer': ('lagerfeuer.jpg', 56, ['f1', 'f2', 'f3', 'f4']),
+  'truhe': ('truhe.jpg', 46, ['zu', 'oeffnet', 'voll', 'leer'], 'spill'), 'lagerfeuer': ('lagerfeuer.jpg', 56, ['f1', 'f2', 'f3', 'f4']),
   # Ereignis-Dinge: 4 verschiedene Dinge je Blatt, Größe nach dem höchsten (Posen = prop-Namen aus TAC_EVENTS)
   'dinge-hoehlen1': ('dinge-hoehlen1.jpg', 62, ['wand', 'gefesselt', 'pilze', 'lore'], 'max'),
   'dinge-hoehlen2': ('dinge-hoehlen2.jpg', 62, ['wuerfel', 'wasser', 'schrein', 'bruecke'], 'max'),
@@ -66,6 +68,9 @@ def sheet(path, height, fit='first'):
   src = np.array(Image.open(path).convert('RGB')).astype(int)
   bg = np.median(np.concatenate([src[:10, :10].reshape(-1, 3), src[-10:, -10:].reshape(-1, 3), src[:10, -10:].reshape(-1, 3)]), 0)
   key = np.sqrt(((src - bg) ** 2).sum(-1)) < 110
+  if 'spill' in fit:  # Glanz/Funken in Hintergrundfarbe getönt (z. B. rosa Funkeln bei Magenta) mit wegnehmen
+    r, g, b = src[..., 0], src[..., 1], src[..., 2]
+    key |= ((r > g + 35) & (b > g + 35)) if bg[1] < bg[0] else ((g > r + 35) & (g > b + 35))
   key = grow(key, 2)                       # Farbsaum weg
   H0, W0 = key.shape
   D = 4
@@ -90,7 +95,7 @@ def sheet(path, height, fit='first'):
     feet = bxs[bys >= bottom - 3]
     frames.append(dict(rgb=src[y0:y1, x0:x1], a=full[y0:y1, x0:x1], ax=feet.mean() * D + D / 2 - x0, ay=bottom * D + D - y0,
                        body=(bys.max() - bys.min()) * D))
-  s = height * ST / (max(f['body'] for f in frames) if fit == 'max' else frames[0]['body'])
+  s = height * ST / (max(f['body'] for f in frames) if 'max' in fit else frames[0]['body'])
   out = []
   for f in frames:
     im = Image.fromarray(np.dstack([f['rgb'].clip(0, 255), f['a'] * 255]).astype(np.uint8), 'RGBA')

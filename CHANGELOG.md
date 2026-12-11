@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0
+- Neue Bilder: Wren (Form 1), Höhlenfledermaus, Glibberschleim, Pilzling, Steingolem.
+- Truhe (zu → öffnet → voll Gold) und Lagerfeuer (flackernde Flammen) als Bilder.
+- Ereignis-Dinge der Höhlen als Bilder: Kritzel-Wand, gefesselter Goblin, Leuchtpilze, Lore, Würfel-Kiste, Tropfstein-Becken, Schrein, Hängebrücke.
+- Fliegende Gegner schweben leicht über dem Boden.
+
 ## 0.32.6
 - Truhe, Rast und Ereignis: Fenster ohne Abdunkeln (nur „Vor dem Kampf“ dunkelt ab).
 - Vorbereitet: Ereignis-Dinge als KI-Bilder (6 Sammelblätter dinge-*.jpg mit je 4 Dingen, sprites.py fit 'max', art.js propArt). Nebel, Sturm, Asche, Hang, Spalte, Lava und Irrlicht bleiben gezeichnet.
