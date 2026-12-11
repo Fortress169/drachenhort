@@ -115,6 +115,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   addEventListener('resize', () => open && resize());
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 3);
+    // Szene hat eine feste Höhe (unabhängig von Info-Text und Knöpfen), damit das Bild nicht springt
+    sceneWrap.style.height = Math.round(Math.max(230, Math.min(420, root.clientHeight * 0.42))) + 'px';
     W = sceneWrap.clientWidth; H = sceneWrap.clientHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';

@@ -1263,3 +1263,8 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-go { position: sticky; bottom: -10px; background: var(--parchment); padding: 8px 0 10px; z-index: 2; }
 .tac-auto { margin-right: 6px; filter: grayscale(1); opacity: .75; }
 .tac-auto.on { filter: none; opacity: 1; background: #FFE38A; box-shadow: 0 0 0 3px rgba(255,210,63,.5); }
+
+/* v0.31.2: Kampfbild bleibt gleich groß – Info und Knöpfe teilen sich den Rest */
+.tac-scene { flex: 0 0 auto; min-height: 0; }
+.tac-info { flex: 0 1 auto; min-height: 0; max-height: 34%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.tac-ctrl { flex: 1 1 auto; }

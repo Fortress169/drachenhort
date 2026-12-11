@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31.2
+- Kampfbild bleibt immer gleich groß: Info-Texte und Knöpfe verschieben die Szene nicht mehr (langer Text scrollt im Info-Kasten).
+
 ## 0.31.1
 - Heldenmenü: Figuren mit neuer Grafik werden passend eingepasst (nicht mehr abgeschnitten).
 - Kampf-Animationen: Ausholen, Sprung zum Ziel, Pose halten, Treffer beim Aufprall, weißer Blitz, Funken in Elementfarbe, Hieb-Bogen, Staub, Bildschirm-Wackeln bei Krit/Boss.
