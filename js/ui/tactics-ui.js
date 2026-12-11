@@ -21,6 +21,7 @@ import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supply
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
+import { ico, drawIco, ROOM_ICO } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
@@ -687,7 +688,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         const room = TAC_ROOMS[n.type];
         const foes = n.enemies && n.type !== 'boss' ? [...new Set(n.enemies)].map((k) => ENEMIES[k].name).join(', ') : room.desc;
         return h('button', { class: 'tac-way' + (n.type === 'boss' ? ' boss' : ''), onClick: () => play(T.choosePath(r, i)) },
-          h('span', { class: 'tac-ico' }, room.icon), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes), rewardText(n.type) ? h('small', { class: 'tac-reward' }, 'Belohnung: ' + rewardText(n.type)) : null);
+          h('span', { class: 'tac-ico' }, ico(ROOM_ICO[n.type])), h('span', { class: 'tac-name' }, `${room.name}: ${n.name}`), h('small', {}, lane(i) + foes), rewardText(n.type) ? h('small', { class: 'tac-reward' }, 'Belohnung: ' + rewardText(n.type)) : null);
       });
       return h('div', { class: 'tac-panel' },
         h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${r.area || 1}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
@@ -1275,7 +1276,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       ctx.strokeStyle = INK; ctx.lineWidth = here ? 4 : 2.5;
       ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.font = `${Math.round(rr * 0.95)}px system-ui, sans-serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(ROOM_ICON[n.type], x, y + 1);
+      if (!drawIco(ctx, ROOM_ICO[n.type], x, y, rr * 1.45)) ctx.fillText(ROOM_ICON[n.type], x, y + 1);
       if (pickable) {
         ctx.font = '700 11px ui-rounded, system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
         const ly = y + rr + 14; ctx.strokeText(TAC_ROOMS[n.type].name, x, ly); ctx.fillStyle = '#FBF3E0'; ctx.fillText(TAC_ROOMS[n.type].name, x, ly);

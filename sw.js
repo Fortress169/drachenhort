@@ -1,6 +1,6 @@
 // Service Worker: speichert alle Dateien für den Offline-Betrieb.
 // Bei jeder Veröffentlichung VERSION erhöhen (muss zu js/config/version.js passen).
-const VERSION = '0.35.0';
+const VERSION = '0.36.0';
 const CACHE = 'drachenhort-' + VERSION;
 const FILES = [
   './',
@@ -29,6 +29,34 @@ const FILES = [
   './assets/sprites/pilzling.png',
   './assets/sprites/schleim.png',
   './assets/sprites/steingolem.png',
+  './assets/icons/abenteuer.png',
+  './assets/icons/angeschlagen.png',
+  './assets/icons/aufgaben.png',
+  './assets/icons/aufsteigen.png',
+  './assets/icons/boss.png',
+  './assets/icons/dorf.png',
+  './assets/icons/einstellungen.png',
+  './assets/icons/elite.png',
+  './assets/icons/ereignis.png',
+  './assets/icons/erfahrung.png',
+  './assets/icons/erfolg.png',
+  './assets/icons/glutschuppe.png',
+  './assets/icons/gold.png',
+  './assets/icons/helden.png',
+  './assets/icons/kampf.png',
+  './assets/icons/karte.png',
+  './assets/icons/kraeuter.png',
+  './assets/icons/krit.png',
+  './assets/icons/lp.png',
+  './assets/icons/rast.png',
+  './assets/icons/schaden.png',
+  './assets/icons/schutz.png',
+  './assets/icons/staerke.png',
+  './assets/icons/steckbrief.png',
+  './assets/icons/tasche.png',
+  './assets/icons/tempo.png',
+  './assets/icons/truhe.png',
+  './js/ui/ico.js',
   './assets/sprites/haus-truhe.png',
   './assets/sprites/haus-taverne.png',
   './assets/sprites/haus-tempel.png',

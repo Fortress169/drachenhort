@@ -67,6 +67,43 @@ BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84), 'friedhof': ('bg-friedhof.webp', 0
          'frostgipfel': ('bg-frost.webp', 0.85), 'glutschlund': ('bg-glut.webp', 0.86), 'drachenhort': ('bg-hort.webp', 0.86),
          'dorf1': ('bg-dorf1.webp', 0), 'dorf2': ('bg-dorf2.webp', 0), 'dorf3': ('bg-dorf3.webp', 0), 'weltkarte': ('bg-weltkarte.webp', 0)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
 
+# Symbole: 3×3-Raster je Blatt → assets/icons/<name>.png (quadratisch, ICON_PX)
+ICONS = {
+  'sym-leiste': ['dorf', 'karte', 'abenteuer', 'helden', 'tasche', 'staerke', 'erfahrung', 'einstellungen', 'aufgaben'],
+  'sym-karte': ['kampf', 'elite', 'truhe', 'rast', 'ereignis', 'boss', 'gold', 'kraeuter', 'glutschuppe'],
+  'sym-werte': ['lp', 'schaden', 'krit', 'schutz', 'tempo', 'aufsteigen', 'angeschlagen', 'steckbrief', 'erfolg'],
+}
+ICON_PX = 128
+NO_SPILL = {'kraeuter'}  # eigenes Grün auf grünem Blatt
+
+
+def icons(path, names, out):
+  src = np.array(Image.open(path).convert('RGB')).astype(int)
+  bg = np.median(np.concatenate([src[:10, :10].reshape(-1, 3), src[-10:, -10:].reshape(-1, 3)]), 0)
+  r, g, b = src[..., 0], src[..., 1], src[..., 2]
+  key = np.sqrt(((src - bg) ** 2).sum(-1)) < 120
+  key |= ((r > g + 40) & (b > g + 40)) if bg[1] < bg[0] else ((g > r + 40) & (g > b + 40) & (g > 150))  # Schein in Hintergrundfarbe
+  plain = np.sqrt(((src - bg) ** 2).sum(-1)) < 120
+  key = grow(key, 1); plain = grow(plain, 1)
+  H0, W0 = key.shape
+  for i, name in enumerate(names):
+    kk = plain if name in NO_SPILL else key
+    y0, x0 = (i // 3) * H0 // 3, (i % 3) * W0 // 3
+    cell = ~kk[y0:y0 + H0 // 3, x0:x0 + W0 // 3]
+    D = 4; small = cell[::D, ::D]; lab, sz = comps(small)
+    big = max(sz.values()); keep = np.zeros(small.shape, bool)
+    for k, v in sz.items():
+      if v >= big * 0.004: keep |= lab == k
+    m = np.kron(keep, np.ones((D, D), bool))[:cell.shape[0], :cell.shape[1]] & cell
+    ys, xs = np.nonzero(m)
+    ya, yb, xa, xb = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    rgb = src[y0 + ya:y0 + yb, x0 + xa:x0 + xb].copy(); a = m[ya:yb, xa:xb]
+    rgb[~a] = [38, 28, 40]                                   # Rand färbt beim Verkleinern dunkel statt bunt
+    im = Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).astype(np.uint8), 'RGBA')
+    side = max(im.size); sq = Image.new('RGBA', (side, side), (38, 28, 40, 0)); sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    sq.resize((ICON_PX, ICON_PX), Image.LANCZOS).save(os.path.join(out, name + '.png'), optimize=True)
+    print('  icon', name)
+
 
 def comps(mask):
   lab = np.zeros(mask.shape, np.int32); sizes = {}; n = 0
@@ -161,6 +198,10 @@ def main():
     m['poses'] = poses; m['scale'] = 1 / ST
     meta[sid] = m
     print(sid, strip.size)
+  ico = os.path.join(ROOT, 'assets', 'icons'); os.makedirs(ico, exist_ok=True)
+  for sid, names in ICONS.items():
+    p = os.path.join(RAW, sid + '.webp')
+    if os.path.exists(p): icons(p, names, ico)
   backs = {}
   for bid, (fn, ground) in BACKS.items():
     p = os.path.join(RAW, fn)

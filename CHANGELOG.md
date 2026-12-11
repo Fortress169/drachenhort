@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.0
+- Gemalte Symbole (3 Blätter): Leiste unten, Gold/Kräuter/Einstellungen oben, Truhe/Steckbriefe/Aufgaben auf der Abenteuer-Seite, Räume der Lauf-Karte, Werte auf der Heldenseite, Aufsteigen, Angeschlagen, Aufgaben/Erfolge.
+
 ## 0.35.0
 - Dorf als gemaltes Bild: eigener Hintergrund für Dorf, Stadt und Burg, alle 6 Gebäude als Bilder mit 4 Ausbaustufen, Bauplätze (gesperrt/frei) und Aushang am Weg.
 - Gebäude-Ansicht zeigt das Gebäude auf seinem Platz im Dorf, Epochen-Ansicht den Ortsrand (Zaun, Mauer, Burg).

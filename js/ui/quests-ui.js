@@ -3,6 +3,7 @@ import { TAC_ACHIEVEMENTS, TAC_DAILY, TAC_ITEMS } from '../config/tactics.js';
 import { HEROES } from '../config/content.js';
 import * as Q from '../game/quests.js';
 import { h } from './dom.js';
+import { ico } from './ico.js';
 import { avatar } from './widgets.js';
 import { openModal, toast } from './modal.js';
 
@@ -57,7 +58,7 @@ export function openQuests({ getState, persist, changed = () => {} }) {
     const s = getState(), q = Q.daily(s);
     const readyToday = q.tasks.filter((t) => Q.taskDone(t) && !t.claimed).length + (Q.bonusReady(s) ? 1 : 0), readyAch = Q.achievementsReady(s).length;
     const tab = (k, label, n) => h('button', { class: 'qs-tab' + (page === k ? ' on' : ''), onClick: () => { page = k; render(); } }, label, n ? h('i', {}, String(n)) : null);
-    body.replaceChildren(h('div', { class: 'qs-tabs' }, tab('heute', '📜 Heute', readyToday), tab('erfolge', '🏆 Erfolge', readyAch)),
+    body.replaceChildren(h('div', { class: 'qs-tabs' }, tab('heute', [ico('aufgaben', 'in-text'), ' Heute'], readyToday), tab('erfolge', [ico('erfolg', 'in-text'), ' Erfolge'], readyAch)),
       ...(page === 'heute' ? today() : achievements()));
   }
   persist(); render();

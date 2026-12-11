@@ -10,6 +10,7 @@ import { artBox } from './art.js';
 import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
+import { ico } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
@@ -58,11 +59,11 @@ export function createHeroUI({ getState, persist, rerender }) {
       const x = s.heroes[id], slot = s.party.indexOf(id), up = H.canLevel(s, id) || H.freePoints(s, id) > 0, inj = H.injured(s, id);
       return h('button', { class: 'hero-tile', style: `--hc:${HERO_COLORS[id]}`, onClick: () => { open = id; rerender(); } },
         h('span', { class: 'hero-lvl' }, String(x.level)),
-        up ? h('span', { class: 'hero-up' }, '⬆') : null,
+        up ? h('span', { class: 'hero-up' }, ico('aufsteigen')) : null,
         figure(id, 84),
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
-        h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
+        h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? [ico('angeschlagen', 'in-text'), ' angeschlagen'] : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
     }), ...TAC_ROSTER.filter((id) => !H.owned(s, id)).map((id) => h('button', { class: 'hero-tile locked',
       onClick: () => toast(H.recruitInfo(s, id).seen ? `${HEROES[id].name} wartet in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
       h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, '🍺 Taverne'))))];
@@ -73,7 +74,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState(), x = s.heroes[id], st = H.stats(s, id), need = H.xpNeed(x.level), cost = H.levelCost(x.level);
     const R = H.roster(s), i = R.indexOf(id), go = (d) => { open = R[(i + d + R.length) % R.length]; rerender(); };
     const max = H.isMax(s, id), ready = H.canLevel(s, id);
-    const upBtn = ready ? h('button', { class: 'btn ' + (s.gold >= cost ? 'btn-primary' : 'btn-secondary'), disabled: s.gold < cost, onClick: () => levelUp(id) }, `⬆ Aufsteigen · ${cost} Gold`) : null;
+    const upBtn = ready ? h('button', { class: 'btn ' + (s.gold >= cost ? 'btn-primary' : 'btn-secondary'), disabled: s.gold < cost, onClick: () => levelUp(id) }, ico('aufsteigen', 'in-btn'), `Aufsteigen · ${cost} Gold`) : null;
     const inj = H.injured(s, id);
     const kids = [
       h('div', { class: 'hp-top' },
@@ -91,8 +92,8 @@ export function createHeroUI({ getState, persist, rerender }) {
             VL.freeHealReady(s) ? 'Im Tempel heilen · heute kostenlos' : `Im Tempel heilen · ${VL.templeHealCost(s, id)} Gold`)) : null),
       evolveCard(id),
       h('div', { class: 'card stat-grid' },
-        stat('❤️', 'Lebenspunkte', String(st.maxHp)), stat('⚔️', 'Schaden', pct(st.dmg)), stat('🎯', 'Krit-Chance', pct(TAC.crit + st.crit)),
-        stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed))),
+        stat('lp', 'Lebenspunkte', String(st.maxHp)), stat('schaden', 'Schaden', pct(st.dmg)), stat('krit', 'Krit-Chance', pct(TAC.crit + st.crit)),
+        stat('schutz', 'Schutz', pct(st.armor)), stat('tempo', 'Tempo', String(st.speed))),
       h('div', { class: 'card' }, h('h3', { class: 'eq-head' }, 'Ausrüstung', H.bestChanges(s, id).length ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [id]); toast(`✨ ${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, '✨ Bestes anlegen') : null), h('div', { class: 'eq-grid' }, TAC_ITEMS.slotOrder.map((slot, k) => {
         const it = H.equipped(s, id)[k];
         return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }))
@@ -105,7 +106,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     ];
     return kids;
   }
-  const stat = (ico, label, v) => h('div', { class: 'stat' }, h('span', {}, ico), h('small', {}, label), h('b', {}, v));
+  const stat = (name, label, v) => h('div', { class: 'stat' }, ico(name), h('small', {}, label), h('b', {}, v));
   const powerOf = (id, st) => heroPower(id, st.maxHp, st);
   function freeCount(id, slot) {
     const s = getState(), all = s.items.filter((it) => it.slot === slot && fits(it, id) && !H.wearer(s, it.id)), n = all.filter((it) => H.canWear(s, id, it)).length;

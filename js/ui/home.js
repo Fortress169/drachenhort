@@ -11,6 +11,7 @@ import { drawAreaBackdrop } from './area-bg.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
+import { ico, drawIco, ROOM_ICO } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ENDED = ['won', 'lost', 'retreat'];
@@ -27,9 +28,9 @@ export function rewardText(type, area = 1, first = false) {
 
 export function createHome({ getState, persist, openRun, collectChest, openQuests, openBestiary }) {
   const canvas = h('canvas', { class: 'home-canvas' });
-  const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, h('span', {}, '🧰'), h('b', {}, '0'), h('i'));
-  const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, h('span', {}, '📜'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
-  const bookBtn = h('button', { class: 'home-chest home-book', 'aria-label': 'Steckbriefe', onClick: () => openBestiary() }, h('span', {}, '📖'));
+  const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, ico('truhe'), h('b', {}, '0'), h('i'));
+  const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, ico('aufgaben'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
+  const bookBtn = h('button', { class: 'home-chest home-book', 'aria-label': 'Steckbriefe', onClick: () => openBestiary() }, ico('steckbrief'));
   const sceneEl = h('div', { class: 'home-scene' }, canvas);
   const infoEl = h('div', { class: 'home-info' });
   const root = h('div', { class: 'home' }, sceneEl, infoEl);
@@ -206,8 +207,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       ctx.fillStyle = walked ? '#F2C14E' : node.type === 'boss' ? '#E07A5F' : node.type === 'elite' ? '#E9D8F7' : '#FBF3E0';
       ctx.strokeStyle = INK; ctx.lineWidth = here || isSel ? 4 : 2.5;
       ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = `${Math.round(rr * 0.95)}px system-ui, sans-serif`; ctx.fillStyle = INK;
-      ctx.fillText(ROOM_ICON[node.type], x, y + 1);
+      if (!drawIco(ctx, ROOM_ICO[node.type], x, y, rr * 1.45)) { ctx.font = `${Math.round(rr * 0.95)}px system-ui, sans-serif`; ctx.fillStyle = INK; ctx.fillText(ROOM_ICON[node.type], x, y + 1); }
       if (pick || (!started && i === 0)) {
         ctx.font = '800 10px ui-rounded, system-ui, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
         const ly = y + rr + 10, name = TAC_ROOMS[node.type].name;
