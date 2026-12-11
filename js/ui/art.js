@@ -24,6 +24,10 @@ function whiteCopy(im) {
 }
 export function preloadArt() { if (artSettings.on) for (const id of [...Object.keys(ART_SPRITES), ...Object.keys(ART_BACKS)]) load(id); }
 
+// Ereignis-Ding: in welchem Sammelblatt (id beginnt mit „dinge-“) steckt diese Pose?
+const PROP_SHEET = {};
+for (const [id, m] of Object.entries(ART_SPRITES)) if (id.startsWith('dinge-')) for (const p of m.poses) PROP_SHEET[p] = id;
+export const propArt = (kind) => { const id = PROP_SHEET[kind]; return id && hasArt(id) ? id : null; };
 export const hasArt = (id) => artSettings.on && !!ART_SPRITES[id] && !!load(id);
 // Umriss einer Pose in Spiel-Einheiten relativ zum Fußpunkt: { l, t, r, b }
 export function artBox(id, pose = 'ruhe') {

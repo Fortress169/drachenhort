@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.6
+- Truhe, Rast und Ereignis: Fenster ohne Abdunkeln (nur „Vor dem Kampf“ dunkelt ab).
+- Vorbereitet: Ereignis-Dinge als KI-Bilder (6 Sammelblätter dinge-*.jpg mit je 4 Dingen, sprites.py fit 'max', art.js propArt). Nebel, Sturm, Asche, Hang, Spalte, Lava und Irrlicht bleiben gezeichnet.
+
 ## 0.32.5
 - „Vor dem Kampf“ als großes Fenster (mind. 70 % der Höhe), luftig verteilt, Knöpfe unten. Lange Gegnernamen ragen nicht mehr heraus.
 

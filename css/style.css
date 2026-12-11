@@ -1316,7 +1316,8 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-tiles.maybe .tac-tile small { font-size: 10px; letter-spacing: -.2px; }
 
 /* v0.32.5: Raum-Fenster groß über der Szene (ab Oberkante des Bildes), luftig */
-.tac-pop.sheet.room { background: rgba(20,16,28,.5); justify-content: flex-start; }
+.tac-pop.sheet.room { background: none; justify-content: flex-start; }
+.tac-pop.sheet.room.tall { background: rgba(20,16,28,.5); }
 .tac-pop.room .tac-pop-card { max-height: none; flex: 0 1 auto; margin-top: auto; }
 .tac-pop.room.tall .tac-pop-card { min-height: 70%; max-height: 100%; display: flex; flex-direction: column; padding: 16px 16px 0; }
 .tac-pop.room.tall .tac-pop-card > .tac-panel { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; }
