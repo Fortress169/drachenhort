@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.2
+- „Vor dem Kampf“, Truhe, Rast und Ereignis als Karte über dem Kampfbild, Knöpfe unten fest.
+- Helden-Kommentar unter der Vorbereitung entfernt.
+- Truhen-Beute als gezeichnete Kacheln (Gold, Tränke, Verband) mit kurzer Erklärung; vor dem Öffnen Vorschau, was drin sein kann.
+- Figur antippen: Fenster zeigt Zustands-Symbole und Absicht als Icons mit Erklärung.
+- Neues Lagerfeuer: Steinkreis, Scheite, flackernde Flammen, Funken, Lichtschein.
+
 ## 0.32.1
 - Zustände über den Köpfen als gezeichnete Plaketten statt Emojis (js/ui/icons.js: eigene Farbe + Symbol je Zustand, Stapelzahl als kleiner Kreis).
 - Gegner-Absichten in der Sprechblase mit gezeichneten Symbolen (Schwert, Pfeil, Stein, Flamme, Eis, Blitz, Heilen, Ausholen, Rufen, Stärken …).

@@ -89,3 +89,42 @@ export function drawGlyph(ctx, kind, x, y, r, color) {
   ctx.save(); ctx.translate(x, y + 1.2); glyph(ctx, kind, r, INK); ctx.restore();
   ctx.save(); ctx.translate(x, y); glyph(ctx, kind, r, color); ctx.restore();
 }
+
+// ---------- Vorräte (Tränke, Verband) und Gold als kleine Bilder ----------
+const SUPPLY_LOOK = { heiltrank: ['#E0505A', '#FF9AA0'], feuertrank: ['#F08A2E', '#FFD27A'], frosttrank: ['#4F9BD9', '#BFE6F5'] };
+export function drawSupply(ctx, kind, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 32, s / 32); ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+  if (kind === 'gold') {
+    for (const [dx, dy] of [[-6, 6], [6, 6], [0, -2]]) {
+      ctx.fillStyle = '#E9B949'; ctx.beginPath(); ctx.ellipse(dx, dy, 9, 9, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.ellipse(dx - 2, dy - 2, 4, 4, 0, 0, 7); ctx.fill();
+    }
+  } else if (kind === 'verband') {
+    ctx.fillStyle = '#F4EBDD'; ctx.beginPath(); ctx.roundRect(-13, -8, 26, 16, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#E6D8C2'; ctx.fillRect(-5, -8, 10, 16); ctx.strokeRect(-5, -8, 10, 16);
+    ctx.fillStyle = '#E0505A'; ctx.fillRect(-1.5, -4.5, 3, 9); ctx.fillRect(-4.5, -1.5, 9, 3);
+  } else {
+    const [c, l] = SUPPLY_LOOK[kind] || ['#9B7FD1', '#D8CCF0'];
+    // Flasche: runder Bauch, Hals, Korken
+    ctx.fillStyle = 'rgba(220,235,245,.9)'; ctx.beginPath(); ctx.arc(0, 4, 11, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 4, 9.2, 0.1 * Math.PI - 0.6, Math.PI + 0.6 - 0.1 * Math.PI); ctx.fill();
+    ctx.fillStyle = l; ctx.beginPath(); ctx.arc(-4, 1, 2.5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(220,235,245,.9)'; ctx.beginPath(); ctx.roundRect(-4, -13, 8, 9, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#A8734D'; ctx.beginPath(); ctx.roundRect(-5, -17, 10, 6, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-6, 0, 2, 4, 0.4, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+// Kleines Canvas-Element für die Oberfläche (scharf auf Retina)
+export function iconCanvas(px, draw) {
+  const c = document.createElement('canvas'), d = Math.min(3, devicePixelRatio || 1);
+  c.width = c.height = Math.round(px * d); c.style.width = c.style.height = px + 'px'; c.className = 'ico-cv';
+  const g = c.getContext('2d'); g.scale(d, d); draw(g, px); return c;
+}
+export const supplyIcon = (kind, px = 32) => iconCanvas(px, (g, p) => drawSupply(g, kind, p / 2, p / 2 + 1, p * 0.95));
+export const badgeIcon = (status, n = 0, px = 22) => iconCanvas(px, (g, p) => drawStatusBadge(g, status, p / 2, p / 2, p * 0.4, n));
+export const glyphIcon = (kind, color, px = 22) => iconCanvas(px, (g, p) => {
+  g.fillStyle = '#FBF3E0'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.roundRect(1, 2, p - 2, p - 4, 6); g.fill(); g.stroke();
+  drawGlyph(g, kind, p / 2, p / 2 - 0.5, p * 0.36, color);
+});

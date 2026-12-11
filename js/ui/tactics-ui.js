@@ -17,7 +17,7 @@ import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, heroArtId, INK } from './sprites.js';
 import { drawProp } from './event-props.js';
 import { createSpellFx, FX_STYLE, FX_TIME } from './spell-fx.js';
-import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph } from './icons.js';
+import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supplyIcon, badgeIcon, glyphIcon } from './icons.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
@@ -26,6 +26,7 @@ import { openModal, toast } from './modal.js';
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
 // Emojis am Anfang von Szenen-Texten weglassen (die Szene nutzt gezeichnete Symbole)
 const noEmoji = (s) => String(s).replace(/^[^\p{L}\p{N}+\-−]+/u, '');
+const glyphColor = (gk) => ({ plus: '#4E9A3C', flame: '#E8722E', snow: '#4F9BD9', bolt: '#E0A82E', drop: '#5E9E3E', wisp: '#7FA6D6', hourglass: '#8A5A2E', summon: '#8A5A2E', up: '#8A5A2E' })[gk] || '#5A4E60';
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
@@ -271,7 +272,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'chest':
           if (r.phase === 'event' || T.roomDef(r)?.type === 'chest') Object.entries(ev.supplies).forEach(([k, n], i) => { for (let j = 0; j < n; j++) {
             const tgt = r.heroes[(i + j) % r.heroes.length];
-            flyers.push({ icon: TAC_SUPPLIES[k].icon, x0: propX(), y0: gy() - 60, x1: xOf(r, T.href(tgt)), y1: gy() - 60, delay: 0.3 + (i + j) * 0.15, life: 0.8, max: 0.8 });
+            flyers.push({ kind: k, x0: propX(), y0: gy() - 60, x1: xOf(r, T.href(tgt)), y1: gy() - 60, delay: 0.3 + (i + j) * 0.15, life: 0.8, max: 0.8 });
           } });
           floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
       }
@@ -325,25 +326,26 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
 
   function describe(r, ref) {
     const u = T.unitOf(r, ref); if (!u) return null;
-    const st = Object.keys(u.st).filter((k) => STATUS_ICON[k]).map((k) => STATUS_ICON[k] + ' ' + STATUS_NAME[k] + (STACKS.includes(k) ? ' ' + u.st[k] : '')).join(' · ');
+    const st = '';
+    const rows = Object.keys(u.st).filter((k) => STATUS_BADGE[k] && u.st[k]).map((k) => ({ icon: badgeIcon(k, STACKS.includes(k) ? u.st[k] : 0, 24), text: STATUS_NAME[k] + (STACKS.includes(k) ? ' ' + u.st[k] : '') + (typeof u.st[k] === 'number' && !STACKS.includes(k) && u.st[k] < 9 ? ` · noch ${u.st[k]} ${u.st[k] > 1 ? 'Runden' : 'Runde'}` : '') }));
     if (ref.s === 'h') {
       const d = HEROES[u.id];
       const tr = TAC_TRAITS[u.id];
-      return { title: `${d.name} · Platz ${heroIdx(r, u.id)}`, text: `${u.down ? 'Am Boden – Heillicht oder Heiltrank weckt auf.' : `LP ${u.hp}/${u.maxHp} · Tempo ${TAC_HEROES[u.id].speed}`}${st ? ' · ' + st : ''}${tr ? `\n${tr.icon} ${tr.name}: ${tr.text}` : ''}` };
+      return { rows, title: `${d.name} · Platz ${heroIdx(r, u.id)}`, text: `${u.down ? 'Am Boden – Heillicht oder Heiltrank weckt auf.' : `LP ${u.hp}/${u.maxHp} · Tempo ${TAC_HEROES[u.id].speed}`}${st ? ' · ' + st : ''}${tr ? `\n${tr.icon} ${tr.name}: ${tr.text}` : ''}` };
     }
     const d = TAC_ENEMIES[u.key], name = ENEMIES[u.key].name + (u.elite ? ' (Elite)' : '');
     const m = T.moveOf(u);
     let intent = '';
     if (m && !u.acted) {
       const tg = T.intentTargets(r, u).map((id) => HEROES[id].name).join(' + ');
-      intent = `Vorhaben: ${m.icon} ${m.name}${tg ? ' → ' + tg : ''}${m.heal ? ' (heilt einen Verbündeten)' : ''}`;
+      intent = ''; const gk = moveGlyph(m); rows.unshift({ icon: glyphIcon(gk, u.intent?.special ? '#E2553F' : glyphColor(gk), 26), text: `Vorhaben: ${m.name}${tg ? ' → ' + tg : ''}${m.heal ? ' (heilt einen Verbündeten)' : ''}` });
       if (m.charge || u.charging) intent += ' · ' + (u.charging ? chargeWarn({ battle: { enemies: [u] } }) : 'Lädt einen schweren Angriff auf!');
     } else if (u.acted) intent = 'Hat in dieser Runde schon gehandelt.';
     const kind = KIND_DE[ENEMIES[u.key].kind] || ENEMIES[u.key].kind;
     const shield = (d.shieldBy && r.battle.enemies.some((e) => e.key === d.shieldBy) ? ' · 🟢 durch den Schamanen geschützt (−70 % Schaden)' : '')
       + (d.armor && !u.st.broken ? ` · 🛡️ Panzer (−${Math.round(d.armor * 100)} %, außer Blitz/Gift)` : '')
       + (d.iceArmor ? (u.st.melted ? ' · 💧 Eispanzer geschmolzen!' : ` · 🧊 Eispanzer (−${Math.round(d.iceArmor * 100)} %, außer Feuer)`) : '');
-    return { title: `${name} · Platz ${T.enemySlot(r, u.uid)}`, lore: u.key, text: `LP ${u.hp}/${u.maxHp} · Tempo ${d.speed} · ${kind}${shield}${st ? ' · ' + st : ''}\n${intent}` };
+    return { rows, title: `${name} · Platz ${T.enemySlot(r, u.uid)}`, lore: u.key, text: `LP ${u.hp}/${u.maxHp} · Tempo ${d.speed} · ${kind}${shield}${intent ? '\n' + intent.replace(/^ · /, '') : ''}` };
   }
 
   // Lange drücken zeigt Erklärung (ohne auszulösen)
@@ -431,24 +433,30 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = autoOn() ? '🤖 Auto-Kampf – oben 🤖 antippen, um selbst zu spielen.' : chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Gegner antippen zeigt ihr Vorhaben.'); warn = !!(chargeWarn(r) || iceTip(r)); }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = autoOn() ? '🤖 Auto-Kampf – oben 🤖 antippen, um selbst zu spielen.' : chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Figuren antippen erklärt ihre Symbole.'); warn = !!(chargeWarn(r) || iceTip(r)); }
     }
     infoEl.replaceChildren(h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
     infoEl.hidden = r.phase !== 'battle' && !title;
     // Popup: Ergebnis-Fenster (Sieg/Niederlage/Umkehr/Ereignis-Ausgang) oder Erklärung
-    const sheet = ['won', 'lost', 'retreat'].includes(r.phase) || (r.phase === 'event' && !!r.eventResult);
-    if (sheet) {
+    const sheet = ['won', 'lost', 'retreat'].includes(r.phase);
+    const card = !sheet && (['ready', 'chest', 'rest', 'event'].includes(r.phase) || (r.phase === 'map' && !!r.result));
+    if (sheet || card) {
       const sheetPanel = phasePanel(r);
-      popEl.className = 'tac-pop sheet';
+      popEl.className = 'tac-pop ' + (sheet ? 'sheet' : 'card');
+      // Karte liegt unter dem Kampfbild: Figuren bleiben sichtbar und antippbar
+      popEl.style.paddingTop = card ? Math.round(sceneWrap.offsetTop + sceneWrap.offsetHeight - 12) + 'px' : '';
       popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, sheetPanel));
       popEl.hidden = !sheetPanel.childNodes.length;
       ctrlEl.replaceChildren();
       return;
     }
+    popEl.style.paddingTop = '';
     if (tip) {
       const loreBtn = tip.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(tip.lore) }, '📖 Steckbrief') : null;
       popEl.className = 'tac-pop tip';
-      popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, h('b', {}, tip.title), h('p', {}, tip.text), loreBtn, h('small', { class: 'tac-pop-close' }, 'Antippen zum Schließen')));
+      popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, h('b', {}, tip.title), h('p', {}, tip.text),
+        tip.rows?.length ? h('div', { class: 'tac-tip-rows' }, tip.rows.map((x) => h('div', { class: 'tac-tip-row' }, x.icon, h('span', {}, x.text)))) : null,
+        loreBtn, h('small', { class: 'tac-pop-close' }, 'Antippen zum Schließen')));
       popEl.hidden = false;
     } else popEl.hidden = true;
     // Knöpfe
@@ -494,6 +502,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const stage = (r) => `${r.area || 1}-${r.layer + 1}`;
   // Ein Held der Gruppe kommentiert (fester Sprecher je Raum, damit nichts flackert)
   function speaker(r, lines) {
+    return null; // Wunsch: keine sich wiederholenden Helden-Kommentare mehr
     if (!lines) return null;
     const list = Array.isArray(lines) ? lines : [lines];
     const here = (id) => r.heroes.some((x) => x.id === id && !x.down);
@@ -514,6 +523,15 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   const supText = (sup) => Object.entries(sup || {}).map(([k, n]) => `${TAC_SUPPLIES[k].icon} ${n}× ${TAC_SUPPLIES[k].name}`).join(' · ');
+  // Beute als Kacheln: Gold, Vorräte (gezeichnet, mit Wirkung), Fundstück
+  function lootTiles(res) {
+    const tiles = [];
+    if (res.gold) tiles.push(h('div', { class: 'tac-tile gold' }, supplyIcon('gold', 40), h('b', {}, `+${res.gold}`), h('small', {}, 'Gold')));
+    for (const [k, n] of Object.entries(res.supplies || {})) if (n) tiles.push(h('div', { class: 'tac-tile' }, supplyIcon(k, 40), h('b', {}, `+${n}`), h('small', {}, TAC_SUPPLIES[k].name)));
+    const items = res.item ? h('div', { class: 'tac-tile-item' }, h('small', {}, '✨ Fundstück'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))) : null;
+    const sup = Object.entries(res.supplies || {}).filter(([, n]) => n).map(([k]) => h('li', {}, h('b', {}, TAC_SUPPLIES[k].name + ': '), TAC_SUPPLIES[k].desc));
+    return h('div', { class: 'tac-loot' }, h('div', { class: 'tac-tiles' }, tiles), items, sup.length ? h('ul', { class: 'tac-sup-help' }, sup) : null);
+  }
   const goldLine = (n) => h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `+${n} Gold`), h('small', {}, 'zur Beute des Laufs'));
 
   // Erfahrung und Fundstück einer Stufe
@@ -655,10 +673,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         picCard('🔥', 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
         btns(big('Weiter', () => leaveRoom(r))));
       if (res.kind === 'chest') return h('div', { class: 'tac-panel' },
-        picCard('🎁', 'Truhe geöffnet', supText(res.supplies) || 'Nur Gold.', 'chest'), goldLine(res.gold), ...gains(r, res), speaker(r, TAC_LINES.chest),
+        h('p', { class: 'tac-lead' }, h('b', {}, '🎁 Truhe geöffnet!')), lootTiles(res), ...gains(r, { ...res, item: null }),
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        picCard('⚔️', `Stufe ${stage(r)} geschafft!`, supText(res.supplies) ? 'Beute: ' + supText(res.supplies) : '', 'win'), goldLine(res.gold), ...gains(r, res), speaker(r, TAC_LINES.win),
+        h('p', { class: 'tac-lead' }, h('b', {}, `⚔️ Stufe ${stage(r)} geschafft!`)), lootTiles(res), ...gains(r, { ...res, item: null }),
         btns(big('Weiter', () => leaveRoom(r))));
     }
     if (r.phase === 'map') {
@@ -677,7 +695,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
     if (r.phase === 'ready') return readyPanel(r, big);
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
-      picCard('🎁', def.name, 'Eine alte Truhe. Es klappert verdächtig nach Fläschchen.', 'chest'), speaker(r, TAC_LINES.chest),
+      picCard('🎁', def.name, 'Eine alte Truhe. Darin: Gold, Vorräte für diesen Lauf und vielleicht ein Fundstück.', 'chest'),
+      h('div', { class: 'tac-tiles maybe' }, ['gold', ...Object.keys(TAC_SUPPLIES)].map((k) => h('div', { class: 'tac-tile' }, supplyIcon(k, 32), h('small', {}, k === 'gold' ? 'Gold' : TAC_SUPPLIES[k].name)))),
       btns(big('Truhe öffnen', () => play(T.claimChest(r)))));
     if (r.phase === 'rest') return h('div', { class: 'tac-panel' },
       picCard('🔥', def.name, `Rasten heilt alle um ${Math.round(TAC.restHeal * 100)} % und weckt Gefallene auf.`, 'rest'), speaker(r, TAC_LINES.rest),
@@ -745,14 +764,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
       hint(getState(), 'x') ? h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.') : null,
       slotsRow,
-      speaker(r, boss ? TAC_LINES.bossReady : TAC_LINES.ready),
-      h('div', { class: 'btn-row' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); })),
+      h('div', { class: 'tac-foot' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); }),
       // Vor dem Kampf darf die Gruppe noch umkehren (der Kampf hat ja nicht begonnen)
       h('button', { class: 'btn btn-secondary tac-retreat', onClick: () => openModal({
         title: 'Umkehren?',
         body: h('p', {}, `Die Gruppe kehrt mit ${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''} heim, ohne diesen Kampf anzufangen. Der Lauf ist damit beendet.`),
         buttons: [{ label: 'Umkehren', primary: true, onClick: () => { readyPick = -1; T.retreat(r); persist(); ctrlKey = ''; } }, { label: 'Doch kämpfen' }],
-      }) }, '↩ Umkehren und Beute sichern'));
+      }) }, '↩ Umkehren und Beute sichern')));
   }
 
   // ---------- Vorbereitung ----------
@@ -1079,7 +1097,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       if (f.delay > 0) continue;
       const k = 1 - f.life / f.max, e = Math.min(1, k * 1.25);
       ctx.globalAlpha = e > 0.9 ? (1 - e) * 10 : 1;
-      ctx.fillText(f.icon, f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 60);
+      const fx2 = f.x0 + (f.x1 - f.x0) * e, fy2 = f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 60;
+      if (f.kind) drawSupply(ctx, f.kind, fx2, fy2, 26); else ctx.fillText(f.icon, fx2, fy2);
     }
     ctx.globalAlpha = 1;
     debris = debris.filter((d) => (d.life -= dt) > 0);
@@ -1154,7 +1173,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.beginPath(); ctx.roundRect(-14, -12, 28, 22, 8); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 15); ctx.lineTo(4, 10); ctx.fill();
     const gk = moveGlyph(m);
-    drawGlyph(ctx, gk, 0, -1, 8.5, danger ? '#FFF4E6' : gk === 'plus' ? '#4E9A3C' : gk === 'flame' ? '#E8722E' : gk === 'snow' ? '#4F9BD9' : gk === 'bolt' ? '#E0A82E' : gk === 'drop' ? '#5E9E3E' : gk === 'wisp' ? '#7FA6D6' : gk === 'hourglass' || gk === 'summon' || gk === 'up' ? '#8A5A2E' : '#5A4E60');
+    drawGlyph(ctx, gk, 0, -1, 8.5, danger ? '#FFF4E6' : glyphColor(gk));
     ctx.restore();
   }
   // Aufgeladener Angriff: rotes Glühen hinter dem Gegner, Schild mit Namen, Gefahrenzone unter den Zielen
@@ -1285,15 +1304,52 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       if (open2) ctx.roundRect(x - 24, G - 52, 48, 14, 6); else ctx.roundRect(x - 24, G - 40, 48, 14, 6);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#F2C14E'; ctx.fillRect(x - 4, G - 30, 8, 9); ctx.strokeRect(x - 4, G - 30, 8, 9);
-    } else if (type === 'rest') {
-      ctx.fillStyle = '#6B4F3A'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(x - 22, G - 8, 44, 8, 3); ctx.fill(); ctx.stroke();
-      for (let i = 0; i < 3; i++) {
-        const fl = 1 + Math.sin(t * 9 + i * 2) * 0.15;
-        ctx.fillStyle = ['#F39237', '#F2C14E', '#FFF3B0'][i];
-        ctx.beginPath(); ctx.ellipse(x, G - 14 - i * 5, (14 - i * 4) * fl, (18 - i * 4) * fl, 0, 0, Math.PI * 2); ctx.fill();
-      }
+    } else if (type === 'rest') campfire(x, G);
+  }
+
+  // Lagerfeuer: Lichtschein, Steinkreis, gekreuzte Scheite, flackernde Flammen, aufsteigende Glut
+  function campfire(x, G) {
+    const fl = 0.85 + Math.sin(t * 7) * 0.08 + Math.sin(t * 13.3) * 0.05;
+    ctx.save(); ctx.translate(x, G); ctx.scale(1.3, 1.3); ctx.translate(-x, -G);
+    // Lichtschein auf Boden und Luft
+    ctx.globalCompositeOperation = 'lighter';
+    let g = ctx.createRadialGradient(x, G - 14, 4, x, G - 14, 95 * fl);
+    g.addColorStop(0, 'rgba(255,170,70,.45)'); g.addColorStop(0.5, 'rgba(255,120,40,.14)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 110, G - 120, 220, 150);
+    ctx.globalCompositeOperation = 'source-over';
+    // Steinkreis (hinten)
+    const stone = (sx, sy, w, hh) => { ctx.fillStyle = '#7C7A86'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(sx, sy, w, hh, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#A4A2AE'; ctx.beginPath(); ctx.ellipse(sx - w * 0.25, sy - hh * 0.35, w * 0.45, hh * 0.35, 0, 0, Math.PI * 2); ctx.fill(); };
+    for (const [dx, dy, w] of [[-20, -6, 7], [-7, -9, 7], [7, -9, 7], [20, -6, 7]]) stone(x + dx, G + dy, w, 5);
+    // Scheite
+    const log = (ang) => { ctx.save(); ctx.translate(x, G - 5); ctx.rotate(ang); ctx.fillStyle = '#7A4E2E'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-22, -4.5, 44, 9, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#C28A5A'; ctx.beginPath(); ctx.ellipse(21, 0, 3, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); };
+    log(-0.28); log(0.28);
+    // Glutbett
+    g = ctx.createRadialGradient(x, G - 6, 1, x, G - 6, 16); g.addColorStop(0, '#FFE08A'); g.addColorStop(0.6, '#F06A2E'); g.addColorStop(1, 'rgba(160,40,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, G - 6, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    // Flammen: drei Zungen je Schicht, außen rot-orange, innen gelb-weiß
+    const tongue = (ox, hgt, wid, ph, c0, c1) => {
+      const sway = Math.sin(t * 6 + ph) * 3.5, top = G - 8 - hgt * (0.9 + Math.sin(t * 9 + ph * 2) * 0.12);
+      const gr = ctx.createLinearGradient(0, G - 6, 0, top); gr.addColorStop(0, c0); gr.addColorStop(1, c1);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x + ox - wid, G - 6);
+      ctx.bezierCurveTo(x + ox - wid, G - 6 - hgt * 0.5, x + ox + sway - wid * 0.3, top + hgt * 0.25, x + ox + sway, top);
+      ctx.bezierCurveTo(x + ox + sway + wid * 0.3, top + hgt * 0.25, x + ox + wid, G - 6 - hgt * 0.5, x + ox + wid, G - 6);
+      ctx.closePath(); ctx.fill();
+    };
+    tongue(-8, 26, 8, 0, '#E2553F', 'rgba(226,85,63,0)'); tongue(8, 24, 8, 2.1, '#E2553F', 'rgba(226,85,63,0)'); tongue(0, 40, 12, 1.2, '#F06A2E', 'rgba(240,106,46,.05)');
+    tongue(-4, 26, 7, 3.3, '#F39237', 'rgba(242,193,78,.2)'); tongue(5, 30, 7, 4.4, '#F39237', 'rgba(242,193,78,.2)');
+    tongue(0, 22, 6, 5.1, '#FFE08A', 'rgba(255,243,176,.3)'); tongue(0, 12, 4, 6.2, '#FFFFFF', 'rgba(255,255,240,.4)');
+    // Steine vorne
+    for (const [dx, dy, w] of [[-24, 0, 8], [-9, 3, 8], [9, 3, 8], [24, 0, 8]]) stone(x + dx, G + dy, w, 5.5);
+    // Glut-Funken steigen auf
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const ph = (t * 0.55 + i / 9) % 1, ex = x + Math.sin(i * 2.7 + t * 1.7) * (4 + ph * 16), ey = G - 20 - ph * 75;
+      ctx.globalAlpha = (1 - ph) * 0.9; ctx.fillStyle = i % 3 ? '#FFB347' : '#FFE08A';
+      ctx.fillRect(ex - 1.5, ey - 1.5, 3, 3);
     }
+    ctx.restore();
   }
 
   return { open: openView, close, isOpen: () => open, lore: openLore };
