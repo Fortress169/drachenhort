@@ -144,23 +144,56 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // Heldenreihe nutzt die linke Hälfte ganz aus (entwickelte Helden sind breiter)
   // In der Vorbereitung gibt es keine Gegner: Helden verteilen sich über die ganze Breite
   const isPrep = () => run()?.phase === 'prep';
+  const wOf = (k) => (TAC_ENEMIES[k]?.boss ? (hasArt(k) ? 2.1 : 1.5) : 1) * gap();
+  const baseHeroScale = () => Math.min(0.85, gap() / 52);
+  const baseEnemyScale = (e) => (TAC_ENEMIES[e.key].boss ? 1.05 : 0.78) * Math.min(1, gap() / 46) * (e.elite ? 1.12 : 1);
+  const formScale = (hero) => (hero?.mods?.form >= 2 ? 0.88 : 1);
+  // Kampf-Aufstellung nach echter Bildbreite: alle Figuren stehen nebeneinander, ohne sich zu überdecken.
+  // Ist es zu eng, wird alles gemeinsam etwas kleiner (fit); bleibt Platz, bekommen alle etwas Luft.
+  let lay = null;
+  function layout() {
+    const r = run(), b = r?.battle;
+    if (!b || isPrep()) return null;
+    const k = [W, gap(), r.heroes.map((x) => x.id + (x.mods?.form || 1) + (x.st?.bear ? 'b' : '')), b.enemies.map((e) => e.uid)].join('|');
+    if (lay && lay.k === k) return lay;
+    const wid = (id, sc, fb) => { const bx = id && hasArt(id) ? artBox(id) : null; return bx ? (bx.r - bx.l) * sc : fb; };
+    const hw = r.heroes.map((x) => wid(heroArtId(x.id, { form: x.mods?.form, bear: !!x.st?.bear }), baseHeroScale() * formScale(x), gap()));
+    const ew = b.enemies.map((e) => wid(e.key, baseEnemyScale(e), wOf(e.key)));
+    const sum = [...hw, ...ew].reduce((a, w) => a + w, 0), n = hw.length + ew.length;
+    const mid = 20, avail = W - 12 - mid, fit = Math.min(1, avail / sum);
+    const air = Math.min(16, Math.max(0, (avail - sum * fit) / (n + 1)));
+    const used = sum * fit + air * (n - 1);
+    const split = 6 + (avail - used) / 2 + hw.reduce((a, w) => a + w * fit + air, 0) - air + mid / 2;
+    const hx = []; let cur = split - mid / 2;
+    for (const w of hw) { hx.push(cur - w * fit / 2); cur -= w * fit + air; }
+    const ex = []; cur = split + mid / 2;
+    for (const w of ew) { ex.push(cur + w * fit / 2); cur += w * fit + air; }
+    return (lay = { k, fit, hx, ex, split });
+  }
+  const fit = () => layout()?.fit ?? 1;
+  const split = () => layout()?.split ?? W / 2;
   const hgap = () => isPrep() ? Math.min(92, (W - 70) / 4) : Math.min(54, (W / 2 - 32) / 3.45);
-  const heroX = (slot) => isPrep() ? W / 2 + hgap() * 1.5 - (slot - 1) * hgap() : W / 2 - hgap() * 0.45 - (slot - 1) * hgap();
+  const heroX = (slot) => {
+    if (isPrep()) return W / 2 + hgap() * 1.5 - (slot - 1) * hgap();
+    const L = layout();
+    return L?.hx[slot - 1] ?? W / 2 - hgap() * 0.45 - (slot - 1) * hgap();
+  };
   const enemyX = (slot) => W / 2 + gap() * 0.62 + (slot - 1) * gap();
-  const heroScale = () => Math.min(0.85, gap() / 52);
-  const enemyScale = (e) => (TAC_ENEMIES[e.key].boss ? 1.05 : 0.78) * Math.min(1, gap() / 46) * (e.elite ? 1.12 : 1);
+  const heroScale = () => baseHeroScale() * fit();
+  const enemyScale = (e) => baseEnemyScale(e) * fit();
   function targetX(r, ref) {
     if (ref.s === 'h') return heroX(heroIdx(r, ref.id));
     const slot = T.enemySlot(r, ref.uid);
     const e = T.unitOf(r, ref);
     if (!e) return enemyX(1);
+    const L = layout();
+    if (L && L.ex[slot - 1] != null) return L.ex[slot - 1];
     const keys = r.battle ? r.battle.enemies.map((x) => x.key) : [e.key];
     return lineX(keys, Math.max(0, Math.min(keys.length - 1, slot - 1)));
   }
   // Gegner-Reihe: Bosse brauchen mehr Platz; passt die Reihe nicht auf den Schirm, rückt alles zusammen
   function lineX(keys, i) {
-    const wOf = (k) => (TAC_ENEMIES[k]?.boss ? (hasArt(k) ? 2.1 : 1.5) : 1) * gap();
-    const start = W / 2 + gap() * 0.12, room = W - 10 - start;
+    const start = split() + gap() * 0.12, room = W - 10 - start;
     const ws = keys.map(wOf), total = ws.reduce((a, b) => a + b, 0), k = Math.min(1, room / total);
     let x = start;
     for (let j = 0; j < i; j++) x += ws[j] * k;
@@ -1005,7 +1038,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
     // Helden
     heroes.forEach((hero, i) => {
-      const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale() * (hero.mods?.form >= 2 ? 0.88 : 1);
+      const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale() * formScale(hero);
       if (doomed.has(hero.id) && !hero.down) dangerZone(x, G, sc);
       const am = artOf(ref, r) ? anim(f, 1) : null;
       ctx.save(); ctx.translate(x + (am ? am.dx : 0), G); ctx.scale(sc, sc);
@@ -1157,7 +1190,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     groundY = Math.min(H - 54, Math.max(want, areaGround(r.area || 1, W, H, want)));
     const G = gy();
     // Mittellinie zwischen den Seiten
-    if (!isPrep()) { ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]); }
+    if (!isPrep()) { ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); { const sx = split(); ctx.moveTo(sx, G - 6); ctx.lineTo(sx, H); } ctx.stroke(); ctx.setLineDash([]); }
   }
   function groundRing(x, G, color, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 3;

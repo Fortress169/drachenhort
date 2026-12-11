@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.2
+- Kampf-Aufstellung nach echter Bildbreite: Helden und Gegner überlappen sich nicht mehr; bei vielen großen Figuren wird alles gemeinsam etwas kleiner, bei wenigen bekommen alle mehr Luft.
+
 ## 0.43.1
 - Alle Gegner schauen jetzt nach links: Eiskobold (Ruhe + Getroffen), Getroffen-Pose bei Frostwolf, Yeti, Frostgeist, Feuerkobold, Lavagolem, Aschegeist, Glitzerkralle und Hortdrache gespiegelt.
 
