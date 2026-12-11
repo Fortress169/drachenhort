@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.49.0
+- Gebiets-Sets: jedes Gebiet hat ein Set aus Helm, Rüstung und Amulett (Grubenwerk, Totengräber, Wolfsjäger, Frostwacht, Obsidian, Drachenschuppe). Fällt bei Elite-Gegnern und Bossen des Gebiets.
+- Set-Bonus ab 2 und 3 Teilen; mit allen 3 Teilen schützt das Set den Träger vor der Gebiets-Regel (z. B. keine Dunkelheit, keine Kälte, keine Drachenfurcht).
+- Legendäre Waffen (orange): eine pro Held mit eigener Eigenschaft, z. B. Drachentöter +35 % gegen Bosse, Goldharfe +8 % Schaden für die ganze Gruppe. Nur vom Drachenhort-Boss und von Bossen im Heldenmodus.
+- Detailfenster zeigt Set-Teile, Set-Boni und die legendäre Eigenschaft; Heldenseite zeigt getragene Sets; goldener Glanz mit legendärer Waffe.
+- Set-Teile und Legendäres werden nie automatisch verkauft.
+
 ## 0.48.0
 - Keine Emojis mehr im Spiel: überall gemalte Symbole (Leisten, Knöpfe, Dorf, Karte, Lauf, Aufgaben, Regeln, Gebiete).
 - Detailfenster für Ausrüstung (Antippen im Charakter-Bildschirm, Tasche, Auswahl): Name in Seltenheitsfarbe, alle Werte mit Symbol, Vergleich ▲/▼ mit dem angelegten Teil, Stärke-Gewinn, Herkunft, Verkaufswert.

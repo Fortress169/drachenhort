@@ -12,7 +12,7 @@ import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { ico, icoOr, actIco, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
-import { itemCard, slotIco } from './item-card.js';
+import { itemCard, slotIco, setBox } from './item-card.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -96,6 +96,7 @@ export function createHeroUI({ getState, persist, rerender }) {
         stat('schutz', 'Schutz', pct(st.armor)), stat('tempo', 'Tempo', String(st.speed)),
         st.leech ? stat('lebensraub', 'Lebensraub', pct(st.leech)) : null, st.heal ? stat('heilkraft', 'Heilkraft', '+' + pct(st.heal)) : null,
         ...Object.entries(st.el || {}).filter(([, v]) => v).map(([k, v]) => stat('e-' + k, EL_NAME[k], '+' + pct(v)))),
+      st.sets?.length ? h('div', { class: 'card set-card icard' }, st.sets.map((x) => setBox(s, x.area, id))) : null,
       h('div', { class: 'card trait-card' }, h('h3', {}, icoOr(id === 'linde' ? 'a-baer' : 't-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         H.actions(s, id).map((a) => skillRow(id, a))),

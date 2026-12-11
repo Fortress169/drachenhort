@@ -1159,6 +1159,7 @@ export const TAC_ITEMS = {
     { name: 'Ungewöhnlich', color: '#5E9E4A', mult: 1.4, extras: 1, extraMult: 0.15, sell: 8 },
     { name: 'Selten',       color: '#3D7CC9', mult: 1.9, extras: 2, extraMult: 0.38, sell: 15 },
     { name: 'Episch',       color: '#8C5BC2', mult: 2.6, extras: 3, extraMult: 0.36, sell: 30 },
+    { name: 'Legendär',     color: '#E0892B', mult: 3.1, extras: 3, extraMult: 0.42, sell: 60 },
   ],
   // Hauptwert je Platz (Gebiet 1, Seltenheit „gewöhnlich“)
   main: { waffe: { dmg: 0.06 }, helm: { hp: 3 }, ruestung: { hp: 4, armor: 0.03 }, amulett: { crit: 0.03 } },
@@ -1178,6 +1179,37 @@ export const TAC_ITEMS = {
     elite: { chance: 1, odds: [0, 0, 80, 20] },  // immer, mindestens selten
     boss:  { chance: 1, odds: [0, 0, 55, 45] },
   },
+};
+
+// Gebiets-Sets: Helm + Rüstung + Amulett aus Elite- und Boss-Kämpfen des Gebiets (episch, 2 Zusatzwerte).
+// Bonus ab 2 und 3 Teilen am selben Helden. 3 Teile: der Träger ist gegen die Gebiets-Regel geschützt (ward).
+// Prozent-Werte: hpPct = LP × (1 + v), sonst wie Zusatzwerte.
+export const TAC_SETS = {
+  chance: { elite: 0.15, boss: 0.35 }, hardChance: { elite: 0.25, boss: 0.5 }, extras: 2,
+  1: { name: 'Grubenwerk', items: { helm: 'Grubenhelm', ruestung: 'Flickwams', amulett: 'Kristallzahn' },
+    2: { hpPct: 0.1 }, 3: { crit: 0.06, ward: 'dunkel' }, wardText: 'Dunkelheit schwächt den Träger nicht' },
+  2: { name: 'Totengräber', items: { helm: 'Knochenhelm', ruestung: 'Totengräbermantel', amulett: 'Seelenstein' },
+    2: { leech: 0.06 }, 3: { dmg: 0.1, ward: 'ruhelos' }, wardText: 'Wen der Träger besiegt, steht nicht wieder auf' },
+  3: { name: 'Wolfsjäger', items: { helm: 'Orkhelm', ruestung: 'Fellpanzer', amulett: 'Wolfszahnkette' },
+    2: { speed: 2 }, 3: { dmg: 0.1, ward: 'trommeln' }, wardText: 'Trommeln machen Treffer gegen den Träger nicht stärker' },
+  4: { name: 'Frostwacht', items: { helm: 'Eiskristallhelm', ruestung: 'Frostpanzer', amulett: 'Schneeflocke' },
+    2: { armor: 0.06 }, 3: { hpPct: 0.12, ward: 'kaelte' }, wardText: 'Kälte macht dem Träger nichts' },
+  5: { name: 'Obsidian', items: { helm: 'Lavahelm', ruestung: 'Obsidianpanzer', amulett: 'Feueropal' },
+    2: { dmg: 0.1 }, 3: { crit: 0.08, ward: 'hitze' }, wardText: 'Heilung wirkt beim Träger voll' },
+  6: { name: 'Drachenschuppe', items: { helm: 'Drachenhelm', ruestung: 'Drachenschuppen', amulett: 'Drachenauge' },
+    2: { hpPct: 0.12 }, 3: { dmg: 0.12, ward: 'furcht' }, wardText: 'Der Träger erstarrt nie vor Angst' },
+};
+// Legendäre Waffen: je Held eine, mit eigener Eigenschaft. Nur vom Drachenhort-Boss und von Bossen im Heldenmodus.
+export const TAC_LEGENDARY = {
+  chance: { boss6: 0.12, hardBoss: 0.06 },
+  bruno:    { name: 'Drachentöter',    sp: { boss: 0.35 },  text: '+35 % Schaden gegen Bosse' },
+  wren:     { name: 'Sturmbogen',      sp: { critX: 0.5 },  text: 'Krit-Treffer machen noch mehr Schaden (×2 statt ×1,5)' },
+  fizzwick: { name: 'Sternenstab',     sp: { elAll: 0.2 },  text: '+20 % Schaden mit allen Elementen' },
+  sela:     { name: 'Sonnenzepter',    sp: { healAll: 0.25 }, text: '+25 % Heilung für alle, die Sela heilt' },
+  nyx:      { name: 'Mondsicheln',     sp: { execute: 0.4 }, text: '+40 % Schaden gegen Gegner unter halben LP' },
+  theo:     { name: 'Himmelshammer',   sp: { partyArmor: 0.08 }, text: 'Die ganze Gruppe erleidet 8 % weniger Schaden' },
+  linde:    { name: 'Weltenbaumstab',  sp: { regen: 0.03 }, text: 'Am Ende jeder Runde heilt die Gruppe 3 % LP' },
+  pip:      { name: 'Goldharfe',       sp: { partyDmg: 0.08 }, text: 'Die ganze Gruppe macht 8 % mehr Schaden' },
 };
 
 // Was ein Fähigkeits-Rang zusätzlich ändert (überschreibt Werte aus TAC_ACTIONS). Schaden/Heilung steigen immer um rankBonus.

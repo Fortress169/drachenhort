@@ -11,7 +11,7 @@ import { createWorldMap } from './ui/world-map.js';
 import * as WD from './game/world.js';
 import { createHeroUI } from './ui/heroes-ui.js';
 import * as HS from './game/heroes.js';
-import { makeItem } from './game/items.js';
+import { makeItem, makeSetItem, makeLegendary } from './game/items.js';
 import * as VL from './game/village.js';
 import { createVillageUI, fmtTime } from './ui/village-ui.js';
 import { openQuests } from './ui/quests-ui.js';
@@ -173,7 +173,9 @@ function openDebug() {
       btn('+20 Kräuter', () => { state.herbs += 20; toast('+20 Kräuter'); }),
       btn('+100 EP für alle', () => { HS.grantXp(state, HS.roster(state), 100, 99); toast('+100 EP – Aufsteigen auf der Heldenseite'); }),
       btn('Alle +1 Stufe', () => { for (const id of HS.roster(state)) HS.debugLevel(state, id); toast('Alle eine Stufe höher (Punkte für Fähigkeiten auf der Heldenseite)'); }),
-      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i, heroIds: HS.roster(state) })); toast('4 Teile in der Tasche'); })),
+      btn('4 Teile würfeln', () => { for (let i = 0; i < 4; i++) state.items.push(makeItem({ rarity: i, heroIds: HS.roster(state) })); toast('4 Teile in der Tasche'); }),
+      btn('Set des Gebiets', () => { const a = state.progress.area || 1; for (const sl of ['helm', 'ruestung', 'amulett']) state.items.push(makeSetItem(a, a, sl)); toast('3 Set-Teile in der Tasche'); }),
+      btn('Legendäre Waffe', () => { const ids = HS.roster(state); state.items.push(makeLegendary(ids[Math.floor(Math.random() * ids.length)], 6)); toast('Legendäre Waffe in der Tasche'); })),
       h('p', { class: 'sub' }, 'Zeit'),
       h('div', { class: 'btn-grid' },
       btn('+1 Std vorspulen', () => { VL.skipTime(state, 3600e3); toast('1 Stunde vergeht …'); }),

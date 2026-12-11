@@ -1,6 +1,6 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
-import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
-import { fits, sellValue, reqLevel } from './items.js';
+import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, TAC_LEGENDARY, heroActionIds, formMult } from '../config/tactics.js';
+import { fits, sellValue, reqLevel, setBonus } from './items.js';
 import { heroPower, heroMods } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -48,17 +48,22 @@ export function equipped(s, id) {
 export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0, speed: 0, leech: 0, heal: 0 }, el = {};
-  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) { if (k in st) st[k] += v; else el[k] = (el[k] || 0) + v; }
+  const eq = equipped(s, id), sb = setBonus(eq), sp = {};
+  for (const it of eq) if (it) {
+    for (const [k, v] of Object.entries(it.stats)) { if (k in st) st[k] += v; else el[k] = (el[k] || 0) + v; }
+    if (it.legend) for (const [k, v] of Object.entries(TAC_LEGENDARY[it.legend]?.sp || {})) sp[k] = (sp[k] || 0) + v;
+  }
+  for (const [k, v] of Object.entries(sb.stats)) if (k in st) st[k] += v;
   const f = h.form || 1, fm = formMult(f);
   // Ab Stufe 11 bringt jede Stufe mehr (Kapitel 2)
   const lo = Math.min(L, 10) - 1, hi = Math.max(0, L - 10);
-  const maxHp = Math.round(d.hp * G.base * fm.hp * (1 + G.hpPerLevel * lo + G.hpPerLevel2 * hi) + st.hp);
+  const maxHp = Math.round((d.hp * G.base * fm.hp * (1 + G.hpPerLevel * lo + G.hpPerLevel2 * hi) + st.hp) * (1 + (sb.stats.hpPct || 0)));
   const inj = injured(s, id, now);
   return {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
     dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * lo + G.dmgPerLevel2 * hi) * (1 + st.dmg),
     crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed + st.speed, speedBonus: st.speed,
-    leech: Math.min(0.4, st.leech), heal: st.heal, el,
+    leech: Math.min(0.4, st.leech), heal: st.heal, el, sp, wards: sb.wards, sets: sb.sets,
     ranks: { ...(h.ranks || {}) }, injured: inj, form: f,
   };
 }
@@ -140,9 +145,10 @@ export function wear(s, heroId, itemId) {
   if (ok) delete s.items.find((x) => x.id === itemId).isNew;
   return ok;
 }
-// Ausrüstungs-Glanz: 0 kaum, 1 grün, 2 blau, 3 lila (Summe der Seltenheiten, leere Plätze zählen nichts)
+// Ausrüstungs-Glanz: 0 kaum, 1 grün, 2 blau, 3 lila, 4 gold (legendäre Waffe) – Summe der Seltenheiten, leere Plätze zählen nichts
 export function gearAura(s, id) {
-  const sc = equipped(s, id).reduce((a, it) => a + (it ? it.rarity + 1 : 0), 0);
+  const eq = equipped(s, id), sc = eq.reduce((a, it) => a + (it ? Math.min(3, it.rarity) + 1 : 0), 0);
+  if (eq.some((it) => it?.legend)) return 4;
   return sc >= 14 ? 3 : sc >= 10 ? 2 : sc >= 6 ? 1 : 0;
 }
 export const newCount = (s) => s.items.filter((it) => it.isNew).length;
@@ -218,7 +224,7 @@ export const upgradeFor = (s, it) => roster(s).filter((id) => fits(it, id) && ga
 // Teile, die niemandem etwas bringen: wer es tragen darf, wird nicht stärker. Teile, die noch niemand tragen darf, bleiben (für später).
 export function sellable(s) {
   return s.items.filter((it) => {
-    if (wearer(s, it.id)) return false;
+    if (wearer(s, it.id) || it.set || it.legend) return false; // Set-Teile und Legendäres nie automatisch verkaufen
     const ids = roster(s).filter((id) => fits(it, id) && canWear(s, id, it));
     return ids.length > 0 && ids.every((id) => gainOf(s, id, it) <= 0);
   });

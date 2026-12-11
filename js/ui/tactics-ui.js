@@ -1063,7 +1063,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Ausrüstungs-Glanz am Boden (grün/blau/lila nach Seltenheit der angelegten Teile)
     for (const ref of refs) if (ref.s === 'h') {
       const lv = auraOf(ref.id), x = pos.get(key(ref)); if (!lv || x == null) continue;
-      const col = AURA_COL[lv], w = gap() * (0.38 + lv * 0.05), p = lv === 3 ? 0.75 + Math.sin(t * 3 + x) * 0.25 : 1;
+      const col = AURA_COL[lv], w = gap() * (0.38 + lv * 0.05), p = lv >= 3 ? 0.75 + Math.sin(t * 3 + x) * 0.25 : 1;
       const g = ctx.createRadialGradient(x, G, 0, x, G, w); g.addColorStop(0, `rgba(${col},${0.85 * p})`); g.addColorStop(0.55, `rgba(${col},${0.45 * p})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, G, w, 11 + lv * 2, 0, 0, Math.PI * 2); ctx.fill();
       if (lv === 3) for (let i = 0; i < 3; i++) { const k2 = (t * 0.5 + i / 3 + x * 0.01) % 1; ctx.fillStyle = `rgba(214,190,250,${1 - k2})`;
@@ -1245,7 +1245,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Mittellinie zwischen den Seiten
     if (!isPrep()) { ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); { const sx = split(); ctx.moveTo(sx, G - 6); ctx.lineTo(sx, H); } ctx.stroke(); ctx.setLineDash([]); }
   }
-  const AURA_COL = { 1: '94,158,74', 2: '61,124,201', 3: '160,110,220' };
+  const AURA_COL = { 1: '94,158,74', 2: '61,124,201', 3: '160,110,220', 4: '240,160,60' };
   let auraCache = { t: 0, v: {} };
   function auraOf(id) { // alle 2 s neu berechnen (Ausrüstung ändert sich selten)
     const now = performance.now();

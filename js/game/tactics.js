@@ -4,7 +4,7 @@
 // Ablauf: prep (Vorbereitung) → map (Weg wählen) → battle | chest | rest | event → map … → boss → won
 import { TAC_MATERIALS, heroActionIds } from '../config/tactics.js';
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS, TAC_RULES } from '../config/tactics.js';
-import { rollDrop } from './items.js';
+import { rollDrop, specialDrop } from './items.js';
 import { elementMult } from '../config/content.js';
 
 export const RUN_VERSION = 5;
@@ -176,7 +176,9 @@ export function heroPower(id, hp, mods) {
   const healer = ids.some((k) => TAC_ACTIONS[k]?.heal);
   const tough = (hp ?? d.hp) * (1 + (mods?.armor || 0)) * (1 + (mods?.leech || 0) * 0.8);
   const hit = best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)) * (1 + (mods?.leech || 0) * 0.3);
-  return Math.round((tough + hit) * (1 + (mods?.speed || 0) * 0.04) * (healer ? 1 + (mods?.heal || 0) * 0.5 : 1));
+  const SPW = { boss: 0.5, critX: 0.25, elAll: 0.7, healAll: 0.4, execute: 0.45, partyArmor: 3, regen: 4, partyDmg: 3 };
+  const sp = Object.entries(mods?.sp || {}).reduce((a, [k, v]) => a + (SPW[k] || 0) * v, 0);
+  return Math.round((tough + hit) * (1 + (mods?.speed || 0) * 0.04) * (healer ? 1 + (mods?.heal || 0) * 0.5 : 1) * (1 + sp));
 }
 export function enemyPower(key, elite = false, area = 1) {
   const d = TAC_ENEMIES[key], sc = areaDef(area).scale, dmg = Math.max(0, ...d.moves.map((m) => (m.dmg ? avg(m.dmg) : 0)));
@@ -278,7 +280,7 @@ function startBattle(run, r) {
   run.buffNext = 0;
   const pre = [];
   if (ruleIs(run, 'furcht')) {
-    const brave = ruleOf(run).counter.find((id) => alive(run, id)), up = run.heroes.filter((h) => !h.down);
+    const brave = ruleOf(run).counter.find((id) => alive(run, id)), up = run.heroes.filter((h) => !h.down && !wardOf(h, 'furcht'));
     if (brave) pre.push({ t: 'rule', text: '😤 Mut statt Furcht!' });
     else if (up.length) { const v = pick(up); v.st.stun = 1; pre.push({ t: 'rule', text: '😱 Drachenfurcht!' }, { t: 'status', ref: href(v), text: '😱 erstarrt' }); }
   }
@@ -338,9 +340,12 @@ function endRound(run) {
   const b = run.battle;
   if (ruleIs(run, 'kaelte') && b.enemies.length) {
     if (b.warm) ev.push({ t: 'rule', text: '🔥 Feuer wärmt die Gruppe' });
-    else for (const h of run.heroes.filter((x) => !x.down && x.hp > 1)) applyHit(run, h, { amount: Math.min(h.hp - 1, Math.max(1, Math.round(h.maxHp * ruleOf(run).loss))), crit: false, eff: 1 }, ev, 'kaelte');
+    else for (const h of run.heroes.filter((x) => !x.down && x.hp > 1 && !wardOf(x, 'kaelte'))) applyHit(run, h, { amount: Math.min(h.hp - 1, Math.max(1, Math.round(h.maxHp * ruleOf(run).loss))), crit: false, eff: 1 }, ev, 'kaelte');
   }
   b.warm = 0;
+  // Weltenbaumstab (Linde): die Gruppe heilt sich am Rundenende etwas
+  const rg = partySp(run, 'regen');
+  if (rg && b.enemies.length) for (const h of run.heroes.filter((x) => !x.down && x.hp < x.maxHp)) healUnit(h, Math.max(1, Math.round(h.maxHp * rg)), ev);
   for (const k of ['lit', 'cool']) if (b[k] > 0) b[k]--;
   // Zustände laufen am Rundenende ab
   for (const u of [...run.heroes, ...run.battle.enemies]) {
@@ -391,7 +396,8 @@ function winBattle(run) {
   const ev = [{ t: 'win', boss, xp, type }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
-  const item = rollDrop(type, run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
+  const ids = run.heroes.map((h) => h.id);
+  const item = specialDrop(type, areaNo(run), !!run.hard, lootTier(run), ids) || rollDrop(type, ids, lootTier(run), dropTable(run));
   if (item) { item.src = { k: type, a: areaNo(run), hard: !!run.hard }; run.loot.items.push(item); }
   // Entwicklungs-Material: selten vom Boss (nicht im Heldenmodus)
   const mk = boss && !run.hard && areaDef(run).material, material = mk && Math.random() < TAC_MATERIALS[mk].chance ? mk : null;
@@ -411,7 +417,7 @@ export function drums(run) {
   return alive(run, 'pip') ? 0 : v;
 }
 // Gluthitze: Heilung schwächer, außer Eis hat gerade gekühlt
-export const healMult = (run) => (ruleIs(run, 'hitze') && run.battle && !(run.battle.cool > 0) ? ruleOf(run).heal : 1);
+export const healMult = (run, target) => (ruleIs(run, 'hitze') && run.battle && !(run.battle.cool > 0) && !wardOf(target, 'hitze') ? ruleOf(run).heal : 1);
 // Ein Treffer mit einem Element verändert die Regel (Licht/Feuer erhellt, Feuer wärmt, Eis kühlt)
 function ruleElement(run, element, ev) {
   const R = ruleOf(run), b = run.battle; if (!R || !b) return;
@@ -422,14 +428,25 @@ function ruleElement(run, element, ev) {
 
 // Kampf-Werte aus Ausrüstung/Stufe (game/heroes.js stats) → mods eines Helden im Lauf
 export const heroMods = (x) => ({ dmg: x.dmg ?? 1, crit: x.crit || 0, armor: x.armor || 0, ranks: x.ranks || {}, form: x.form || 1,
-  speed: x.speedBonus || 0, leech: x.leech || 0, heal: x.heal || 0, el: x.el || {} });
+  speed: x.speedBonus || 0, leech: x.leech || 0, heal: x.heal || 0, el: x.el || {}, sp: x.sp || {}, wards: x.wards || [] });
+const wardOf = (u, id) => !!u?.mods?.wards?.includes(id);
+// Gruppen-Wirkung legendärer Waffen (Theo, Pip): Summe der stehenden Helden
+const partySp = (run, k) => run.heroes.reduce((a, h) => a + (h.down ? 0 : h.mods?.sp?.[k] || 0), 0);
 // ---------- Schaden ----------
 function damage(run, from, target, base, element = 'phys', sureCrit = false, pierce = false) {
   let m = 1 + (from?.st?.buff ? (from.st.buffV || 0) : 0);
   if (from?.key && from.st.blind) m *= TAC.blindMult;
-  if (from && !from.key && dark(run, from) && element !== 'feuer' && element !== 'licht') m *= ruleOf(run).mult;
-  if (from?.key) m *= 1 + drums(run);
-  else if (from?.mods?.el?.[element]) m *= 1 + from.mods.el[element];
+  if (from && !from.key && dark(run, from) && !wardOf(from, 'dunkel') && element !== 'feuer' && element !== 'licht') m *= ruleOf(run).mult;
+  if (from?.key) { if (!wardOf(target, 'trommeln')) m *= 1 + drums(run); }
+  else if (from) {
+    if (from.mods?.el?.[element]) m *= 1 + from.mods.el[element];
+    const sp = from.mods?.sp || {};
+    if (sp.elAll && element !== 'phys' && element !== 'poison') m *= 1 + sp.elAll;
+    if (sp.boss && target.key && enemyDef(target).boss) m *= 1 + sp.boss;
+    if (sp.execute && target.key && target.hp < target.maxHp / 2) m *= 1 + sp.execute;
+    const pd = partySp(run, 'partyDmg'); if (pd) m *= 1 + pd;
+  }
+  if (from?.key && !target.key) { const pa = partySp(run, 'partyArmor'); if (pa) m *= 1 - Math.min(0.3, pa); }
   if (target.st.mark) m *= TAC.markMult;
   let eff = 1, shield = false, armor = false;
   if (target.key) {
@@ -444,7 +461,7 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false, pie
   if (!target.key) { const ar = (target.mods?.armor || 0) + duoMods(run, target).armor; if (ar) m *= 1 - ar; }
   const steady = from?.id === 'wren' && !from.st.hit ? TR.wren.crit : 0;
   const crit = sureCrit || Math.random() < TAC.crit + steady + (from?.mods?.crit || 0) + (from && !from.key ? duoMods(run, from).crit : 0);
-  if (crit) m *= TAC.critMult;
+  if (crit) m *= TAC.critMult + (from?.mods?.sp?.critX || 0);
   return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield, armor, from };
 }
 // Panzer schluckt Schaden – außer Blitz, Gift oder wenn er durch Betäuben gebrochen ist
@@ -487,7 +504,7 @@ function applyHit(run, target, d, ev, element) {
   }
   if (target.hp <= 0) {
     const rise = target.key && (enemyDef(target).reassemble || (ruleIs(run, 'ruhelos') && !enemyDef(target).boss ? ruleOf(run).rise : 0));
-    if (rise && !target.st.risen && element !== 'feuer' && element !== 'licht') {
+    if (rise && !target.st.risen && element !== 'feuer' && element !== 'licht' && !wardOf(d.from, 'ruhelos')) {
       // Klapperskelett: setzt sich einmal wieder zusammen (Feuer und Licht verhindern es)
       target.st = { risen: 1 }; target.hp = Math.max(1, Math.round(target.maxHp * rise)); target.charging = null;
       ev.push({ t: 'rise', ref, hp: target.hp });
@@ -624,7 +641,15 @@ export function preview(run, hero, id, ref) {
 }
 function damageNoCrit(run, from, t, base, element = 'phys', pierce = false) {
   let m = 1 + (from.st.buff ? from.st.buffV : 0);
-  if (!from.key && dark(run, from) && element !== 'feuer' && element !== 'licht') m *= ruleOf(run).mult;
+  if (!from.key && dark(run, from) && !wardOf(from, 'dunkel') && element !== 'feuer' && element !== 'licht') m *= ruleOf(run).mult;
+  if (!from.key) {
+    const sp = from.mods?.sp || {};
+    if (from.mods?.el?.[element]) m *= 1 + from.mods.el[element];
+    if (sp.elAll && element !== 'phys' && element !== 'poison') m *= 1 + sp.elAll;
+    if (sp.boss && t.key && enemyDef(t).boss) m *= 1 + sp.boss;
+    if (sp.execute && t.key && t.hp < t.maxHp / 2) m *= 1 + sp.execute;
+    const pd = partySp(run, 'partyDmg'); if (pd) m *= 1 + pd;
+  }
   if (t.st.mark) m *= TAC.markMult;
   if (t.key) {
     m *= elementMult(element, t.key);
@@ -691,11 +716,11 @@ function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
     for (const h of run.heroes) if (!h.down && a.guard && !(h.st.guard && (h.st.guardV || 0) > a.guard)) { h.st.guard = a.turns; h.st.guardV = a.guard; h.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(h), text: a.name }); }
     if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down || a.raise) {
       if (a.purify && (h.st.poison || h.st.slow)) { delete h.st.slow; delete h.st.poison; }
-      healUnit(h, Math.round(roll(a.heal) * H * healMult(run) * (1 + (hero.mods?.heal || 0))), ev, hero); } }
+      healUnit(h, Math.round(roll(a.heal) * H * healMult(run, h) * (1 + (hero.mods?.heal || 0) + (hero.mods?.sp?.healAll || 0))), ev, hero); } }
   } else if (a.target === 'ally' && target) {
     if ((a.cleanse || a.purify) && (target.st.poison || target.st.slow)) { delete target.st.slow; delete target.st.poison; ev.push({ t: 'status', ref: href(target), text: 'gereinigt' }); }
     if (a.guard && !target.down) { target.st.guard = a.turns; target.st.guardV = a.guard; target.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(target), text: a.name }); }
-    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal) * healMult(run) * (1 + (hero.mods?.heal || 0))), ev, hero); // Verband weckt niemanden auf
+    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal) * healMult(run, target) * (1 + (hero.mods?.heal || 0) + (hero.mods?.sp?.healAll || 0))), ev, hero); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;
