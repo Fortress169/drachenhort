@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.0
+- Eigene Bilder für die Drachenhort-Gegner: Drachling (schwebt), Kobold-Schatzwächter, Schuppenkrieger, Gierkiste.
+- Lindes Eigenheit nutzt das Bärengestalt-Symbol.
+
 ## 0.43.5
 - Aufstieg: Fähigkeiten als Kacheln mit gemaltem Symbol, Rang und kurzem Gewinn (z. B. „+2 Schaden“) statt langer Texte.
 

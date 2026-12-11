@@ -101,7 +101,7 @@ export function createHeroUI({ getState, persist, rerender }) {
           : h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name),
             h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, icoOr(EMPTY_ICO[slot], TAC_ITEMS.slots[slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
       }))),
-      h('div', { class: 'card trait-card' }, h('h3', {}, icoOr('t-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
+      h('div', { class: 'card trait-card' }, h('h3', {}, icoOr(id === 'linde' ? 'a-baer' : 't-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         H.actions(s, id).map((a) => skillRow(id, a))),
     ];

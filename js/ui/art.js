@@ -3,10 +3,7 @@ import { ART_SPRITES, ART_BACKS } from '../config/art.js';
 
 const BASE = './assets/';
 // Platzhalter, bis eigene Bilder da sind: Gegner leiht sich ein vorhandenes Bild (pose: Posen-Umbenennung)
-const ALIAS = {
-  drachling: { src: 'glutsalamander' }, koboldWaechter: { src: 'goblinKrieger' }, schuppenkrieger: { src: 'orkRaufbold' },
-  gierkiste: { src: 'truhe', pose: { ruhe: 'zu', angriff: 'oeffnet', getroffen: 'voll', boden: 'leer' } },
-};
+const ALIAS = {};
 for (const [id, a] of Object.entries(ALIAS)) if (!ART_SPRITES[id] && ART_SPRITES[a.src]) {
   const m = ART_SPRITES[a.src], back = Object.fromEntries(Object.entries(a.pose || {}).map(([k, v]) => [v, k]));
   ART_SPRITES[id] = { ...m, src: a.src, poses: m.poses.map((p) => back[p] || p) };

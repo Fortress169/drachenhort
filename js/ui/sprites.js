@@ -1,7 +1,7 @@
 // Figuren aus den Sprite-Bildern (assets/sprites). Alle stehen mit den Füßen auf y=0.
 // Dazu kleine Zeichen-Helfer, die Dorf, Hintergründe und Ereignis-Dinge noch nutzen.
 import { hasArt, drawArt, artBox } from './art.js';
-const FLYERS = new Set(['fledermaus', 'irrlicht', 'frostgeist', 'aschegeist']);
+const FLYERS = new Set(['fledermaus', 'irrlicht', 'frostgeist', 'aschegeist', 'drachling']);
 import { ART_SPRITES } from '../config/art.js';
 export const INK = '#3B2A2F';
 

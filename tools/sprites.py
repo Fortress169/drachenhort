@@ -41,6 +41,10 @@ SHEETS = {
   'feuerkobold': ('feuerkobold.webp', 68, HERO, 'spill', 'flip2'),
   'lavagolem': ('lavagolem.webp', 96, HERO, 'spill', 'flip2'),
   'aschegeist': ('aschegeist.webp', 66, HERO, 'spill', 'flip2'),
+  'drachling': ('drachling.jpg', 62, HERO, 'spill'),
+  'koboldWaechter': ('koboldWaechter.jpg', 72, HERO, 'spill'),
+  'schuppenkrieger': ('schuppenkrieger.jpg', 84, HERO, 'spill'),
+  'gierkiste': ('gierkiste.jpg', 62, HERO, 'spill'),
   'brockenbauch': ('brockenbauch.png', 128, BOSS), 'rasselbein': ('rasselbein.jpg', 118, BOSS),
   'grimmzahn': ('grimmzahn.jpg', 118, BOSS), 'glitzerkralle': ('glitzerkralle.jpg', 118, BOSS, 'flip3'),
   'glutmaul': ('glutmaul.jpg', 128, BOSS), 'hortdrache': ('hortdrache.jpg', 130, BOSS, 'flip3'),
@@ -82,6 +86,7 @@ ICONS = {
   'sym-skill3': ['a-stich', 'a-giftklinge', 'a-schattenschritt', 'a-rauchbombe', 'a-lichthieb', 'a-schutzschild', 'a-richtspruch', 'a-weihe', 'kombo'],
   'sym-skill4': ['a-dornen', 'a-ranken', 'a-sporen', 'a-baer', 'a-spottvers', 'a-schlaflied', 'a-kriegslied', 'a-mutmacher', 'duo'],
   'sym-extra': ['a-schildwall', 'a-sturmpfeil', 'a-meteor', 'a-sonnenwunder', 'a-prankenhieb', 'a-bruellen', 't-bruno', 't-wren', 'heldenmodus'],
+  'sym-meister': ['a-schattentanz', 'a-gottesurteil', 'a-wildwuchs', 'a-heldenballade', 't-fizzwick', 't-sela', 't-nyx', 't-theo', 't-pip'],
 }
 # Söldner-Porträts: ein Blatt je Talent, 9 Gesichter → merc-<talent>-1 … -9
 for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
