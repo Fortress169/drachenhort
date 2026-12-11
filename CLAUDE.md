@@ -164,6 +164,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - Feedback v0.33.2 (Screenshot): auf dem iPhone standen alle noch an der Felskante. Ursache: hohe Szene → Bild unten angelegt, Boden rutschte tiefer als G. → v0.33.3 gy() = echter Bild-Boden (groundY in drawBg, max H−54). Test mit 390×844 (TALL) statt iPhone-13-Browserhöhe.
 - v0.33.4 Hintergründe friedhof (ground 0.89), steppe, frostgipfel, glutschlund (0.85–0.86), drachenhort (für Gebiet 6). Alle Gebiets-Hintergründe als Bild da.
 - v0.33.5 dinge-friedhof/-steppe/-frost/-glut (.webp); 'spill' bei Grün nur für helles Leuchten (g>190), damit Moos bleibt. Alle Ereignis-Dinge da (außer Wetter/Boden: nebel, sturm, asche, hang, spalte, lava, irrlicht gezeichnet).
+- v0.33.7 Gegner-Bilder Friedhof (klapperskelett, skelettBogner, irrlicht, grabwichtel) + Steppe (orkRaufbold, wargReiter), alle mit 'spill'. Offen: Ork-Schamane, Frost- und Glut-Gegner.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

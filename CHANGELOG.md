@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.7
+- Gegner-Bilder: Klapperskelett, Skelett-Bogner, Irrlicht, Grabwichtel (Friedhof), Ork-Raufbold, Warg-Reiter (Steppe).
+
 ## 0.33.6
 - Fix: die neuen Ereignis-Bilder sind jetzt auch offline verfügbar (fehlten im Service-Worker-Cache).
 
