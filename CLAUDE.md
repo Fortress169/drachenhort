@@ -177,6 +177,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.38.1 Auto-Kampf ohne Erfahrung (Wunsch): run.autoFight (startFight setzt false, autoStep setzt true), winBattle xp = 0, result.auto → Hinweis.
 - v0.39.0 Taverne groß (Wahl „groß“): TAC_VILLAGE.mission.areas (Gold ×1–1,5, need Stufe 1–5, Namen je Gebiet), levelBonus .04, tavernBonus .06, mercs (Markt s.village.mercMarket {day, offers}, reroll 15, cost 40+35/Stufe, Stufe bis min(10, 2×Taverne), Erfahrung = Missionsstunden, 3×Stufe je Aufstieg, Talente kraeuter/feilscher/spuren/flink/glueck). VL.normalize (alte Söldner bekommen Stufe 1 + Talent). Beispiel 8 Std.: Taverne 5, Glutschlund, Feilscher St. 8 Händler 444 Gold; Kräuterkundig St. 8 Kräuter 107 Gold + 76 Kräuter.
 - v0.39.1 sprites.py Flag 'flipNN' spiegelt einzelne Zellen (orkRaufbold/orkSchamane flip02: Ruhe + Getroffen schauten nach rechts).
+- v0.39.2 Taverne mit Reitern (tavTab mis/mine/markt/helden, .tav-seg), Söldner-Karten (.merc-card, TAL_BG je Talent).
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

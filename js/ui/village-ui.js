@@ -70,6 +70,8 @@ export function createVillageUI({ getState, persist, rerender }) {
   // ---------- Taverne ----------
   const AREA_ICO = { 1: '🪨', 2: '🪦', 3: '🌾', 4: '🏔️', 5: '🌋', 6: '🐉' };
   const MR = V.mercs;
+  let tavTab = 'mis';
+  const TAL_BG = { kraeuter: '#CFE8B8', feilscher: '#F6DC8A', spuren: '#E6D2B5', flink: '#C4E2F2', glueck: '#D8F0C2' };
   const whoName = (s, who) => (HEROES[who] ? HEROES[who].name : VL.workerName(s, who));
   const mercPic = (m) => h('span', { class: 'merc-pic' }, MR.pics[m.pic || 0]);
   const whoPic = (s, who) => (HEROES[who] ? avatar(who, 30) : mercPic(VL.merc(s, who) || {}));
@@ -96,35 +98,56 @@ export function createVillageUI({ getState, persist, rerender }) {
         h('button', { class: 'btn btn-secondary mis-btn', disabled: full || !free.length, onClick: () => send(o) }, 'Losschicken'));
     });
     const mercs = s.village.mercs, mmax = VL.mercMax(s), cap = VL.mercCap(s);
+    const mercCard = (x, foot, cls = '') => {
+      const t = MR.talents[x.talent] || {};
+      return h('div', { class: 'merc-card ' + cls },
+        h('span', { class: 'mc-lvl' }, `St. ${x.level}`),
+        h('span', { class: 'mc-pic', style: `background:${TAL_BG[x.talent] || '#F3E6C8'}` }, MR.pics[x.pic || 0]),
+        h('b', { class: 'mc-name' }, x.name),
+        h('span', { class: 'mc-tal' }, `${t.icon || ''} ${t.name || ''}`),
+        h('small', { class: 'mc-text' }, t.text || ''),
+        foot);
+    };
     const mine = mercs.map((x) => {
       const maxed = x.level >= cap, p = maxed ? 1 : Math.min(1, (x.xp || 0) / VL.mercNeed(x.level));
-      return h('div', { class: 'mis-row merc' }, mercPic(x),
-        h('div', {}, h('b', {}, `${x.name} · Stufe ${x.level}${VL.busy(s, x.id) ? ' · unterwegs' : ''}`), h('small', {}, talentLine(x)),
-          h('small', { class: 'muted' }, maxed ? (x.level >= MR.maxLevel ? 'Höchststufe' : `Stufe ${cap} ist das Maximum dieser Taverne`) : `Erfahrung ${Math.floor(x.xp || 0)}/${VL.mercNeed(x.level)} Std.`)),
-        h('button', { class: 'btn btn-secondary mis-btn mis-small', disabled: VL.busy(s, x.id), onClick: () => dismiss(x) }, 'Entlassen'),
-        h('div', { class: 'mis-bar' }, h('i', { style: `width:${Math.round(p * 100)}%` })));
+      const away = m.active.find((a) => a.who === x.id);
+      return mercCard(x, h('div', { class: 'mc-foot' },
+        h('div', { class: 'mc-xp', title: 'Erfahrung' }, h('i', { style: `width:${Math.round(p * 100)}%` })),
+        h('small', { class: 'muted' }, maxed ? (x.level >= MR.maxLevel ? 'Höchststufe' : `max. Stufe ${cap} (Taverne)`) : `${Math.floor(x.xp || 0)}/${VL.mercNeed(x.level)} Std. bis Stufe ${x.level + 1}`),
+        away ? h('span', { class: 'mc-away' }, VL.missionDone(away, now) ? '✔ zurück!' : `🐴 unterwegs · ${fmtTime(away.end - now)}`)
+          : h('button', { class: 'btn btn-secondary mc-btn', onClick: () => dismiss(x) }, 'Entlassen')), away ? 'away' : '');
     });
+    const freeN = mmax - mercs.length;
+    if (freeN > 0) mine.push(h('button', { class: 'merc-card empty', onClick: () => { tavTab = 'markt'; rerender(); } }, h('span', { class: 'mc-pic' }, '＋'), h('b', {}, freeN > 1 ? `${freeN} freie Plätze` : 'Freier Platz'), h('small', {}, 'Zum Markt')));
     const market = VL.mercMarket(s).map((o) => {
       const c = VL.mercCost(o.level);
-      return h('div', { class: 'mis-row offer merc' }, mercPic(o),
-        h('div', {}, h('b', {}, `${o.name} · Stufe ${o.level}`), h('small', {}, talentLine(o))),
-        h('button', { class: 'btn btn-primary mis-btn', disabled: mercs.length >= mmax || s.gold < c, onClick: () => { if (VL.hireMerc(s, o.id)) { toast(`${o.name} arbeitet jetzt für dich.`); done(); } } },
-          mercs.length >= mmax ? 'Voll' : `${c} Gold`));
+      return mercCard(o, h('div', { class: 'mc-foot' },
+        h('button', { class: 'btn btn-primary mc-btn', disabled: mercs.length >= mmax || s.gold < c, onClick: () => { if (VL.hireMerc(s, o.id)) { toast(`${o.name} arbeitet jetzt für dich.`); tavTab = 'mine'; done(); } } },
+          mercs.length >= mmax ? 'Kein Platz' : h('span', {}, h('span', { class: 'coin' }), ` ${c}`))));
     });
+    const recruits = heroOffers(s), readyN = m.active.filter((a) => VL.missionDone(a, now)).length;
+    const tabs = [['mis', 'Aufträge', readyN > 0], ['mine', 'Söldner', false], ['markt', 'Markt', false]];
+    if (recruits) tabs.push(['helden', 'Helden', Object.keys(TAC_RECRUIT).some((id) => !H.owned(s, id) && H.recruitInfo(s, id).ok)]);
+    if (!tabs.some((x) => x[0] === tavTab)) tavTab = 'mis';
+    const seg = h('div', { class: 'seg tav-seg' }, tabs.map(([k, label, dot]) => h('button', { class: (tavTab === k ? 'active' : '') + (dot ? ' badge' : ''), onClick: () => { tavTab = k; rerender(); } }, label)));
+    const pages = {
+      mis: [
+        h('p', { class: 'sub' }, `Unterwegs (${m.active.length}/${slots})`),
+        active.length ? h('div', { class: 'mis-list' }, active) : h('p', { class: 'muted small' }, 'Niemand ist unterwegs.'),
+        h('p', { class: 'sub' }, 'Aushang'),
+        h('div', { class: 'mis-list' }, offers),
+        !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man Söldner und Helden außerhalb der Gruppe.') : null],
+      mine: [h('p', { class: 'sub' }, `Deine Söldner (${mercs.length}/${mmax})`), h('div', { class: 'merc-grid' }, mine),
+        !mmax ? h('p', { class: 'muted small' }, 'Baue die Taverne aus, um Söldner anzuwerben.') : null],
+      markt: [h('p', { class: 'sub' }, 'Heute in der Taverne'),
+        market.length ? h('div', { class: 'merc-grid' }, market) : h('p', { class: 'muted small' }, 'Heute kommt niemand mehr. Morgen gibt es neue Gesichter.'),
+        h('button', { class: 'btn btn-secondary tav-reroll', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, `🔄 Neue Gesichter · ${MR.reroll} Gold`),
+        h('p', { class: 'muted small' }, `Söldner lernen auf Missionen dazu – bis Stufe ${cap} (Taverne Stufe ${VL.level(s, 'taverne')}).`)],
+      helden: [recruits],
+    };
     const nextL = VL.level(s, 'taverne') + 1;
-    return building('taverne', [
-      h('p', { class: 'sub' }, `Unterwegs (${m.active.length}/${slots})`),
-      active.length ? h('div', { class: 'mis-list' }, active) : h('p', { class: 'muted small' }, 'Niemand ist unterwegs.'),
-      h('p', { class: 'sub' }, 'Aushang'),
-      h('div', { class: 'mis-list' }, offers),
-      !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man Söldner und Helden außerhalb der Gruppe.') : null,
-      h('p', { class: 'sub' }, `Deine Söldner (${mercs.length}/${mmax})`),
-      mine.length ? h('div', { class: 'mis-list' }, mine) : h('p', { class: 'muted small' }, 'Noch keine Söldner. Wirb unten welche an.'),
-      h('p', { class: 'sub' }, 'Söldner-Markt'),
-      h('div', { class: 'mis-list' }, market.length ? market : h('p', { class: 'muted small' }, 'Heute kommt niemand mehr. Morgen gibt es neue Gesichter.')),
-      h('button', { class: 'btn btn-secondary', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, `🔄 Neue Gesichter · ${MR.reroll} Gold`),
-      heroOffers(s),
-    ], `+6 % Ertrag${V.mission.slots[nextL] > slots ? ', +1 Mission gleichzeitig' : ''}${MR.max[nextL] > mmax ? ', +1 Söldner-Platz' : ''}, Söldner bis Stufe ${Math.min(MR.maxLevel, MR.levelPerTavern * nextL)}`);
+    return building('taverne', [seg, ...pages[tavTab]],
+      `+6 % Ertrag${V.mission.slots[nextL] > slots ? ', +1 Mission gleichzeitig' : ''}${MR.max[nextL] > mmax ? ', +1 Söldner-Platz' : ''}, Söldner bis Stufe ${Math.min(MR.maxLevel, MR.levelPerTavern * nextL)}`);
   }
   function dismiss(x) {
     const md = openModal({ title: `${x.name} entlassen?`, body: h('p', {}, `${x.name} (Stufe ${x.level}) verlässt die Taverne. Das Gold gibt es nicht zurück.`),
@@ -135,7 +158,7 @@ export function createVillageUI({ getState, persist, rerender }) {
   function heroOffers(s) {
     const ids = Object.keys(TAC_RECRUIT).filter((id) => !H.owned(s, id));
     if (!ids.length) return null;
-    return h('div', {}, h('p', { class: 'sub' }, 'Neue Helden'),
+    return h('div', {},
       h('div', { class: 'mis-list' }, ids.map((id) => {
         const r = H.recruitInfo(s, id), R = TAC_RECRUIT[id];
         if (!r.seen) return h('div', { class: 'mis-row recruit locked' }, h('span', { class: 'recruit-q' }, '?'),

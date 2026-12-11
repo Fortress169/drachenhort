@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.39.2
+- Taverne mit Reitern (Aufträge · Söldner · Markt · Helden) statt langer Liste; Söldner als Karten mit Bild, Stufe, Talent und Erfahrungsbalken.
+
 ## 0.39.1
 - Ork-Raufbold und Ork-Schamane schauen jetzt nach links (Ruhe- und Treffer-Pose gespiegelt).
 
