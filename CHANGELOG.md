@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.32.5
+- „Vor dem Kampf“ als großes Fenster (mind. 70 % der Höhe), luftig verteilt, Knöpfe unten. Lange Gegnernamen ragen nicht mehr heraus.
+
 ## 0.32.4
 - „Vor dem Kampf“, Truhe, Rast und Ereignis als Fenster über der Szene (unten angedockt, leicht abgedunkelt).
 - „Vor dem Kampf“ kompakt: Stärke in einer Zeile, Gegner in 3 Spalten, alles ohne Scrollen sichtbar.

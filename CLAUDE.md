@@ -156,6 +156,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.32.2 Karten-Popup (.tac-pop.card) für ready/chest/rest/event, Sprecher-Kommentar aus (speaker() → null), Beute-Kacheln lootTiles (icons.js drawSupply/supplyIcon/badgeIcon/glyphIcon), Antippen erklärt Symbole (tip rows), neues Lagerfeuer campfire().
 - Feedback v0.32.2: Karte „Vor dem Kampf“ verrutscht, Truhe hässlich, Lagerfeuer passt nicht zum KI-Stil. → v0.32.3 Raum-Karte im Fluss (.tac-ctrl.as-card statt Popup mit paddingTop), Dinge als KI-Bilder (sprites.py truhe/lagerfeuer, roomProp nutzt hasArt), Prompt-Seite Abschnitt „Dinge“.
 - Feedback v0.32.3: Karte unter dem Bild unübersichtlich, Popup darf über den Kämpfern liegen. → v0.32.4 Raum-Phasen als .tac-pop.sheet.room (kompaktes Vor-dem-Kampf, sticky .tac-foot).
+- Feedback v0.32.4: zu gedrungen, „einfach höher machen“. → v0.32.5 .tac-pop.room.tall (ready: min-height 70 %, Abstände 12 px).
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

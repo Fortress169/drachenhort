@@ -443,7 +443,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (sheet || card) {
       // Fenster über der Szene (unten angedockt, Hintergrund abgedunkelt)
       const sheetPanel = phasePanel(r);
-      popEl.className = 'tac-pop sheet' + (card ? ' room' : '');
+      popEl.className = 'tac-pop sheet' + (card ? ' room' : '') + (r.phase === 'ready' ? ' tall' : '');
       popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, sheetPanel));
       popEl.hidden = !sheetPanel.childNodes.length;
       ctrlEl.replaceChildren();
