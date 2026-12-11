@@ -504,7 +504,7 @@ export const TAC_AREAS = {
     events: ['lavafluss', 'esse', 'aschenregen', 'salamander', 'obsidian', 'geysir', 'schrein', 'bruecke'],
     material: 'glutschuppe',
     won: 'Glutmaul ist besiegt! Der Vulkan grollt nur noch leise.' },
-  6: { name: 'Drachenhort', short: 'den Hort', level: '15–20', power: 2500, scale: { hp: 8.5, dmg: 8 }, reward: 4.5, xp: 7,
+  6: { name: 'Drachenhort', short: 'den Hort', level: '15–20', power: 3800, scale: { hp: 8.5, dmg: 8 }, reward: 4.5, xp: 7,
     entry: ['drachling', 'koboldWaechter', 'drachling'],
     fights: [
       ['drachling', 'koboldWaechter', 'drachling'],

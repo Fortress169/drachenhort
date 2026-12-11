@@ -839,7 +839,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- Vor dem Kampf ----------
   function readyPanel(r, big) {
     const def = T.roomDef(r), boss = def.type === 'boss';
-    const ours = T.partyPower(r), theirs = T.roomPower(def, r.area);
+    const ours = T.partyPower(r), theirs = T.roomShown(r, def);
     const ratio = ours / Math.max(1, theirs);
     const verdict = ratio >= 1.4 ? ['gut', 'Ihr seid klar im Vorteil.'] : ratio >= 1 ? ['mittel', 'Ein fairer Kampf.'] : ['schwer', 'Das wird hart – nutzt die Schwächen der Gegner.'];
     const foes = h('div', { class: 'tac-foes' }, def.enemies.map((k, i) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => openLore(k) },

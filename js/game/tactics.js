@@ -190,6 +190,12 @@ export function enemyPower(key, elite = false, area = 1) {
   return Math.round(d.hp * sc.hp * (elite ? TAC.eliteHp : 1) + dmg * sc.dmg * TAC.enemyDmg * (elite ? TAC.eliteDmg : 1) * 6);
 }
 export const partyPower = (run) => run.heroes.reduce((s, h) => s + (h.down ? 0 : heroPower(h.id, h.hp, h.mods)), 0);
+// Angezeigte Gegner-Stärke: auf die Stärke-Empfehlung des Gebiets geeicht (Boss-Raum = Empfehlung), damit sie mit der Gruppenstärke vergleichbar ist
+export function roomShown(run, node) {
+  const a = areaNo(run), need = run.hard ? TAC_HARD.power?.[a] : TAC_AREAS[a]?.power, boss = roomPower({ enemies: areaDef(run).boss, type: 'boss' }, run);
+  const raw = roomPower(node, run);
+  return need && boss ? Math.round(raw * need / boss / 10) * 10 : raw;
+}
 export const roomPower = (node, area = 1) => (node.enemies || []).reduce((s, k, i) => s + enemyPower(k, node.type === 'elite' && i === node.elite, area), 0);
 export function rest(run) {
   const ev = [];

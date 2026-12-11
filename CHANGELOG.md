@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.3 – Gegner-Stärke passt zur Gruppenstärke
+- „Vor dem Kampf“: Gegner-Stärke ist jetzt auf die Empfehlung des Gebiets geeicht (Boss = Empfehlung). Vorher war sie in späten Gebieten viel zu hoch (Glutmaul zeigte ~3000, nötig sind ~1850).
+- Drachenhort-Empfehlung 2500 → 3800 (laut Simulation nötig für ~75–80 % Sieg).
+
 ## 0.51.2 – Dorf: schmale Namensschilder
 - Schilder als schmale Pille (Symbol, Name, Stufe als kleine Zahl) mittig auf dem Fuß des Gebäudes; Gebäude bleiben fast ganz sichtbar. Trefferfläche weiterhin groß genug.
 
