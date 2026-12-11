@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.39.1
+- Ork-Raufbold und Ork-Schamane schauen jetzt nach links (Ruhe- und Treffer-Pose gespiegelt).
+
 ## 0.39.0
 - Taverne ausgebaut: Söldner-Markt (3 Angebote am Tag, neu würfeln für 15 Gold) mit Stufe und Talent (Kräuterkundig, Feilscher, Spurenleser, Flink, Glückspilz), Söldner steigen durch Missionen auf (bis 2× Taverne-Stufe, max. 10), Entlassen.
 - Missionen in befreiten Gebieten mit mehr Gold und Mindeststufe, +6 % Ertrag je Taverne-Stufe.

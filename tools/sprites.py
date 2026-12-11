@@ -31,8 +31,8 @@ SHEETS = {
   'linde2': ('linde2.webp', 92, HERO), 'baer2': ('baer2.webp', 84, HERO), 'pip2': ('pip2.webp', 88, HERO, 'spill'),
   'klapperskelett': ('klapperskelett.webp', 80, HERO, 'spill'), 'skelettBogner': ('skelettBogner.webp', 78, HERO, 'spill'),
   'irrlicht': ('irrlicht.webp', 58, HERO, 'spill'), 'grabwichtel': ('grabwichtel.webp', 64, HERO, 'spill'),
-  'orkRaufbold': ('orkRaufbold.webp', 86, HERO, 'spill'), 'wargReiter': ('wargReiter.webp', 88, HERO, 'spill'),
-  'orkSchamane': ('orkSchamane.webp', 84, HERO, 'spill'),
+  'orkRaufbold': ('orkRaufbold.webp', 86, HERO, 'spill', 'flip02'), 'wargReiter': ('wargReiter.webp', 88, HERO, 'spill'),
+  'orkSchamane': ('orkSchamane.webp', 84, HERO, 'spill', 'flip02'),
   'eiskobold': ('eiskobold.webp', 72, HERO, 'spill'),
   'frostwolf': ('frostwolf.webp', 70, HERO, 'spill'),
   'yeti': ('yeti.webp', 96, HERO, 'spill'),
@@ -160,6 +160,12 @@ def sheet(path, height, fit='first'):
     feet = bxs[bys >= bottom - 3]
     frames.append(dict(rgb=src[y0:y1, x0:x1], a=full[y0:y1, x0:x1], ax=feet.mean() * D + D / 2 - x0, ay=bottom * D + D - y0,
                        body=(bys.max() - bys.min()) * D))
+  # flipNN: diese Zellen spiegeln (Pose schaut in die falsche Richtung), z. B. flip02 = Zelle 0 und 2
+  for tok in fit.split():
+    if tok.startswith('flip'):
+      for c in tok[4:]:
+        f = frames[int(c)]
+        f['rgb'] = f['rgb'][:, ::-1]; f['a'] = f['a'][:, ::-1]; f['ax'] = f['rgb'].shape[1] - f['ax']
   s = height * ST / (max(f['body'] for f in frames) if 'max' in fit else frames[0]['body'])
   out = []
   for f in frames:
