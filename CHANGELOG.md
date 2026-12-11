@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.1
+- Gemalte Symbole für die 4 Meisterfähigkeiten und die Eigenheiten von Fizzwick, Sela, Nyx, Theo und Pip.
+- Wetter- und Gelände-Ereignisse (Nebel, Sturm, Asche, Lava, Schneehang, Eisspalte) als Bilder statt gezeichnet.
+
 ## 0.44.0
 - Eigene Bilder für die Drachenhort-Gegner: Drachling (schwebt), Kobold-Schatzwächter, Schuppenkrieger, Gierkiste.
 - Lindes Eigenheit nutzt das Bärengestalt-Symbol.

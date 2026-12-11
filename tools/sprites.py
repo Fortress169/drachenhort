@@ -57,6 +57,8 @@ SHEETS = {
   'dinge-steppe': ('dinge-steppe.webp', 66, ['schlaefer', 'wagen', 'nest', 'trommel'], 'max'),
   'dinge-frost': ('dinge-frost.webp', 66, ['kristall', 'quelle', 'schneemann', 'eisloch'], 'max', 'spill'),
   'dinge-glut': ('dinge-glut.webp', 70, ['esse', 'salamander', 'spiegel', 'geysir'], 'max', 'spill'),
+  'dinge-wetter': ('dinge-wetter.jpg', 72, ['nebel', 'sturm', 'asche', 'lava'], 'max', 'spill'),
+  'dinge-gelaende': ('dinge-gelaende.jpg', 72, ['hang', 'spalte', 'geroell', 'knochen'], 'max', 'spill'),
   # Dorf-Gebäude: 4 Ausbaustufen je Blatt, gemeinsamer Maßstab (größte Stufe = Höhe)
   'haus-truhe': ('haus-truhe.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine'),
   'haus-taverne': ('haus-taverne.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine'),
@@ -92,7 +94,7 @@ ICONS = {
 for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
   ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
-NO_SPILL = {'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck'}  # eigenes Grün auf grünem Blatt
+NO_SPILL = {'t-nyx', 'a-schattentanz', 'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck'}  # eigenes Grün auf grünem Blatt
 
 
 def icons(path, names, out):
