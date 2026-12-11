@@ -1294,8 +1294,8 @@ export const TAC_VILLAGE = {
   maxLevel: 5,
   upgradeCost: [0, 80, 200, 400, 700],   // Gold für Stufe n → n+1 (Index = aktuelle Stufe)
   buildings: {
-    truhe:    { name: 'Schatztruhe', icon: '🧰', desc: 'Füllt sich mit der Zeit mit Gold, Erfahrung für die Gruppe und Kräutern.' },
-    taverne:  { name: 'Taverne', icon: '🍺', desc: 'Missionen für Söldner und freie Helden, Söldner-Markt. Jede Stufe: +6 % Ertrag.' },
+    truhe:    { name: 'Schatztruhe', icon: '🧰', desc: 'Füllt sich mit der Zeit mit Gold, Erfahrung für die Gruppe, Kräutern und später Edelsteinen. Jeden Tag ein Geschenk.' },
+    taverne:  { name: 'Taverne', icon: '🍺', desc: 'Aufträge, Kopfgeld, Expeditionen, Wanderhändler und Söldner.' },
     tempel:   { name: 'Tempel', icon: '⛪', desc: 'Heilt Angeschlagene. Einmal am Tag kostenlos.' },
     kraeuter: { name: 'Kräuterhütte', icon: '🌿', desc: 'Braut aus Kräutern Vorräte für den Rucksack.' },
   },
@@ -1357,6 +1357,40 @@ export const TAC_VILLAGE = {
   herbCut: [0, 0, 0, 1, 1, 2],
   startStock: { heiltrank: 3, feuertrank: 1, verband: 2 },
   startHerbs: 8,
+};
+
+// Taverne (v0.53): Kopfgeld-Brett, Wanderhändler, Expeditionen. Gold-Werte × Gebiets-Belohnung (TAC_AREAS[n].reward).
+export const TAC_TAVERN = {
+  bounty: {
+    count: [0, 2, 2, 3, 3, 3],                 // Steckbriefe je Taverne-Stufe (jeden Tag neu)
+    tavernBonus: 0.1,                          // +10 % Belohnung je Taverne-Stufe über 1
+    kill: { n: [4, 8], gold: 40 },             // Besiege n × einen Gegner
+    elite: { n: [2, 3], gold: 55 },            // Besiege n Elite-Gruppen in einem Gebiet
+    boss: { gold: 90 },                        // Besiege den Boss eines Gebiets
+    // Zusatz je Art (zufällig eins): erz, kraeuter, edelstein, rune, siegel
+    extra: { kill: ['erz', 'kraeuter', 'edelstein'], elite: ['erz', 'edelstein', 'rune'], boss: ['siegel', 'edelstein', 'rune'] },
+    ore: [4, 8], herbs: [5, 9],
+  },
+  trader: {
+    from: 2,                                   // ab Taverne-Stufe
+    count: [0, 0, 3, 4, 4, 5],                 // Angebote je Tag
+    epic: [0, 0, 0, 0.25, 0.4, 0.5],           // Chance, dass ein Teil episch ist
+    price: { item: [0, 0, 90, 300], gem: [0, 70, 220], rune: 120, ore: 60, supply: 2 },   // item/ore × Gebiet; supply × Rezept-Gold + 5 je Kraut
+    oreN: 10,
+  },
+  expedition: {
+    from: 3, slots: [0, 0, 0, 1, 1, 2], crew: 2, hours: 12,
+    need: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8 }, // Mindeststufe der Mitreisenden je Gebiet
+    gold: 60,                                  // × Gebiet
+    ore: [3, 6], gems: [1, 2], rune: 0.5, seal: 0.25, material: 0.1,   // Glutschuppe ab Gebiet 5 (Glückspilz × 2)
+    levelBonus: 0.04,
+  },
+};
+// Schatztruhe (v0.53): Edelsteine ab Stufe 2 (alle n Stunden einer), Tagesgeschenk (ein Teil, einmal am Tag)
+export const TAC_CHEST = {
+  gemEvery: [0, 0, 8, 6, 5, 4],
+  betterGem: [0, 0, 0, 0, 0.25, 0.4],
+  gift: { epic: [0, 0, 0, 0.2, 0.35, 0.5], herbs: [0, 3, 4, 5, 6, 8] },
 };
 
 // Epochen: Dorf → Stadt → Burg. Bedingung: alle Grundgebäude auf Stufe `need`, Boss von Gebiet `boss` besiegt, Gold.

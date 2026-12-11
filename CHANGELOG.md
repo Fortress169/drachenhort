@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.0 – Taverne und Schatztruhe ausgebaut
+- Kopfgeld-Brett (Taverne): jeden Tag 2–3 Steckbriefe – besiege n Gegner einer Art, Elite-Gruppen oder einen Boss. Zählt in jedem Lauf (auch Auto-Kampf). Belohnung Gold je Gebiet plus Erz, Kräuter, Edelstein, Rune oder Siegel.
+- Wanderhändler (ab Taverne Stufe 2): jeden Tag 3–5 Waren – ein Teil passend zur Gruppe (ab Stufe 3 auch episch), Edelstein, Rune, Erz oder seltene Tränke.
+- Expeditionen (ab Taverne Stufe 3, ab Stufe 5 zwei gleichzeitig): zwei Söldner oder freie Helden ziehen 12 Std. in ein befreites Gebiet und bringen Gold, Erz, Edelsteine und mit Glück Runen, Siegel oder eine Glutschuppe.
+- Neue Helden anwerben steht jetzt im Reiter Söldner (Taverne hat 4 Reiter).
+- Schatztruhe: ab Stufe 2 auch Edelsteine (Stufe 4 teils Güte 2), dazu einmal am Tag ein Tagesgeschenk (ein Teil für die Gruppe und Kräuter).
+- Debug: „Kopfgelder erfüllen“, „Neuer Tag (Taverne, Truhe)“.
+
 ## 0.52.0 – Tempel-Segen und neue Rezepte
 - Tempel mit Reitern Segen / Heilen. Segen vor dem Lauf (in der Vorbereitung neben der Gebiets-Regel): Lebenskraft (+15 % LP), Glück (+25 % Gold), Kampfgeist (+12 % Schaden, ab Stufe 2), Weisheit (+25 % Erfahrung, ab 3), Reinheit (Gebiets-Regel aus, ab 4), Schutzengel (erster Fall wird aufgefangen, ab 5). Kostet Gold je nach Gebiet und bleibt gewählt.
 - Kräuterhütte: neue Rezepte je Stufe – Gegengift und Feuerflasche (2), Steinhaut und Kraftelixier (3), Schattentinktur (4), Phönixfeder (5).

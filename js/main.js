@@ -13,6 +13,7 @@ import { createHeroUI } from './ui/heroes-ui.js';
 import * as HS from './game/heroes.js';
 import { makeItem, makeSetItem, makeLegendary } from './game/items.js';
 import * as VL from './game/village.js';
+import * as TV from './game/tavern.js';
 import { createVillageUI, fmtTime } from './ui/village-ui.js';
 import { openQuests } from './ui/quests-ui.js';
 import * as QS from './game/quests.js';
@@ -72,7 +73,7 @@ function updateBadges() {
   const td = VL.todo(state);
   set('helden', HS.levelReady(state).length);
   set('tasche', HS.newCount(state));
-  set('dorf', td.missions + (VL.chestContent(state).full ? 1 : 0) + (VL.canAdvance(state) || VL.freePlots(state) > 0 ? 1 : 0));
+  set('dorf', td.missions + (VL.chestContent(state).full || VL.giftReady(state) ? 1 : 0) + (VL.canAdvance(state) || VL.freePlots(state) > 0 ? 1 : 0));
 }
 
 const card = (...kids) => h('div', { class: 'card' }, ...kids);
@@ -177,6 +178,8 @@ function openDebug() {
       btn('Set des Gebiets', () => { const a = state.progress.area || 1; for (const sl of ['helm', 'ruestung', 'amulett']) state.items.push(makeSetItem(a, a, sl)); toast('3 Set-Teile in der Tasche'); }),
       btn('Erz, Siegel, Runen', () => { state.ore = (state.ore || 0) + 100; for (let a = 1; a <= 6; a++) state.seals[a] = (state.seals[a] || 0) + 3; for (const el of ['feuer', 'eis', 'blitz', 'licht', 'schatten']) state.runes[el] = (state.runes[el] || 0) + 1; toast('+100 Erz, Siegel, Runen'); }),
       btn('Forschung fertig', () => { const a = state.research?.active; if (a) { a.end = Date.now() - 1; toast('Forschung fertig'); } else toast('Keine Forschung aktiv'); }),
+      btn('Kopfgelder erfüllen', () => { for (const b of TV.bounties(state)) b.have = b.n; toast('Alle Steckbriefe erfüllt'); }),
+      btn('Neuer Tag (Taverne, Truhe)', () => { const v = state.village; v.bounty = null; v.trader = null; v.giftDay = null; toast('Neue Steckbriefe, Händler, Geschenk'); }),
       btn('Neue Tränke', () => { for (const k of ['gegengift', 'feuerflasche', 'steinhaut', 'kraftelixier', 'schattentinktur', 'phoenixfeder']) state.stock[k] = (state.stock[k] || 0) + 2; toast('Je 2 neue Tränke im Lager'); }),
       btn('Edelsteine', () => { for (const k of ['rubin', 'saphir', 'smaragd', 'topas']) for (const q of [1, 2]) state.gems[`${k}-${q}`] = (state.gems?.[`${k}-${q}`] || 0) + (q === 1 ? 4 : 1); toast('Edelsteine im Beutel'); }),
       btn('Legendäre Waffe', () => { const ids = HS.roster(state); state.items.push(makeLegendary(ids[Math.floor(Math.random() * ids.length)], 6)); toast('Legendäre Waffe in der Tasche'); })),

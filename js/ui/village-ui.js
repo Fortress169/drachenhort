@@ -12,6 +12,9 @@ import { statText } from '../game/items.js';
 import { TAC_GEMS, TAC_SETS, TAC_RESEARCH, TAC_RUNES } from '../config/tactics.js';
 import { ELEMENTS } from '../config/content.js';
 import * as FG from '../game/forge.js';
+import * as TV from '../game/tavern.js';
+import { artThumb } from './art.js';
+import { TAC_TAVERN, TAC_CHEST } from '../config/tactics.js';
 import * as RS from '../game/research.js';
 import * as WD from '../game/world.js';
 import { levelRange } from '../game/items.js';
@@ -54,15 +57,32 @@ export function createVillageUI({ getState, persist, rerender }) {
   function chest() {
     const s = getState(), c = VL.chestContent(s), r = VL.chestRates(s), cap = VL.chestCapHours(s);
     const nextR = { ...r }; // Vorschau nächste Stufe
-    const k1 = 1 + V.chest.step * VL.level(s, 'truhe'), k0 = 1 + V.chest.step * (VL.level(s, 'truhe') - 1);
+    const k1 = 1 + V.chest.step * VL.level(s, 'truhe'), k0 = 1 + V.chest.step * (VL.level(s, 'truhe') - 1), lvT = VL.level(s, 'truhe');
     return building('truhe', [
       h('div', { class: 'chest-row' },
         h('div', { class: 'chest-fill' }, h('i', { style: `width:${Math.round(100 * c.hours / cap)}%` })),
         h('small', {}, c.full ? `Voll! (${cap} Std.)` : `${num(c.hours)} / ${cap} Std.`)),
       h('p', { class: 'chest-loot' }, ico('gold', 'in-text'), ` ${c.gold} Gold · `, ico('erfahrung', 'in-text'), ` ${c.xp} EP · `, ico('kraeuter', 'in-text'), ` ${c.herbs} Kräuter`),
-      h('p', { class: 'muted small' }, `Je Stunde: ${num(r.gold)} Gold, ${num(r.xp)} EP, ${num(r.herbs)} Kräuter`),
+      h('p', { class: 'muted small' }, `Je Stunde: ${num(r.gold)} Gold, ${num(r.xp)} EP, ${num(r.herbs)} Kräuter${VL.chestGemEvery(s) ? ` · alle ${VL.chestGemEvery(s)} Std. ein Edelstein` : ''}`),
       h('button', { class: 'btn btn-primary', disabled: !c.gold && !c.xp && !c.herbs, onClick: () => collect() }, 'Abholen'),
-    ], `+${Math.round((k1 / k0 - 1) * 100)} % Ertrag, +${V.chest.capPerLevel} Std. Platz`);
+      giftRow(s),
+    ], [`+${Math.round((k1 / k0 - 1) * 100)} % Ertrag, +${V.chest.capPerLevel} Std. Platz`,
+      TAC_CHEST.gemEvery[lvT + 1] ? (TAC_CHEST.gemEvery[lvT] ? `alle ${TAC_CHEST.gemEvery[lvT + 1]} Std. ein Edelstein` : 'Edelsteine') : '',
+      (TAC_CHEST.gift.epic[lvT + 1] || 0) > (TAC_CHEST.gift.epic[lvT] || 0) ? 'bessere Geschenke' : ''].filter(Boolean).join(', '));
+  }
+  function giftRow(s) {
+    const ready = VL.giftReady(s), ep = TAC_CHEST.gift.epic[VL.level(s, 'truhe')] || 0;
+    return h('div', { class: 'gift-row' + (ready ? ' ready' : '') }, h('span', { class: 'gift-ico' }, ico('tagesgeschenk')),
+      h('div', {}, h('b', {}, 'Tagesgeschenk'), h('small', {}, ready ? `Ein Teil für die Gruppe${ep ? `, ${Math.round(ep * 100)} % episch` : ''}` : 'Morgen gibt es das nächste.')),
+      h('button', { class: 'btn ' + (ready ? 'btn-primary' : 'btn-secondary') + ' mis-btn', disabled: !ready, onClick: () => openGift() }, ready ? 'Öffnen' : 'geöffnet'));
+  }
+  function openGift() {
+    const s = getState(), r = VL.openGift(s);
+    if (!r) return;
+    persist();
+    openModal({ title: 'Tagesgeschenk', body: h('div', {}, itemCard(s, r.item), r.herbs ? h('p', { class: 'center' }, ico('kraeuter', 'in-text'), ` +${r.herbs} Kräuter`) : null),
+      buttons: [{ label: 'Prima', primary: true, onClick: () => rerender() }] });
+    rerender();
   }
   function collect() {
     const s = getState(), res = VL.collectChest(s);
@@ -74,6 +94,7 @@ export function createVillageUI({ getState, persist, rerender }) {
       body: h('div', {}, h('p', { class: 'center big-gold' }, `+${res.gold} Gold`),
         h('p', { class: 'center' }, ico('erfahrung', 'in-text'), ` +${res.xp} EP für ${s.party.map((id) => HEROES[id].name).join(', ')}`),
         res.herbs ? h('p', { class: 'center' }, ico('kraeuter', 'in-text'), ` +${res.herbs} Kräuter`) : null,
+        ...Object.entries(res.gems || {}).map(([k, n]) => h('p', { class: 'center' }, gemIco(k), ` ${n > 1 ? n + ' × ' : ''}${GM.gemName(k)}`)),
         ups.length ? h('p', { class: 'center tac-up' }, ico('aufsteigen', 'in-text'), ` ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null),
       buttons: [{ label: 'Prima', primary: true, onClick: () => rerender() }],
     });
@@ -128,7 +149,7 @@ export function createVillageUI({ getState, persist, rerender }) {
     };
     const mine = mercs.map((x) => {
       const maxed = x.level >= cap, p = maxed ? 1 : Math.min(1, (x.xp || 0) / VL.mercNeed(x.level));
-      const away = m.active.find((a) => a.who === x.id);
+      const away = m.active.find((a) => a.who === x.id) || TV.expeditions(s).find((e) => e.crew.includes(x.id));
       return mercCard(x, h('div', { class: 'mc-foot' },
         h('div', { class: 'mc-xp', title: 'Erfahrung' }, h('i', { style: `width:${Math.round(p * 100)}%` })),
         h('small', { class: 'muted' }, maxed ? (x.level >= MR.maxLevel ? 'Höchststufe' : `max. Stufe ${cap} (Taverne)`) : `${Math.floor(x.xp || 0)}/${VL.mercNeed(x.level)} Std. bis Stufe ${x.level + 1}`),
@@ -136,16 +157,18 @@ export function createVillageUI({ getState, persist, rerender }) {
           : h('button', { class: 'btn btn-secondary mc-btn', onClick: () => dismiss(x) }, 'Entlassen')), away ? 'away' : '');
     });
     const freeN = mmax - mercs.length;
-    if (freeN > 0) mine.push(h('button', { class: 'merc-card empty', onClick: () => { tavTab = 'markt'; rerender(); } }, h('span', { class: 'mc-pic' }, '＋'), h('b', {}, freeN > 1 ? `${freeN} freie Plätze` : 'Freier Platz'), h('small', {}, 'Zum Markt')));
+    if (freeN > 0) mine.push(h('button', { class: 'merc-card empty', onClick: () => document.querySelector('.tav-market')?.scrollIntoView({ behavior: 'smooth' }) }, h('span', { class: 'mc-pic' }, '＋'), h('b', {}, freeN > 1 ? `${freeN} freie Plätze` : 'Freier Platz'), h('small', {}, 'Zum Markt')));
     const market = VL.mercMarket(s).map((o) => {
       const c = VL.mercCost(o.level);
       return mercCard(o, h('div', { class: 'mc-foot' },
-        h('button', { class: 'btn btn-primary mc-btn', disabled: mercs.length >= mmax || s.gold < c, onClick: () => { if (VL.hireMerc(s, o.id)) { toast(`${o.name} arbeitet jetzt für dich.`); tavTab = 'mine'; done(); } } },
+        h('button', { class: 'btn btn-primary mc-btn', disabled: mercs.length >= mmax || s.gold < c, onClick: () => { if (VL.hireMerc(s, o.id)) { toast(`${o.name} arbeitet jetzt für dich.`); done(); } } },
           mercs.length >= mmax ? 'Kein Platz' : h('span', {}, h('span', { class: 'coin' }), ` ${c}`))));
     });
-    const recruits = heroOffers(s), readyN = m.active.filter((a) => VL.missionDone(a, now)).length;
-    const tabs = [['mis', 'Aufträge', readyN > 0], ['mine', 'Söldner', false], ['markt', 'Markt', false]];
-    if (recruits) tabs.push(['helden', 'Helden', Object.keys(TAC_RECRUIT).some((id) => !H.owned(s, id) && H.recruitInfo(s, id).ok)]);
+    const recruits = heroOffers(s), readyN = m.active.filter((a) => VL.missionDone(a, now)).length + TV.expeditionsReady(s, now);
+    TV.bounties(s, now);
+    const tabs = [['mis', 'Aufträge', readyN > 0], ['kopf', 'Kopfgeld', TV.bountiesReady(s) > 0]];
+    if (TV.traderOpen(s)) tabs.push(['handel', 'Händler', false]);
+    tabs.push(['mine', 'Söldner', !!recruits && Object.keys(TAC_RECRUIT).some((id) => !H.owned(s, id) && H.recruitInfo(s, id).ok)]);
     if (!tabs.some((x) => x[0] === tavTab)) tavTab = 'mis';
     const seg = h('div', { class: 'seg tav-seg' }, tabs.map(([k, label, dot]) => h('button', { class: (tavTab === k ? 'active' : '') + (dot ? ' badge' : ''), onClick: () => { tavTab = k; rerender(); } }, label)));
     const pages = {
@@ -154,19 +177,155 @@ export function createVillageUI({ getState, persist, rerender }) {
         active.length ? h('div', { class: 'mis-list' }, active) : h('p', { class: 'muted small' }, 'Niemand ist unterwegs.'),
         h('p', { class: 'sub' }, 'Aushang'),
         h('div', { class: 'mis-list' }, offers),
-        !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man Söldner und Helden außerhalb der Gruppe.') : null],
-      mine: [h('p', { class: 'sub' }, `Deine Söldner (${mercs.length}/${mmax})`), h('div', { class: 'merc-grid' }, mine),
-        !mmax ? h('p', { class: 'muted small' }, 'Baue die Taverne aus, um Söldner anzuwerben.') : null],
-      markt: [h('p', { class: 'sub' }, 'Heute in der Taverne'),
+        !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man Söldner und Helden außerhalb der Gruppe.') : null,
+        ...expeditionPage(s, now)],
+      kopf: bountyPage(s),
+      handel: traderPage(s),
+      mine: [recruits ? h('p', { class: 'sub' }, 'Neue Helden') : null, recruits,
+        h('p', { class: 'sub' }, `Deine Söldner (${mercs.length}/${mmax})`), h('div', { class: 'merc-grid' }, mine),
+        !mmax ? h('p', { class: 'muted small' }, 'Baue die Taverne aus, um Söldner anzuwerben.') : null,
+        h('p', { class: 'sub tav-market' }, 'Heute in der Taverne'),
         market.length ? h('div', { class: 'merc-grid' }, market) : h('p', { class: 'muted small' }, 'Heute kommt niemand mehr. Morgen gibt es neue Gesichter.'),
         h('button', { class: 'btn btn-secondary tav-reroll', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, icoOr('neue-gesichter', '🔄', 'in-text'), ` Neue Gesichter · ${MR.reroll} Gold`),
         h('p', { class: 'muted small' }, `Söldner lernen auf Missionen dazu – bis Stufe ${cap} (Taverne Stufe ${VL.level(s, 'taverne')}).`)],
-      helden: [recruits],
     };
-    const nextL = VL.level(s, 'taverne') + 1;
-    return building('taverne', [seg, ...pages[tavTab]],
-      `+6 % Ertrag${V.mission.slots[nextL] > slots ? ', +1 Mission gleichzeitig' : ''}${MR.max[nextL] > mmax ? ', +1 Söldner-Platz' : ''}, Söldner bis Stufe ${Math.min(MR.maxLevel, MR.levelPerTavern * nextL)}`);
+    const nextL = VL.level(s, 'taverne') + 1, TT = TAC_TAVERN;
+    const gains = [nextL === TT.trader.from ? 'Wanderhändler' : '', nextL === TT.expedition.from ? 'Expeditionen' : '',
+      TT.expedition.slots[nextL] > (TT.expedition.slots[nextL - 1] || 0) && nextL !== TT.expedition.from ? '+1 Expedition' : '',
+      TT.bounty.count[nextL] > TT.bounty.count[nextL - 1] ? '+1 Steckbrief' : '', '+6 % Ertrag',
+      V.mission.slots[nextL] > slots ? '+1 Mission gleichzeitig' : '', MR.max[nextL] > mmax ? '+1 Söldner-Platz' : ''].filter(Boolean);
+    return building('taverne', [seg, ...pages[tavTab]], gains.join(', '));
   }
+  // ---------- Kopfgeld-Brett ----------
+  const foeThumb = (k, size = 56) => artThumb(k, 'ruhe', size) || ico('steckbrief');
+  function extraIco(b, r) {
+    if (r.ore) return [ico('erz', 'in-text'), ` ${r.ore}`];
+    if (r.herbs) return [ico('kraeuter', 'in-text'), ` ${r.herbs}`];
+    if (r.gem) return [ico('gem-rubin-1', 'in-text'), ' Edelstein'];
+    if (r.rune) return [ico('verzaubern', 'in-text'), ' Rune'];
+    if (r.seal) return [ico('siegel-' + r.seal, 'in-text'), ' Siegel'];
+    return [];
+  }
+  function bountyPage(s) {
+    const list = TV.bounties(s);
+    if (!list.length) return [h('p', { class: 'muted small' }, 'Das Brett ist leer.')];
+    const cards = list.map((b) => {
+      const T = TV.bountyText(b), r = TV.bountyReward(s, b), ready = TV.bountyDone(b) && !b.claimed;
+      const pic = b.kind === 'kill' ? foeThumb(b.foe) : b.kind === 'boss' ? foeThumb(TAC_AREAS[b.area].boss[0]) : ico('elite');
+      return h('div', { class: 'bounty' + (b.claimed ? ' claimed' : ready ? ' ready' : '') + (b.kind === 'boss' ? ' boss' : '') },
+        h('span', { class: 'bounty-pic' }, pic),
+        h('div', { class: 'bounty-txt' },
+          h('small', { class: 'bounty-tag' }, b.kind === 'boss' ? 'Gesucht: Boss' : b.kind === 'elite' ? 'Gesucht: Elite' : 'Gesucht'),
+          h('b', {}, T.title), h('small', {}, AREA_ICO(b.area), ` ${T.sub}`),
+          h('div', { class: 'bounty-bar' }, h('i', { style: `width:${Math.round(100 * b.have / b.n)}%` }), h('span', {}, `${b.have}/${b.n}`)),
+          h('span', { class: 'bounty-rw' }, h('span', { class: 'coin' }), ` ${r.gold}  `, ...extraIco(b, r))),
+        b.claimed ? h('span', { class: 'bounty-stamp' }, ico('kopfgeld-erfuellt'))
+          : h('button', { class: 'btn ' + (ready ? 'btn-primary' : 'btn-secondary') + ' mis-btn', disabled: !ready, onClick: () => claimBounty(b) }, ready ? 'Einlösen' : 'offen'));
+    });
+    return [h('div', { class: 'bounty-list' }, cards), h('p', { class: 'muted small' }, 'Zählt in jedem Lauf, auch im Auto-Kampf. Morgen hängen neue Steckbriefe.')];
+  }
+  function claimBounty(b) {
+    const s = getState(), r = TV.claimBounty(s, b.id);
+    if (!r) return;
+    const parts = [`+${r.gold} Gold`, r.ore ? `+${r.ore} Erz` : '', r.herbs ? `+${r.herbs} Kräuter` : '', r.gem ? GM.gemName(r.gem) : '',
+      r.rune ? `Rune (${ELEMENTS[r.rune]?.name || r.rune})` : '', r.seal ? `Siegel ${TAC_AREAS[r.seal].name}` : ''].filter(Boolean);
+    toast('Kopfgeld eingelöst: ' + parts.join(', '), { duration: 3200 });
+    done();
+  }
+
+  // ---------- Wanderhändler ----------
+  function offerView(s, o) {
+    let pic, title, sub;
+    if (o.k === 'item') { pic = itemIco(o.item, slotIco(o.item.slot)); title = o.item.name; sub = `${TAC_ITEMS.rarities[o.item.rarity].name} · Stufe ${o.item.level}`; }
+    if (o.k === 'gem') { pic = gemIco(o.gem); title = GM.gemName(o.gem); sub = 'Edelstein für Sockel'; }
+    if (o.k === 'rune') { pic = ico('rune-' + o.el); title = `Rune: ${ELEMENTS[o.el]?.name || o.el}`; sub = 'zum Verzaubern im Turm'; }
+    if (o.k === 'ore') { pic = ico('erz'); title = `${o.n} Erz`; sub = 'für die Schmiede'; }
+    if (o.k === 'supply') { const d = TAC_SUPPLIES[o.sup]; pic = icoOr(supIco(o.sup), d.icon); title = `${o.n} × ${d.name}`; sub = d.desc; }
+    return { pic, title, sub };
+  }
+  function traderPage(s) {
+    const offers = TV.trader(s);
+    return [h('p', { class: 'small' }, ico('haendler', 'in-text'), ' Ein Wanderhändler hat heute seine Waren ausgebreitet. Morgen bringt er neue.'),
+      h('div', { class: 'mis-list' }, offers.map((o) => {
+        const v = offerView(s, o), r = o.k === 'item' ? ' r' + o.item.rarity : '';
+        return h('div', { class: 'mis-row offer trade' + r + (o.sold ? ' sold' : ''), style: o.k === 'item' ? `--rc:${TAC_ITEMS.rarities[o.item.rarity].color}` : '' },
+          h('button', { class: 'mis-ico trade-pic', onClick: () => o.k === 'item' && openModal({ title: 'Ware ansehen', body: itemCard(s, o.item), buttons: [{ label: 'Zurück' }] }) }, v.pic),
+          h('div', {}, h('b', {}, v.title), h('small', {}, v.sub)),
+          o.sold ? h('span', { class: 'trade-sold' }, 'verkauft')
+            : h('button', { class: 'btn btn-primary mis-btn', disabled: s.gold < o.price, onClick: () => buyOffer(o) }, h('span', {}, h('span', { class: 'coin' }), ` ${o.price}`)));
+      }))];
+  }
+  function buyOffer(o) {
+    const s = getState(), r = TV.buy(s, o.id);
+    if (!r) return;
+    if (r.item) { persist(); showNew(r.item, 'Gekauft!'); }
+    else toast(`Gekauft: ${offerView(s, o).title}`);
+    done();
+  }
+
+  // ---------- Expeditionen ----------
+  let expArea = null;
+  function expeditionPage(s, now) {
+    if (!TV.expeditionOpen(s)) return [h('p', { class: 'sub' }, 'Expeditionen'), h('p', { class: 'muted small' }, `Ab Taverne Stufe ${TAC_TAVERN.expedition.from}: zwei Leute ziehen ${TAC_TAVERN.expedition.hours} Std. los und bringen Erz, Edelsteine und mehr.`)];
+    const list = TV.expeditions(s), slots = TV.expeditionSlots(s), areas = TV.expeditionAreas(s);
+    const rows = list.map((x) => {
+      const ready = TV.expeditionDone(x, now);
+      return h('div', { class: 'mis-row exp' + (ready ? ' ready' : '') }, h('span', { class: 'exp-crew' }, x.crew.map((w) => whoPic(s, w))),
+        h('div', {}, h('b', {}, `Expedition: ${TAC_AREAS[x.area].name}`), h('small', {}, `${x.crew.map((w) => whoName(s, w)).join(' & ')} · ${ready ? 'zurück!' : 'noch ' + fmtTime(x.end - now)}`)),
+        ready ? h('button', { class: 'btn btn-primary mis-btn', onClick: () => collectExp(x.id) }, 'Abholen')
+          : h('div', { class: 'mis-bar' }, h('i', { style: `width:${Math.round(100 * (now - x.start) / (x.end - x.start))}%` })));
+    });
+    const out = [h('p', { class: 'sub' }, `Expeditionen (${list.length}/${slots})`)];
+    if (rows.length) out.push(h('div', { class: 'mis-list' }, rows));
+    if (list.length < slots) {
+      if (!areas.length) out.push(h('p', { class: 'muted small' }, 'Erst wenn ein Boss besiegt ist, kann man sein Gebiet erkunden.'));
+      else out.push(h('button', { class: 'mis-row offer exp-new', onClick: () => planExpedition() }, h('span', { class: 'mis-ico' }, ico('expedition')),
+        h('div', {}, h('b', {}, 'Expedition ausrüsten'), h('small', {}, `2 Leute · ${TAC_TAVERN.expedition.hours} Std. · Erz, Edelsteine, Runen, Siegel`)), h('span', { class: 'exp-go' }, '›')));
+    }
+    return out;
+  }
+  function planExpedition() {
+    const s = getState(), areas = TV.expeditionAreas(s);
+    if (!areas.includes(expArea)) expArea = areas[areas.length - 1];
+    let crew = [];
+    const body = h('div', { class: 'exp-plan' });
+    const m = openModal({ title: 'Expedition', body, buttons: [{ label: 'Abbrechen' }] });
+    const paint = () => {
+      const need = TV.expeditionNeed(expArea), pv = TV.expeditionPreview(s, expArea);
+      const free = VL.freeWorkers(s).map((w) => ({ w, ok: VL.workerLevel(s, w) >= need })).sort((a, b) => b.ok - a.ok || VL.workerLevel(s, b.w) - VL.workerLevel(s, a.w));
+      const loot = [[ico('gold', 'in-text'), ` ~${pv.gold}`], pv.ore ? [ico('erz', 'in-text'), ' Erz'] : null, [ico('gem-smaragd-1', 'in-text'), ` ${pv.gems[0]}–${pv.gems[1]} Steine`],
+        pv.rune ? [ico('verzaubern', 'in-text'), ` ${Math.round(pv.rune * 100)} % Rune`] : null, pv.seal ? [ico('siegel-' + expArea, 'in-text'), ` ${Math.round(pv.seal * 100)} % Siegel`] : null,
+        pv.material ? [ico('glutschuppe', 'in-text'), ` ${Math.round(pv.material * 100)} % Glutschuppe`] : null].filter(Boolean);
+      const ok = TV.canExpedition(s, expArea, crew);
+      body.replaceChildren(
+        h('p', { class: 'sub' }, 'Wohin?'),
+        h('div', { class: 'fpick' }, areas.map((a) => h('button', { class: 'pick-chip' + (a === expArea ? ' on' : ''), onClick: () => { expArea = a; crew = crew.filter((w) => VL.workerLevel(s, w) >= TV.expeditionNeed(a)); paint(); } }, AREA_ICO(a), ` ${TAC_AREAS[a].name}`))),
+        h('p', { class: 'exp-loot' }, ...loot.map((x) => h('span', {}, ...x))),
+        h('p', { class: 'sub' }, `Wer geht mit? (${crew.length}/2${need > 1 ? ` · ab Stufe ${need}` : ''})`),
+        free.length ? h('div', { class: 'rank-pick' }, free.map(({ w, ok: can }) => {
+          const on = crew.includes(w), t = VL.talentOf(s, w);
+          return h('button', { class: 'btn btn-secondary who-btn' + (on ? ' sel' : ''), disabled: !can, onClick: () => { crew = on ? crew.filter((x) => x !== w) : [...crew, w].slice(-2); paint(); } },
+            whoPic(s, w), h('span', {}, h('b', {}, `${whoName(s, w)} · Stufe ${VL.workerLevel(s, w)}`), h('small', {}, can ? (t ? t.name : 'Held') : `braucht Stufe ${need}`)));
+        })) : h('p', { class: 'muted small' }, 'Niemand ist frei. Mitgehen können Söldner und Helden außerhalb der Gruppe.'),
+        h('button', { class: 'btn btn-primary exp-start', disabled: !ok, onClick: () => { if (TV.startExpedition(s, expArea, crew)) { m.close(); toast('Die Expedition bricht auf!'); done(); } } },
+          ico('expedition', 'in-btn'), ` Aufbrechen · ${num(TV.expeditionHours(s, crew.length ? crew : []))} Std.`));
+    };
+    paint();
+  }
+  function collectExp(id) {
+    const s = getState(), r = TV.collectExpedition(s, id);
+    if (!r) return;
+    const tiles = [[ico('gold'), `+${r.gold} Gold`], r.ore ? [ico('erz'), `+${r.ore} Erz`] : null,
+      ...Object.entries(r.gems).map(([k, n]) => [gemIco(k), `${n > 1 ? n + ' × ' : ''}${GM.gemName(k)}`]),
+      r.rune ? [ico('rune-' + r.rune), `Rune: ${ELEMENTS[r.rune]?.name || r.rune}`] : null, r.seal ? [ico('siegel-' + r.seal), 'Siegel'] : null,
+      r.material ? [ico('glutschuppe'), 'Glutschuppe!'] : null].filter(Boolean);
+    openModal({ title: 'Expedition zurück', body: h('div', {}, h('p', { class: 'center small' }, TAC_AREAS[r.area].name),
+      h('div', { class: 'exp-tiles' }, tiles.map(([p, txt]) => h('div', { class: 'exp-tile' }, p, h('small', {}, txt)))),
+      ...(r.ups || []).map((u) => h('p', { class: 'center tac-up' }, ico('aufsteigen', 'in-text'), ` ${whoName(s, u.who)} ist jetzt Stufe ${u.level}!`))),
+      buttons: [{ label: 'Prima', primary: true }] });
+    done();
+  }
+
   function dismiss(x) {
     const md = openModal({ title: `${x.name} entlassen?`, body: h('p', {}, `${x.name} (Stufe ${x.level}) verlässt die Taverne. Das Gold gibt es nicht zurück.`),
       buttons: [{ label: 'Behalten' }, { label: 'Entlassen', onClick: () => { VL.dismissMerc(getState(), x.id); done(); } }] });
@@ -500,8 +659,9 @@ export function createVillageUI({ getState, persist, rerender }) {
   function status(s, k, now) {
     if (k === 'schmiede') return [`${s.ore || 0} Erz`, ''];
     if (k === 'turm') { const a = RS.active(s); return a ? (now >= a.end ? ['Forschung fertig!', '!'] : [`forscht · ${fmtTime(a.end - now)}`, '']) : ['Forschung frei', '']; }
-    if (k === 'truhe') { const c = VL.chestContent(s, now); return [c.full ? 'voll!' : `${Math.round(100 * c.hours / VL.chestCapHours(s))} % gefüllt`, c.full ? '!' : '']; }
-    if (k === 'taverne') { const m = s.village.missions.active, d = m.filter((a) => VL.missionDone(a, now)).length; return [m.length ? `${m.length} unterwegs` : 'Aushang lesen', d ? String(d) : '']; }
+    if (k === 'truhe') { const c = VL.chestContent(s, now), g = VL.giftReady(s, now); return [c.full ? 'voll!' : g ? 'Geschenk!' : `${Math.round(100 * c.hours / VL.chestCapHours(s))} % gefüllt`, c.full || g ? '!' : '']; }
+    if (k === 'taverne') { const m = s.village.missions.active, x = TV.expeditions(s), d = m.filter((a) => VL.missionDone(a, now)).length + TV.expeditionsReady(s, now) + TV.bountiesReady(s);
+      return [m.length + x.length ? `${m.length + x.length} unterwegs` : 'Aushang lesen', d ? String(d) : '']; }
     if (k === 'tempel') { const n = H.roster(s).filter((id) => H.injured(s, id, now)).length; return [n ? `${n} angeschlagen` : 'alle fit', n && VL.freeHealReady(s) ? '+' : '']; }
     return [`🌿 ${s.herbs} Kräuter`, ''];
   }

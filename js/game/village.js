@@ -1,9 +1,10 @@
 // Dorf: Schatztruhe (idle), Missionen mit freien Helden und Söldnern, Tempel, Kräuterhütte, Vorräte-Lager.
 // Reine Logik auf dem Spielstand; alle Zeiten in ms (Date.now()).
-import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS, TAC_MAX_AREA, TAC_AREAS } from '../config/tactics.js';
+import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS, TAC_MAX_AREA, TAC_AREAS, TAC_CHEST } from '../config/tactics.js';
+import * as GM from './gems.js';
 import * as WD from './world.js';
 import * as H from './heroes.js';
-import { makeItem } from './items.js';
+import { makeItem, levelRange } from './items.js';
 import { track } from './quests.js';
 
 const HOUR = 3600e3;
@@ -100,10 +101,19 @@ export function chestContent(s, now = Date.now()) {
   return { gold: Math.floor(r.gold * t), xp: Math.floor(r.xp * t), herbs: Math.floor(r.herbs * t), hours: t, full: t >= chestCapHours(s) };
 }
 // Abholen: Gold und Kräuter ins Dorf, Erfahrung an die aktuelle Gruppe
+// Edelsteine ab Stufe 2: je gemEvery Stunden einer (Rest als Chance)
+export const chestGemEvery = (s) => TAC_CHEST.gemEvery[level(s, 'truhe')] || 0;
+function chestGems(s, hours) {
+  const every = chestGemEvery(s); if (!every) return {};
+  const x = hours / every, n = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0), out = {};
+  for (let i = 0; i < n; i++) { const g = GM.key(pick(GM.KINDS), Math.random() < (TAC_CHEST.betterGem[level(s, 'truhe')] || 0) ? 2 : 1); out[g] = (out[g] || 0) + 1; }
+  return out;
+}
 export function collectChest(s, now = Date.now()) {
   const c = chestContent(s, now);
   if (!c.gold && !c.xp && !c.herbs) return null;
   s.gold += c.gold; s.stats.goldEarned += c.gold; s.herbs += c.herbs;
+  c.gems = chestGems(s, c.hours); GM.addGems(s, c.gems);
   const xpBy = c.xp ? H.grantXp(s, s.party, c.xp) : [];
   s.village.chestSince = now;
   track(s, 'chest');
@@ -127,8 +137,23 @@ export function ensureOffers(s) {
   const m = s.village.missions;
   while (m.offers.length < 3) m.offers.push(makeOffer(s, M.hours[m.offers.length % 3]));
 }
+// Tagesgeschenk: einmal am Tag ein Teil (passend zur Gruppe) und ein paar Kräuter
+export const giftReady = (s, now = Date.now()) => s.village.giftDay !== today(now);
+export function openGift(s, now = Date.now()) {
+  if (!giftReady(s, now)) return null;
+  s.village.giftDay = today(now);
+  const lv = level(s, 'truhe'), G = TAC_CHEST.gift;
+  const area = Math.min(s.progress.unlocked || 1, TAC_MAX_AREA), [lo, hi] = levelRange(area);
+  const top = Math.max(1, ...s.party.map((id) => s.heroes[id]?.level || 1));
+  const item = makeItem({ rarity: Math.random() < (G.epic[lv] || 0) ? 3 : 2, tier: area, level: Math.max(lo, Math.min(hi, top)), heroIds: H.roster(s) });
+  item.src = { k: 'gift', a: area };
+  s.items.push(item);
+  const herbs = G.herbs[lv] || 0; s.herbs += herbs;
+  return { item, herbs };
+}
+
 // Wer kann auf Mission? Helden außerhalb der Gruppe plus Söldner, jeweils nicht schon unterwegs.
-export function busy(s, who) { return s.village.missions.active.some((a) => a.who === who); }
+export function busy(s, who) { return s.village.missions.active.some((a) => a.who === who) || (s.village.expeditions || []).some((x) => x.crew.includes(who)); }
 export function freeWorkers(s) {
   const heroes = H.roster(s).filter((id) => !s.party.includes(id) && !busy(s, id));
   const mercs = s.village.mercs.filter((m) => !busy(s, m.id)).map((m) => m.id);
@@ -185,7 +210,7 @@ export function cancelMission(s, id) { const m = s.village.missions; m.active = 
 export const mercCap = (s) => Math.min(MR.maxLevel, MR.levelPerTavern * level(s, 'taverne'));
 export const mercNeed = (lvl) => MR.xpPerLevel * lvl;
 export const mercCost = (lvl) => MR.cost.base + MR.cost.perLevel * (lvl - 1);
-function mercGainXp(s, mc, hours) {
+export function mercGainXp(s, mc, hours) {
   const before = mc.level;
   mc.xp = (mc.xp || 0) + hours;
   while (mc.level < mercCap(s) && mc.xp >= mercNeed(mc.level)) { mc.xp -= mercNeed(mc.level); mc.level++; }
@@ -275,8 +300,10 @@ export function returnSupplies(s, sup) { for (const [k, n] of Object.entries(sup
 // Was ist zu tun? (für Abzeichen)
 export function todo(s, now = Date.now()) {
   return {
-    chest: chestContent(s, now).hours >= 1,
-    missions: s.village.missions.active.filter((a) => missionDone(a, now)).length,
+    chest: chestContent(s, now).hours >= 1 || giftReady(s, now),
+    missions: s.village.missions.active.filter((a) => missionDone(a, now)).length
+      + (s.village.expeditions || []).filter((x) => now >= x.end).length
+      + (s.village.bounty?.day === today(now) ? s.village.bounty.list.filter((b) => !b.claimed && b.have >= b.n).length : 0),
     idle: s.village.missions.active.length < missionSlots(s) && freeWorkers(s).length > 0,
   };
 }
@@ -284,6 +311,7 @@ export function todo(s, now = Date.now()) {
 export function skipTime(s, ms) {
   s.village.chestSince -= ms;
   for (const a of s.village.missions.active) { a.start -= ms; a.end -= ms; }
+  for (const x of s.village.expeditions || []) { x.start -= ms; x.end -= ms; }
   for (const h of Object.values(s.heroes)) if (h.injuredUntil) h.injuredUntil -= ms;
 }
 

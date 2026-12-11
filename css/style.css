@@ -1680,3 +1680,47 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .mis-row.bless.on { background: #FFF4D2; border-color: #D9A93A; }
 .bless-lock { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
 .who-btn.sel { box-shadow: 0 0 0 3px #E0892B inset; background: #FFF4D2; }
+
+/* v0.53 Taverne: Kopfgeld-Brett, Wanderhändler, Expeditionen; Truhe: Tagesgeschenk */
+.bounty-list { display: flex; flex-direction: column; gap: 10px; }
+.bounty { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 2px solid var(--ink); border-radius: 6px 14px 8px 12px;
+  background: linear-gradient(180deg, #F7E7C4, #EFD8A8); box-shadow: 0 3px 0 rgba(60,40,30,.35); position: relative; transform: rotate(-.4deg); }
+.bounty:nth-child(2n) { transform: rotate(.5deg); }
+.bounty::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #B5523B; border: 2px solid var(--ink); }
+.bounty.boss { background: linear-gradient(180deg, #F5DDB8, #E8C190); }
+.bounty.ready { box-shadow: 0 0 0 3px var(--honey), 0 3px 0 rgba(60,40,30,.35); }
+.bounty.claimed { opacity: .6; }
+.bounty-pic { width: 64px; height: 64px; display: grid; place-items: center; border: 2px solid #8C6A4A; border-radius: 6px; background: #FBF1DA; overflow: hidden; }
+.bounty-pic img, .bounty-pic canvas { max-width: 58px; max-height: 58px; }
+.bounty-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.bounty-txt b { font-size: 16px; line-height: 1.15; }
+.bounty-txt small { font-size: 12px; color: #7A6050; font-weight: 700; }
+.bounty-tag { text-transform: uppercase; letter-spacing: .08em; font-size: 10px !important; color: #A2462F !important; }
+.bounty-bar { position: relative; height: 14px; border: 2px solid var(--ink); border-radius: 8px; background: #FFF8E6; overflow: hidden; margin-top: 2px; }
+.bounty-bar i { position: absolute; inset: 0 auto 0 0; background: var(--honey); }
+.bounty-bar span { position: relative; display: block; text-align: center; font-size: 10px; font-weight: 800; line-height: 10px; }
+.bounty-rw { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.bounty-stamp img { width: 52px; height: 52px; transform: rotate(-12deg); }
+.mis-row.trade { grid-template-columns: 48px 1fr auto; }
+.trade-pic { width: 46px; height: 46px; padding: 0; border: 2px solid var(--rc, #C8B48E); border-radius: 10px; background: #FFF8E6; display: grid; place-items: center; }
+.trade-pic img { width: 38px; height: 38px; }
+.mis-row.trade.sold { opacity: .5; }
+.trade-sold { font-size: 12px; font-weight: 800; color: #85727A; padding: 0 6px; }
+.exp-crew { display: flex; }
+.exp-crew > * + * { margin-left: -10px; }
+.mis-row.exp { grid-template-columns: 54px 1fr auto; }
+.exp-new { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border-style: dashed; }
+.exp-go { font-size: 26px; font-weight: 800; padding-right: 6px; }
+.exp-loot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; font-weight: 700; margin: 4px 0 8px; }
+.exp-start { width: 100%; margin-top: 10px; }
+.exp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.exp-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 2px solid var(--ink); border-radius: 12px; background: #FFFBF0; text-align: center; }
+.exp-tile img { width: 40px; height: 40px; }
+.exp-tile small { font-size: 12px; font-weight: 800; line-height: 1.15; }
+.gift-row { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 8px; margin-top: 10px; padding: 8px; border: 2px solid var(--ink); border-radius: 12px; background: #FFFBF0; }
+.gift-row.ready { background: #FFF1C9; box-shadow: 0 0 0 3px var(--honey); }
+.gift-row > div { display: flex; flex-direction: column; }
+.gift-row small { font-size: 12px; color: #85727A; font-weight: 700; }
+.gift-ico img { width: 44px; height: 44px; }
+.gift-row.ready .gift-ico img { animation: giftWiggle 2.4s ease-in-out infinite; }
+@keyframes giftWiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-8deg); } 90% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }

@@ -406,6 +406,9 @@ function winBattle(run) {
   // Auto-Kampf gibt keine Erfahrung (nur Gold und Beute)
   const xp = run.autoFight ? 0 : Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp * (1 + (run.xpBonus || 0)));
   const ev = [{ t: 'win', boss, xp, type }];
+  const hu = (run.hunt ||= { kills: {}, elite: 0 });
+  if (type === 'elite') hu.elite++;
+  if (boss) hu.boss = true;
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
   const ids = run.heroes.map((h) => h.id);
@@ -535,6 +538,7 @@ function applyHit(run, target, d, ev, element) {
     if (target.key) {
       run.battle.enemies = run.battle.enemies.filter((e) => e !== target);
       run.stats.kills++;
+      const hu = (run.hunt ||= { kills: {}, elite: 0 }); hu.kills[target.key] = (hu.kills[target.key] || 0) + 1; // Kopfgeld-Brett
       ev.push({ t: 'kill', ref, key: target.key });
     } else {
       if (run.angel && !run.angelUsed) { // Tempel-Segen: der erste Fall wird aufgefangen

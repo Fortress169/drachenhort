@@ -27,6 +27,8 @@ export function originText(it) {
     case 'mission': return `Von einer Mission mitgebracht · ${area}`;
     case 'daily': return 'Belohnung für die Tagesaufgaben';
     case 'forge': return `In der Schmiede geschmiedet · ${area}`;
+    case 'trader': return `Vom Wanderhändler gekauft · ${area}`;
+    case 'gift': return 'Tagesgeschenk aus der Schatztruhe';
     case 'fight': return `Nach einem Kampf gefunden · ${area}${hard}`;
     default: return area ? `Herkunft: ${area}` : '';
   }

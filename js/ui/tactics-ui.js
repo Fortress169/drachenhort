@@ -25,6 +25,7 @@ import { h, setText } from './dom.js';
 import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 import * as GM from '../game/gems.js';
+import * as TV from '../game/tavern.js';
 import * as FG from '../game/forge.js';
 import * as RS from '../game/research.js';
 
@@ -671,6 +672,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
     r.injured = res.down;
+    const hunted = TV.trackHunt(s, r);
+    if (hunted.length) toast(hunted.length > 1 ? `${hunted.length} Kopfgelder erfüllt – ab in die Taverne!` : `Kopfgeld erfüllt: ${TV.bountyText(hunted[0]).title} – ab in die Taverne!`, { duration: 3500 });
     if (r.phase === 'won') {
       r.firstClear = WD.grantFirstClear(s, r.area || 1, r.heroes.map((x) => x.id), r.hard);
       const opened = WD.recordBossWin(s, r.area || 1, r.hard);
