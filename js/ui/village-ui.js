@@ -3,6 +3,8 @@ import { TAC_VILLAGE as V, TAC_SUPPLIES, TAC_RECRUIT, TAC_EPOCHS, TAC_SPECIAL as
 import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
+import { ART_ICONS } from '../config/art.js';
+import { ico } from './ico.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -73,7 +75,10 @@ export function createVillageUI({ getState, persist, rerender }) {
   let tavTab = 'mis';
   const TAL_BG = { kraeuter: '#CFE8B8', feilscher: '#F6DC8A', spuren: '#E6D2B5', flink: '#C4E2F2', glueck: '#D8F0C2' };
   const whoName = (s, who) => (HEROES[who] ? HEROES[who].name : VL.workerName(s, who));
-  const mercPic = (m) => h('span', { class: 'merc-pic' }, MR.pics[m.pic || 0]);
+  // Porträt-Bild, solange es noch keins gibt: Emoji
+  const face = (m) => { const n = `merc-${m.talent}-${m.face}`; return ART_ICONS.includes(n) ? ico(n, 'face') : MR.pics[m.pic || 0]; };
+  const talIco = (t, key) => (ART_ICONS.includes('tal-' + key) ? ico('tal-' + key) : t?.icon || '');
+  const mercPic = (m) => h('span', { class: 'merc-pic' }, face(m));
   const whoPic = (s, who) => (HEROES[who] ? avatar(who, 30) : mercPic(VL.merc(s, who) || {}));
   const rewardText = (rw) => [rw.gold ? `${rw.gold} Gold` : '', rw.herbs ? `${rw.herbs} Kräuter` : '', rw.itemChance ? `${Math.round(rw.itemChance * 100)} % Teil` : '',
     rw.matChance ? `${Math.round(rw.matChance * 100)} % 🔶` : ''].filter(Boolean).join(' · ');
@@ -102,9 +107,9 @@ export function createVillageUI({ getState, persist, rerender }) {
       const t = MR.talents[x.talent] || {};
       return h('div', { class: 'merc-card ' + cls },
         h('span', { class: 'mc-lvl' }, `St. ${x.level}`),
-        h('span', { class: 'mc-pic', style: `background:${TAL_BG[x.talent] || '#F3E6C8'}` }, MR.pics[x.pic || 0]),
+        h('span', { class: 'mc-pic', style: `background:${TAL_BG[x.talent] || '#F3E6C8'}` }, face(x)),
         h('b', { class: 'mc-name' }, x.name),
-        h('span', { class: 'mc-tal' }, `${t.icon || ''} ${t.name || ''}`),
+        h('span', { class: 'mc-tal' }, talIco(t, x.talent), ` ${t.name || ''}`),
         h('small', { class: 'mc-text' }, t.text || ''),
         foot);
     };

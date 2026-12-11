@@ -72,7 +72,11 @@ ICONS = {
   'sym-leiste': ['dorf', 'karte', 'abenteuer', 'helden', 'tasche', 'staerke', 'erfahrung', 'einstellungen', 'aufgaben'],
   'sym-karte': ['kampf', 'elite', 'truhe', 'rast', 'ereignis', 'boss', 'gold', 'kraeuter', 'glutschuppe'],
   'sym-werte': ['lp', 'schaden', 'krit', 'schutz', 'tempo', 'aufsteigen', 'angeschlagen', 'steckbrief', 'erfolg'],
+  'sym-taverne': ['tal-kraeuter', 'tal-feilscher', 'tal-spuren', 'tal-flink', 'tal-glueck', 'soeldner', 'auftrag', 'neue-gesichter', 'stufe'],
 }
+# Söldner-Porträts: ein Blatt je Talent, 9 Gesichter → merc-<talent>-1 … -9
+for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
+  ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
 NO_SPILL = {'kraeuter'}  # eigenes Grün auf grünem Blatt
 
@@ -221,6 +225,8 @@ def main():
     f.write('// Erzeugt von tools/sprites.py – nicht von Hand ändern.\n')
     f.write('export const ART_SPRITES = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
     f.write('export const ART_BACKS = ' + json.dumps(backs, separators=(',', ':')) + ';\n')
+    have = sorted(n[:-4] for n in os.listdir(ico) if n.endswith('.png'))
+    f.write('export const ART_ICONS = ' + json.dumps(have, separators=(',', ':')) + ';\n')
 
 
 if __name__ == '__main__':

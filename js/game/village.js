@@ -193,18 +193,27 @@ function mercGainXp(s, mc, hours) {
   return mc.level > before ? mc.level : null;
 }
 const today = (now) => new Date(now).toDateString();
-function makeMercOffer(s, taken) {
+// Gesicht 1–9 je Talent (Porträt merc-<talent>-<face>), möglichst noch nicht vergeben
+function pickFace(s, talent, also = []) {
+  const used = [...s.village.mercs, ...(s.village.mercMarket?.offers || []), ...also].filter((m) => m.talent === talent).map((m) => m.face);
+  const free = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((f) => !used.includes(f));
+  return pick(free.length ? free : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+}
+function makeMercOffer(s, taken, also = []) {
   const top = Math.max(1, Math.ceil(mercCap(s) / 2)), lvl = rnd(Math.max(1, top - 2), top);
   const name = pick(MR.names.filter((n) => !taken.includes(n))) || pick(MR.names);
   taken.push(name);
-  return { id: 'merc' + Math.random().toString(36).slice(2, 9), name, level: lvl, xp: 0, talent: pick(Object.keys(MR.talents)), pic: rnd(0, MR.pics.length - 1) };
+  const talent = pick(Object.keys(MR.talents));
+  return { id: 'merc' + Math.random().toString(36).slice(2, 9), name, level: lvl, xp: 0, talent, face: pickFace(s, talent, also), pic: rnd(0, MR.pics.length - 1) };
 }
 // Markt: jeden Tag 3 neue Gesichter
 export function mercMarket(s, now = Date.now(), force = false) {
   const v = s.village;
   if (force || !v.mercMarket || v.mercMarket.day !== today(now)) {
-    const taken = v.mercs.map((m) => m.name);
-    v.mercMarket = { day: today(now), offers: Array.from({ length: MR.offers }, () => makeMercOffer(s, taken)) };
+    const taken = v.mercs.map((m) => m.name), offers = [];
+    v.mercMarket = null;
+    for (let i = 0; i < MR.offers; i++) offers.push(makeMercOffer(s, taken, offers));
+    v.mercMarket = { day: today(now), offers };
   }
   return v.mercMarket.offers;
 }
@@ -228,7 +237,8 @@ export function dismissMerc(s, id) {
 // Alte Spielstände: Söldner ohne Stufe/Talent, Missionen ohne Gebiet
 export function normalize(s) {
   const v = s.village;
-  for (const m of v.mercs) { m.level ||= 1; m.xp ||= 0; if (!MR.talents[m.talent]) m.talent = pick(Object.keys(MR.talents)); if (m.pic == null) m.pic = rnd(0, MR.pics.length - 1); }
+  for (const m of v.mercs) { m.level ||= 1; m.xp ||= 0; if (!MR.talents[m.talent]) m.talent = pick(Object.keys(MR.talents)); if (m.pic == null) m.pic = rnd(0, MR.pics.length - 1); if (!m.face) m.face = pickFace(s, m.talent); }
+  for (const o of v.mercMarket?.offers || []) if (!o.face) o.face = pickFace(s, o.talent);
   v.missions.offers = v.missions.offers.filter((o) => o.area); // alte Aushänge ohne Gebiet: neu würfeln
   for (const o of v.missions.active) o.area ||= 1;
 }

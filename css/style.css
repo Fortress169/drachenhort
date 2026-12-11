@@ -1393,3 +1393,7 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .mc-btn { min-height: 38px; font-size: 13px; padding: 0 6px; }
 .mc-away { font-size: 12px; font-weight: 800; color: #6D8A4E; min-height: 38px; display: flex; align-items: center; justify-content: center; }
 .tav-reroll { width: 100%; margin-top: 10px; }
+/* Söldner-Porträts */
+.merc-pic .ico.face, .mc-pic .ico.face { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.mc-pic { overflow: hidden; }
+.mc-tal .ico { width: 18px; height: 18px; vertical-align: -4px; }

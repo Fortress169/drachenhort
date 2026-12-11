@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.3
+- Söldner-Porträts vorbereitet: jeder Söldner bekommt ein festes Gesicht (1–9 je Talent, möglichst nicht doppelt). Sobald die Bilder da sind, ersetzen sie die Emojis.
+- tools/sprites.py: Blätter merc-<talent> (3×3) und sym-taverne (Talent-Symbole), art.js listet vorhandene Symbole (ART_ICONS).
+
 ## 0.39.2
 - Taverne mit Reitern (Aufträge · Söldner · Markt · Helden) statt langer Liste; Söldner als Karten mit Bild, Stufe, Talent und Erfahrungsbalken.
 
