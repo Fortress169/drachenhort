@@ -192,6 +192,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.43.5 Feedback „zu viel Text“ beim Aufstieg: heroes-ui levelUp mit .rank-tile-Kacheln (2 Spalten, actIco, Rang, skill-text rankGain = höchstens 2 knappe Gewinne).
 - v0.44.0 Gebiet-6-Gegner als Bild (drachling in FLYERS, koboldWaechter, schuppenkrieger, gierkiste; art.js ALIAS leer). sprites.py ICONS 'sym-meister' vorbereitet (a-schattentanz/-gottesurteil/-wildwuchs/-heldenballade, t-fizzwick/-sela/-nyx/-theo/-pip; Linde nutzt a-baer). Prompt-Seite: offen nur noch sym-meister + dinge-wetter/-gelaende.
 - v0.44.1 Letzte Bilder: sym-meister (NO_SPILL t-nyx, a-schattentanz), dinge-wetter (nebel/sturm/asche/lava) + dinge-gelaende (hang/spalte/geroell/knochen; geroell/knochen noch ungenutzt). Damit sind alle geplanten Bilder im Spiel.
+- v0.44.2: Gelände-Dinge (Schneehang, Eisspalte) freistehend neu.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

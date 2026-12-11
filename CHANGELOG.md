@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.44.2
+- Schneehang und Eisspalte neu gezeichnet: freistehend, nicht mehr abgeschnitten.
+
 ## 0.44.1
 - Gemalte Symbole für die 4 Meisterfähigkeiten und die Eigenheiten von Fizzwick, Sela, Nyx, Theo und Pip.
 - Wetter- und Gelände-Ereignisse (Nebel, Sturm, Asche, Lava, Schneehang, Eisspalte) als Bilder statt gezeichnet.
