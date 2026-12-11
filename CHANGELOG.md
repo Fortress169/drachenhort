@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.42.1
+- Helden stehen auf der Abenteuer-Seite und in der Vorbereitung mit mehr Abstand (über die ganze Breite).
+
 ## 0.42.0
 - Abenteuer-Seite: Truhe entfernt (steht im Dorf), Kopf = Steckbriefe | Titel | Aufgaben; Normal/Heldenmodus mit gemalten Symbolen.
 - Vorbereitung: Reserve als 4er-Raster (nichts läuft mehr aus dem Bild), Kacheln Duos/Kombos, Rucksack, Gegner mit gemalten Symbolen, Szene höher (46 %).

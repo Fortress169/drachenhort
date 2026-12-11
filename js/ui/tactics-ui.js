@@ -142,8 +142,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const gy = () => groundY ?? H * 0.74;
   const gap = () => Math.min(48, W * 0.115);
   // Heldenreihe nutzt die linke Hälfte ganz aus (entwickelte Helden sind breiter)
-  const hgap = () => Math.min(54, (W / 2 - 32) / 3.45);
-  const heroX = (slot) => W / 2 - hgap() * 0.45 - (slot - 1) * hgap();
+  // In der Vorbereitung gibt es keine Gegner: Helden verteilen sich über die ganze Breite
+  const isPrep = () => run()?.phase === 'prep';
+  const hgap = () => isPrep() ? Math.min(92, (W - 70) / 4) : Math.min(54, (W / 2 - 32) / 3.45);
+  const heroX = (slot) => isPrep() ? W / 2 + hgap() * 1.5 - (slot - 1) * hgap() : W / 2 - hgap() * 0.45 - (slot - 1) * hgap();
   const enemyX = (slot) => W / 2 + gap() * 0.62 + (slot - 1) * gap();
   const heroScale = () => Math.min(0.85, gap() / 52);
   const enemyScale = (e) => (TAC_ENEMIES[e.key].boss ? 1.05 : 0.78) * Math.min(1, gap() / 46) * (e.elite ? 1.12 : 1);
@@ -1155,7 +1157,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     groundY = Math.min(H - 54, Math.max(want, areaGround(r.area || 1, W, H, want)));
     const G = gy();
     // Mittellinie zwischen den Seiten
-    ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
+    if (!isPrep()) { ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]); }
   }
   function groundRing(x, G, color, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 3;

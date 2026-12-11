@@ -222,7 +222,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     }
     // Gruppe im Vordergrund
     const heroes = active(r) ? r.heroes : s.party.map((id) => ({ id }));
-    const gap = Math.min(58, W / 6), sc = Math.min(0.72, gap / 70);
+    const gap = Math.min(92, (W - 60) / 4), sc = 0.72;
     heroes.forEach((x, i) => {
       const hx = W / 2 + (heroes.length - 1) / 2 * gap - i * gap;
       ctx.save(); ctx.translate(hx, G + 3); ctx.scale(sc, sc);

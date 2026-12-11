@@ -183,6 +183,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.41.0 Söldner-Porträts + sym-taverne eingebaut (Porträts 192 px), mercs.names {f, m} + faces (Geschlecht je Gesicht), VL faceSex/nameSex; alter Markt mit unpassendem Gesicht wird neu gewürfelt.
 - v0.41.1 Feedback „entwickelte Helden zu eng“: tactics-ui hgap() eigener Heldenabstand (≤ 54, linke Hälfte), Form 2 im Kampf ×0.88.
 - v0.42.0 Feedback Vorbereitung/Abenteuer-Seite: Truhe nicht mehr auf der Abenteuer-Seite (nur Dorf), .home-head = Buch | Titel | Aufgaben, Reserve als 4er-Raster (.tac-prep .tac-reserve grid), Prep-Szene 46 %, Symbole statt Emojis in tac-mini und Modus-Knöpfen.
+- v0.42.1 Feedback „Abstände passen nicht“: Helden auf Abenteuer-Seite (home.js gap ≤ 92) und in der Vorbereitung (tactics-ui isPrep → ganze Breite, keine Mittellinie) weiter auseinander. Screenshots des Nutzers zeigten noch v0.41 (Cache).
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).
