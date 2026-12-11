@@ -14,7 +14,7 @@ import { statText } from '../game/items.js';
 import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
-import { drawHero, drawEnemy, heroArtId, INK } from './sprites.js';
+import { drawHero, drawEnemy, heroArtId, INK, groundShadow } from './sprites.js';
 import { drawProp } from './event-props.js';
 import { createSpellFx, FX_STYLE, FX_TIME } from './spell-fx.js';
 import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supplyIcon, badgeIcon, glyphIcon } from './icons.js';
@@ -1299,6 +1299,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       if (r.phase === 'chest') chestAt = null; else chestAt ??= t;
       const pose = r.phase === 'chest' ? 'zu' : t - chestAt < 0.25 ? 'oeffnet' : 'voll';
       if (pose !== 'zu') glowAt(x, G - 18, 60, 'rgba(255,214,110,');
+      groundShadow(ctx, x, G, 34);
       drawArt(ctx, 'truhe', pose, x, G, { breathe: false });
     } else if (type === 'chest') {
       const open2 = r.phase !== 'chest';
@@ -1323,6 +1324,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (hasArt('lagerfeuer')) {
       // KI-Bild: 4 Flammen-Bilder im Wechsel + Lichtschein + Funken
       glowAt(x, G - 18, 110 * (0.92 + Math.sin(t * 7) * 0.06), 'rgba(255,150,60,');
+      groundShadow(ctx, x, G, 40);
       drawArt(ctx, 'lagerfeuer', 'f' + (1 + Math.floor(t * 7) % 4), x, G, { breathe: false });
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 7; i++) {

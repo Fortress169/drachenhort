@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.1
+- Figuren und Dinge stehen fest auf dem Boden: weicher dunkler Kontaktschatten (Breite passend zum Bild) unter Helden, Gegnern, Truhe, Lagerfeuer und Ereignis-Dingen.
+- Höhlen-Hintergrund: Bodenlinie mitten auf die Bodenfläche gelegt (vorher an der hinteren Felskante).
+
 ## 0.33.0
 - Neue Bilder: Wren (Form 1), Höhlenfledermaus, Glibberschleim, Pilzling, Steingolem.
 - Truhe (zu → öffnet → voll Gold) und Lagerfeuer (flackernde Flammen) als Bilder.

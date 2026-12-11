@@ -1,6 +1,6 @@
 // Platzhalter-Figuren im Bilderbuch-Stil (Canvas). Alle Figuren stehen mit den Füßen auf y=0
 // und schauen nach rechts. Gegner werden beim Zeichnen gespiegelt.
-import { hasArt, drawArt } from './art.js';
+import { hasArt, drawArt, artBox } from './art.js';
 const FLYERS = new Set(['fledermaus', 'irrlicht', 'frostgeist', 'aschegeist']);
 import { ART_SPRITES } from '../config/art.js';
 export const INK = '#3B2A2F';
@@ -28,10 +28,16 @@ function tri(ctx, ax, ay, bx, by, cx, cy) { ctx.beginPath(); ctx.moveTo(ax, ay);
 function dot(ctx, x, y, r, c = INK) { circle(ctx, x, y, r); ctx.fillStyle = c; ctx.fill(); }
 export { ink, fillStroke, rr, circle, ellipse, tri, dot };
 
+// Weicher Kontaktschatten: dunkler Kern direkt unter den Füßen, nach außen auslaufend (Figur „steht“ auf dem Boden)
 export function groundShadow(ctx, x, y, w) {
-  ctx.fillStyle = 'rgba(59,42,47,.18)';
-  ellipse(ctx, x, y, w, w * 0.26); ctx.fill();
+  ctx.save(); ctx.translate(x, y + 1); ctx.scale(1, 0.3);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w);
+  g.addColorStop(0, 'rgba(14,10,20,.55)'); g.addColorStop(0.55, 'rgba(14,10,20,.32)'); g.addColorStop(1, 'rgba(14,10,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
+// Schattenbreite passend zum Bild (Fußbreite der Ruhe-Pose)
+export function artShadowW(id, min = 16, pose = 'ruhe') { const b = artBox(id, pose); return b ? Math.max(min, (b.r - b.l) * 0.42) : min; }
 
 // ---------- Helden ----------
 // Entwicklungs-Form je Held (setzt main.js aus dem Spielstand, damit nicht jede Stelle sie durchreichen muss)
@@ -48,7 +54,7 @@ export function drawHero(ctx, id, x, y, o = {}) {
     const t = o.t || 0, lx = x + (o.lunge || 0) * 14, sh = o.shake || 0;
     const plain = f >= 2 && !o.bear && artId === id;          // Form 2 ohne eigenes Bild: Leuchten wie bisher
     if (plain && !o.down) formAura(ctx, lx, y, t, f);
-    groundShadow(ctx, lx, y, 22);
+    if (!o.noShadow) groundShadow(ctx, lx, y, artShadowW(artId, 18));
     const pose = o.down ? 'boden' : o.pose || ((o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe');
     drawArt(ctx, artId, pose, lx + (Math.random() - 0.5) * 5 * sh, y, { t, breathe: o.breathe, white: o.white ?? (sh > 0.6 ? (sh - 0.6) * 2.5 : 0) });
     if (plain && !o.down) formMarks(ctx, lx, y, t, f);
@@ -530,8 +536,9 @@ export function drawEnemy(ctx, key, x, y, o) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x + (Math.random() - 0.5) * 7 * shake, y);
-  groundShadow(ctx, 0, 0, 20 * scale);
+  if (!hasArt(key)) groundShadow(ctx, 0, 0, 20 * scale);
   if (hasArt(key)) {
+    groundShadow(ctx, 0, 0, artShadowW(key) * scale * (FLYERS.has(key) ? 0.7 : 1));
     const m = ART_SPRITES[key], sh = o.shake || 0;
     ctx.scale(scale, scale);
     if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }

@@ -1,6 +1,6 @@
 // Gezeichnete Ereignis-Szenen (statt „?“): ein Gegenstand oder eine Figur, wo sonst die Gegner stehen.
 // drawProp(ctx, kind, x, G, t, o) – o.used: Ereignis ist entschieden, o.react: 1 → 0 nach der Wahl, o.good: gut/schlecht
-import { INK, drawEnemy } from './sprites.js';
+import { INK, drawEnemy, groundShadow, artShadowW } from './sprites.js';
 import { propArt, drawArt } from './art.js';
 
 const TAU = Math.PI * 2;
@@ -227,7 +227,7 @@ export function drawProp(ctx, kind, x, G, t, o = {}) {
   ctx.translate(x + dx, G + dy);
   // KI-Bild (Sammelblatt „dinge-…“), falls vorhanden
   const art = propArt(kind);
-  if (art) { if (o.used && !k) ctx.globalAlpha = 0.85; drawArt(ctx, art, kind, 0, 0, { t, breathe: false }); ctx.restore(); return; }
+  if (art) { groundShadow(ctx, 0, 0, artShadowW(art, 24, kind)); if (o.used && !k) ctx.globalAlpha = 0.85; drawArt(ctx, art, kind, 0, 0, { t, breathe: false }); ctx.restore(); return; }
   if (!f) { ctx.font = '44px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('❓', 0, -40); ctx.restore(); return; }
   shadow(ctx, 50);
   if (o.used && !k) ctx.globalAlpha = 0.85;
