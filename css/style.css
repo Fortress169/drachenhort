@@ -1659,3 +1659,6 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .set-card-head div { display: flex; flex-direction: column; }
 .set-card-head small { font-size: 12px; color: #85727A; }
 .set-list { display: flex; flex-direction: column; gap: 8px; }
+/* Schilder sitzen auf dem Fuß des eigenen Gebäudes statt darunter (überdeckten sonst das nächste Gebäude) */
+.vl-scene .vl-plate:not(.vl-epoch) { transform: translate(-50%, -38%); }
+.vl-scene .vl-plate:not(.vl-epoch):active { transform: translate(-50%, calc(-38% + 2px)); }

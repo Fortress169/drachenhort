@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.51.1 – Dorf: Schilder überdecken keine Gebäude mehr
+- Gebäude in der Dorfszene etwas kleiner, Namensschild sitzt am Fuß des eigenen Gebäudes, Schmiede-Bauplatz etwas tiefer.
+
 ## 0.51.0 – Schmiede und Magierturm ausgebaut
 - Innenansicht als Bild in jedem Gebäude (Schmiede, Turm, Tempel, Kräuterhütte, Taverne, Truhe).
 - Schmiede mit Reitern: Werkstatt, Verbessern, Edelsteine.

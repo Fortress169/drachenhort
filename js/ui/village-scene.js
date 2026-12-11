@@ -8,12 +8,12 @@ import { circle } from './sprites.js';
 export const SPOTS = {
   tempel:   { x: 0.285, y: 0.45 },
   taverne:  { x: 0.725, y: 0.365 },
-  plot0:    { x: 0.27, y: 0.63 },
+  plot0:    { x: 0.27, y: 0.645 },
   plot1:    { x: 0.735, y: 0.55 },
   kraeuter: { x: 0.26, y: 0.85 },
   truhe:    { x: 0.745, y: 0.92 },
 };
-const HOUSE_W = 0.34;  // größte Ausbaustufe so breit wie (Anteil der Bildbreite)
+const HOUSE_W = 0.3;   // größte Ausbaustufe so breit wie (Anteil der Bildbreite)
 const BACK = (epoch) => 'dorf' + Math.min(3, epoch + 1);
 const SIZE = () => ART_BACKS.dorf1 || { w: 1125, h: 2000 };
 
@@ -81,7 +81,7 @@ function drawDecor(ctx, L, d, t) {
 // Ganze Dorfszene: Hintergrund + Gebäude/Bauplätze. items: [{ spot, k, lvl, o }]. Gibt die Abbildung zurück.
 export function drawVillage(ctx, W, H, t, epoch, items) {
   const L = drawVillageBack(ctx, W, H, epoch);
-  const maxW = HOUSE_W * L.iw * L.s, maxH = 0.21 * L.ih * L.s;
+  const maxW = HOUSE_W * L.iw * L.s, maxH = 0.175 * L.ih * L.s;
   // Aushang am Weg neben der Taverne
   const ab = artBox('bauplatz', 'aushang');
   if (ab) place(ctx, 'bauplatz', 'aushang', L.ox + 0.46 * L.iw * L.s, L.oy + 0.335 * L.ih * L.s, (0.1 * L.iw * L.s) / (ab.r - ab.l));
