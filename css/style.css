@@ -1418,3 +1418,14 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .tac-mini .ico.in-text { width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
 .tac-mini small .ico.in-text { width: 1.5em; height: 1.5em; }
 .home-mode-btn .ico.in-text { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+/* v0.43 Gruppenstärke */
+#hud-power { padding-left: 8px; }
+.home-rec { align-self: center; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 800; border: 2px solid var(--ink); }
+.home-rec .ico { width: 18px; height: 18px; }
+.home-rec.ok, .wm-pow.ok { background: #CDE8B5; color: #2F5A1E; }
+.home-rec.mid, .wm-pow.mid { background: #F7E3A1; color: #7A5A0E; }
+.home-rec.low, .wm-pow.low { background: #F3C4BA; color: #8A2E22; }
+.wm-pow:empty { display: none; }
+.wm-pow { margin-top: 2px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.wm-pow { display: inline-flex; align-items: center; gap: 3px; }
+.wm-pow .ico { width: 14px; height: 14px; }

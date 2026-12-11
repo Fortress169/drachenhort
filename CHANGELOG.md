@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0
+- Gruppenstärke immer oben in der Kopfzeile (antippen erklärt).
+- Weltkarte und Abenteuer-Seite zeigen die empfohlene Stärke je Gebiet: grün = passt, gelb = knapp, rot = zu schwach.
+
 ## 0.42.1
 - Helden stehen auf der Abenteuer-Seite und in der Vorbereitung mit mehr Abstand (über die ganze Breite).
 

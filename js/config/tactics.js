@@ -403,11 +403,11 @@ export const TAC_RUN = {
 // Gebiete als Läufe. scale = Stärke der Gegner, reward = Gold-Faktor, xp = Erfahrungs-Faktor, Beute-Stufe = Gebiet − 1.
 // events: welche Ereignisse unterwegs vorkommen. Die übrigen Regeln (Bahnen, Raum-Gewichte …) stehen in TAC_RUN.
 export const TAC_AREAS = {
-  1: { name: 'Goblin-Höhlen', short: 'die Höhlen', level: '1–3', scale: { hp: 1, dmg: 1 }, reward: 1, xp: 1,
+  1: { name: 'Goblin-Höhlen', short: 'die Höhlen', level: '1–3', power: 280, scale: { hp: 1, dmg: 1 }, reward: 1, xp: 1,
     entry: TAC_RUN.entry, fights: TAC_RUN.fights, elites: TAC_RUN.elites, boss: TAC_RUN.boss, names: TAC_RUN.names,
     events: ['kritzeleien', 'goblin', 'pilze', 'lore', 'wuerfel', 'tropfstein', 'schrein', 'bruecke'],
     won: 'Brockenbauch ist besiegt, die Goblin-Höhlen sind frei.' },
-  2: { name: 'Nebelfriedhof', short: 'den Friedhof', level: '3–5', scale: { hp: 1.25, dmg: 1.15 }, reward: 1.5, xp: 1.8,
+  2: { name: 'Nebelfriedhof', short: 'den Friedhof', level: '3–5', power: 440, scale: { hp: 1.25, dmg: 1.15 }, reward: 1.5, xp: 1.8,
     entry: ['klapperskelett', 'klapperskelett', 'irrlicht'],
     fights: [
       ['klapperskelett', 'klapperskelett', 'skelettBogner'],
@@ -427,7 +427,7 @@ export const TAC_AREAS = {
              chest: ['Vergessenes Grab', 'Opferstock'], rest: ['Laternenschein', 'Stille Kapelle'], event: ['Flüsternder Stein', 'Nebelbank'], boss: ['Rasselbeins Thron'] },
     events: ['grabstein', 'gruft', 'nebel', 'geist', 'irrlicht', 'totengraeber', 'schrein', 'bruecke'],
     won: 'Rasselbein ist besiegt, der Nebel über dem Friedhof lichtet sich.' },
-  3: { name: 'Ork-Steppe', short: 'die Steppe', level: '5–7', scale: { hp: 1.5, dmg: 1.38 }, reward: 2.1, xp: 3,
+  3: { name: 'Ork-Steppe', short: 'die Steppe', level: '5–7', power: 570, scale: { hp: 1.5, dmg: 1.38 }, reward: 2.1, xp: 3,
     entry: ['orkRaufbold', 'wargReiter', 'wargReiter'],
     fights: [
       ['orkRaufbold', 'orkRaufbold', 'wargReiter'],
@@ -447,7 +447,7 @@ export const TAC_AREAS = {
              chest: ['Ork-Beutekiste', 'Händlerkarren'], rest: ['Wasserloch', 'Windschatten'], event: ['Rauchzeichen', 'Seltsamer Ort'], boss: ['Grimmzahns Zelt'] },
     events: ['orklager', 'wasserloch', 'sturm', 'karawane', 'adlerhorst', 'trommeln', 'schrein', 'bruecke'],
     won: 'Grimmzahn ist besiegt, seine Horde zerstreut sich in alle Winde.' },
-  4: { name: 'Frostgipfel', short: 'den Gipfel', level: '7–10', scale: { hp: 1.85, dmg: 1.78 }, reward: 2.8, xp: 4.5,
+  4: { name: 'Frostgipfel', short: 'den Gipfel', level: '7–10', power: 870, scale: { hp: 1.85, dmg: 1.78 }, reward: 2.8, xp: 4.5,
     entry: ['eiskobold', 'eiskobold', 'frostwolf'],
     fights: [
       ['frostwolf', 'frostwolf', 'eiskobold'],
@@ -467,7 +467,7 @@ export const TAC_AREAS = {
              chest: ['Eingefrorene Kiste', 'Verlassenes Bergcamp'], rest: ['Warme Quelle', 'Windstille Hütte'], event: ['Glitzern im Schnee', 'Steiler Grat'], boss: ['Glitzerkralles Hort'] },
     events: ['eisgrotte', 'quelle', 'spalte', 'schneemann', 'eisloch', 'lawine', 'schrein', 'bruecke'],
     won: 'Glitzerkralle ist besiegt! Der Hort glitzert – und der Gipfel gehört euch.' },
-  5: { name: 'Glutschlund', short: 'den Schlund', level: '12–20', scale: { hp: 5, dmg: 4.6 }, reward: 3.6, xp: 6,
+  5: { name: 'Glutschlund', short: 'den Schlund', level: '12–20', power: 1850, scale: { hp: 5, dmg: 4.6 }, reward: 3.6, xp: 6,
     entry: ['glutsalamander', 'glutsalamander', 'feuerkobold'],
     fights: [
       ['glutsalamander', 'glutsalamander', 'feuerkobold'],
@@ -488,7 +488,7 @@ export const TAC_AREAS = {
     events: ['lavafluss', 'esse', 'aschenregen', 'salamander', 'obsidian', 'geysir', 'schrein', 'bruecke'],
     material: 'glutschuppe',
     won: 'Glutmaul ist besiegt! Der Vulkan grollt nur noch leise.' },
-  6: { name: 'Drachenhort', short: 'den Hort', level: '15–20', scale: { hp: 8.5, dmg: 8 }, reward: 4.5, xp: 7,
+  6: { name: 'Drachenhort', short: 'den Hort', level: '15–20', power: 2500, scale: { hp: 8.5, dmg: 8 }, reward: 4.5, xp: 7,
     entry: ['drachling', 'koboldWaechter', 'drachling'],
     fights: [
       ['drachling', 'koboldWaechter', 'drachling'],
@@ -1322,6 +1322,8 @@ export const TAC_HARD = {
   unlock: 4,
   maxArea: 4,             // Heldenmodus gibt es (vorerst) nur für die Gebiete 1–4
   name: 'Heldenmodus', icon: '🔥',
+  // Empfohlene Gruppenstärke je Gebiet (Summe der 4 Helden, wie oben in der Kopfzeile)
+  power: { 1: 950, 2: 1400, 3: 1450, 4: 1900 },
   scale: { 1: { hp: 3.1, dmg: 2.8 }, 2: { hp: 3.2, dmg: 2.85 }, 3: { hp: 3.3, dmg: 2.9 }, 4: { hp: 3.6, dmg: 3.15 } },
   reward: 2,          // × Beute-Gold
   tierBonus: 1,       // Ausrüstung zählt wie 1 Gebiet weiter

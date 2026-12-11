@@ -164,6 +164,10 @@ export function evolve(s, id) {
 
 // Stärke eines Helden mit seiner jetzigen Ausrüstung
 export const power = (s, id) => { const st = stats(s, id); return heroPower(id, st.maxHp, st); };
+// Gruppenstärke = Summe der 4 Helden der aktuellen Gruppe
+export const partyPower = (s) => (s.party || []).filter((id) => s.heroes[id]).reduce((a, id) => a + power(s, id), 0);
+// Wie gut passt die Gruppe zu einer empfohlenen Stärke? ok ≥ 100 %, mid ≥ 80 %, low darunter
+export const powerFit = (have, need) => (!need ? '' : have >= need ? 'ok' : have >= need * 0.8 ? 'mid' : 'low');
 // Stärke-Gewinn, wenn der Held dieses Teil anlegt (0, wenn er es nicht tragen darf)
 export function gainOf(s, id, it) {
   if (!canWear(s, id, it)) return 0;

@@ -1,6 +1,6 @@
 // Abenteuer-Startseite = Karte des Gebiets. Spalten sind die Stufen 1-1 … 1-6, darin 1–3 Räume.
 // Dein Weg leuchtet; den nächsten Raum tippst du direkt an, START geht hinein. Nach jeder Stufe kommst du hierher zurück.
-import { TAC_RUN, TAC_ROOMS, TAC_ITEMS, TAC_HARD, TAC_MATERIALS } from '../config/tactics.js';
+import { TAC_RUN, TAC_AREAS, TAC_ROOMS, TAC_ITEMS, TAC_HARD, TAC_MATERIALS } from '../config/tactics.js';
 import { ENEMIES, HEROES } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -97,7 +97,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     infoEl.replaceChildren(...[
       // Steckbriefe links, Aufgaben rechts, Titel in der Mitte (die Truhe steht im Dorf)
       h('div', { class: 'home-head' }, bookBtn,
-        h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2)),
+        h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2), recEl(s, r)),
         questBtn),
       WD.hardOpen(s) && WD.hardArea(r.area) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, icoOr('kampf', '⚔️', 'in-text'), ' Normal'),
@@ -229,6 +229,14 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       drawHero(ctx, x.id, 0, 0, { t: t + i * 0.7, down: x.down });
       ctx.restore();
     });
+  }
+
+  // Empfohlene Gruppenstärke für dieses Gebiet, eingefärbt nach eigener Stärke
+  function recEl(s, r) {
+    const need = r.hard ? TAC_HARD.power?.[r.area || 1] : TAC_AREAS[r.area || 1]?.power;
+    if (!need) return null;
+    const have = HS.partyPower(s);
+    return h('span', { class: 'home-rec ' + HS.powerFit(have, need) }, icoOr('staerke', '💪', 'in-text'), ` ${have} / ${need}`);
   }
 
   return { el: root, draw, refresh: () => { infoKey = ''; } };

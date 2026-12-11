@@ -94,7 +94,16 @@ const goldEl = document.getElementById('gold'), herbsEl = document.getElementByI
 document.getElementById('hud-herbs').addEventListener('click', () => { show('dorf'); villageUI.openBuilding('kraeuter'); });
 document.getElementById('hud-gold').addEventListener('click', () => show('tasche'));
 document.getElementById('hud-gear').addEventListener('click', openSettings);
-function updateHud() { setText(goldEl, String(state.gold)); setText(herbsEl, String(state.herbs)); }
+const powerEl = document.getElementById('power');
+document.getElementById('hud-power').addEventListener('click', () => openModal({ title: 'Gruppenstärke', body: [
+  h('p', {}, 'Die Stärke deiner 4 Helden zusammen: Stufe, Fähigkeiten und Ausrüstung.'),
+  h('p', {}, 'Auf der Karte steht bei jedem Gebiet, wie viel es braucht: grün = passt, gelb = knapp, rot = zu schwach.')] }));
+let powerAt = 0;
+function updateHud() {
+  setText(goldEl, String(state.gold)); setText(herbsEl, String(state.herbs));
+  const now = performance.now();
+  if (now - powerAt > 500) { powerAt = now; setText(powerEl, String(HS.partyPower(state))); }
+}
 
 // ---------- Einstellungen ----------
 function openSettings() {

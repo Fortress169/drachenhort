@@ -4,11 +4,13 @@ import { TAC_AREAS } from '../config/tactics.js';
 import { AREAS, ENEMIES } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as WD from '../game/world.js';
+import * as HS from '../game/heroes.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { drawEnemy, drawHero, INK, circle, ellipse } from './sprites.js';
 import { drawImageArt } from './art.js';
 import { ART_BACKS } from '../config/art.js';
 import { h, setText } from './dom.js';
+import { ico } from './ico.js';
 
 // Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
 const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 }, 6: { x: 0.73, y: 0.06 } };
@@ -21,7 +23,7 @@ const IDS = [1, 2, 3, 4, 5, 6];
 export function createWorldMap({ getState, canTravel, travel, enter }) {
   const canvas = h('canvas', { class: 'vl-canvas' });
   const plates = Object.fromEntries(IDS.map((n) => [n, h('button', { class: 'wm-plate', onClick: () => pick(n) },
-    h('b', {}, ''), h('small', {}, ''), h('span', { class: 'wm-state' }, ''))]));
+    h('b', {}, ''), h('small', {}, ''), h('span', { class: 'wm-state' }, ''), h('span', { class: 'wm-pow' }, ''))]));
   const sceneEl = h('div', { class: 'vl-scene wm-scene' }, canvas, ...Object.values(plates));
   canvas.addEventListener('click', (ev) => {
     const r = canvas.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
@@ -49,7 +51,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     return [here ? 'here' : c ? 'done' : 'open', here ? '📍 Hier bist du' : c ? '✔ befreit' : ''];
   }
   function updatePlates(s) {
-    const k = JSON.stringify([s.progress, W, Hh]);
+    const pw = HS.partyPower(s), k = JSON.stringify([s.progress, W, Hh, pw]);
     if (k === key) return;
     key = k;
     const R = rad(W, Hh);
@@ -62,6 +64,10 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
       setText(p.children[0], `${n} · ${name(n)}`);
       setText(p.children[1], `Stufe ${level(n)}`);
       setText(p.children[2], txt);
+      // Empfohlene Gruppenstärke: grün = passt, gelb = knapp, rot = zu schwach
+      const need = ready(n) && WD.isOpen(s, n) ? TAC_AREAS[n].power : 0;
+      p.children[3].className = 'wm-pow ' + HS.powerFit(pw, need);
+      p.children[3].replaceChildren(...(need ? [ico('staerke', 'in-text'), ` ${need}`] : []));
     }
   }
 
