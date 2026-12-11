@@ -17,12 +17,15 @@ import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, heroArtId, INK } from './sprites.js';
 import { drawProp } from './event-props.js';
 import { createSpellFx, FX_STYLE, FX_TIME } from './spell-fx.js';
+import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph } from './icons.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
 import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
+// Emojis am Anfang von Szenen-Texten weglassen (die Szene nutzt gezeichnete Symbole)
+const noEmoji = (s) => String(s).replace(/^[^\p{L}\p{N}+\-−]+/u, '');
 const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
@@ -100,7 +103,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (h >= 0 && h < 0.45) {
       if (!pose) pose = 'getroffen';
       dx -= 8 * (1 - h / 0.45) * (f.dash ? 0 : 1);
-      if (h < 0.14) white = 1 - h / 0.14;
+      if (h < 0.12) white = 0.6 * (1 - h / 0.12);
     }
     return { dx: dx * dir, pose: pose || 'ruhe', white };
   }
@@ -188,7 +191,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
             f.dash = tgt && isMelee(ev.id) ? Math.max(10, Math.min(dist * 0.55, dist - gap() * 0.7)) : 10;
             for (let i = 0; i < 5; i++) sparks.push({ x: x + (Math.random() - 0.5) * 14, y: gy() - 2, vx: (Math.random() - 0.5) * 40 - (ev.ref.s === 'h' ? 30 : -30), vy: -20 - Math.random() * 30, life: 0.45, max: 0.45, color: 'rgba(214,196,160,.8)', size: 4, wait: 0.1, g: 40 });
           }
-          floatText(x, headY(ev.ref, r) - 22, (ev.icon ? ev.icon + ' ' : '') + ev.name, '#FBF3E0', 14, 1.1, true);
+          floatText(x, headY(ev.ref, r) - 22, ev.name, '#FBF3E0', 14, 1.1, true);
           actor = ev.ref; actId = ev.id; dur = Math.max(dur, lag ? 0.85 : 0.55);
           break;
         }
@@ -233,7 +236,11 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'combo': Q.track(getState(), 'combo');
           banner = { text: `⚡ Kombo: ${ev.name}!`, life: 1.3, max: 1.3, color: '#F2C14E' };
           rings.push({ x, y: gy() - 40, r: 8, max: 60, life: 0.6, maxLife: 0.6, color: '#F2C14E' }); dur = Math.max(dur, 0.6); break;
-        case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0);
+        case 'status': floatText(x, headY(ev.ref, r) - 28, noEmoji(ev.text), '#D8CCF0', 12, 1.0);
+          if (actStyle && actor && ev.ref && actor.s !== ev.ref.s && !hitN) {
+            spell.spawn(actStyle, { x0: xOf(r, actor), y0: gy() - 40, x1: x, y1: gy() - 34, gy: gy(), impact: lag, first: true, dir: actor.s === 'h' ? 1 : -1 });
+            prevHit = [x, gy() - 34];
+          }
           if (ev.ref?.s === 'h') spell.glimmer(x, gy(), /Schild|Wall|geschützt|🔆/.test(ev.text) ? '#BFE6F5' : '#F2C14E');
           if (/Eispanzer schmilzt/.test(ev.text)) { banner = { text: '🔥 Eispanzer geschmolzen!', life: 1.6, max: 1.6, color: '#F39237' }; dur = Math.max(dur, 0.9); }
           break;
@@ -290,7 +297,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   let actor = null, actId = null;
   const isMelee = (id) => !!id && !FX_STYLE[id];
   function floatText(x, y, text, color, size, life, still = false) {
-    texts.push({ x, y, text, color, size, life, max: life, vy: still ? -12 : -48, wait: still ? 0 : lag });
+    texts.push({ x, y, text: noEmoji(text), color, size, life, max: life, vy: still ? -12 : -48, wait: still ? 0 : lag });
   }
 
   // ---------- Eingabe ----------
@@ -1132,10 +1139,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.fillStyle = 'rgba(251,243,224,.35)'; ctx.fillText(n, x, y + 4);
   }
   function statusIcons(u, x, y) {
-    const icons = Object.keys(u.st).filter((k) => STATUS_ICON[k] && u.st[k]).map((k) => STATUS_ICON[k] + (STACKS.includes(k) ? u.st[k] : ''));
-    if (!icons.length) return;
-    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#FBF3E0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    icons.forEach((ic, i) => ctx.fillText(ic, x + (i - (icons.length - 1) / 2) * 18, y));
+    const ks = Object.keys(u.st).filter((k) => STATUS_BADGE[k] && u.st[k]);
+    if (!ks.length) return;
+    const r = 8, step = r * 2 + 4;
+    ks.forEach((k, i) => drawStatusBadge(ctx, k, x + (i - (ks.length - 1) / 2) * step, y, r, STACKS.includes(k) ? u.st[k] : 0));
   }
   function intentBubble(r, e, x, y) {
     const m = T.moveOf(e); if (!m) return;
@@ -1146,8 +1153,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(-14, -12, 28, 22, 8); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 15); ctx.lineTo(4, 10); ctx.fill();
-    ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(m.icon, 0, -1);
+    const gk = moveGlyph(m);
+    drawGlyph(ctx, gk, 0, -1, 8.5, danger ? '#FFF4E6' : gk === 'plus' ? '#4E9A3C' : gk === 'flame' ? '#E8722E' : gk === 'snow' ? '#4F9BD9' : gk === 'bolt' ? '#E0A82E' : gk === 'drop' ? '#5E9E3E' : gk === 'wisp' ? '#7FA6D6' : gk === 'hourglass' || gk === 'summon' || gk === 'up' ? '#8A5A2E' : '#5A4E60');
     ctx.restore();
   }
   // Aufgeladener Angriff: rotes Glühen hinter dem Gegner, Schild mit Namen, Gefahrenzone unter den Zielen

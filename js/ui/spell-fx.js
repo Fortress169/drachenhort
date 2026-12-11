@@ -34,6 +34,20 @@ const CAST = 0.1; // so lange holt der Werfer aus, dann fliegt das Geschoss
 
 const ELC = { feuer: '#F39237', eis: '#8ECAE6', blitz: '#F2C14E', licht: '#FFE58A', schatten: '#9B7FD1', poison: '#A7E07A', phys: '#E8E2D0' };
 const rnd = (a, b) => a + Math.random() * (b - a);
+// Weiche Wolken-Tupfer: einmal je Farbe vorgezeichnet (Mitte kräftig, Rand verlaufend, heller Glanz oben)
+const PUFF = new Map();
+function puffSprite(color) {
+  let c = PUFF.get(color); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = color; g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.fill();
+  const hl = g.createRadialGradient(24, 22, 2, 24, 22, 22); hl.addColorStop(0, 'rgba(255,255,255,.35)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = hl; g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createRadialGradient(32, 32, 4, 32, 32, 31); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.55, 'rgba(0,0,0,.75)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = m; g.fillRect(0, 0, 64, 64);
+  PUFF.set(color, c); return c;
+}
 
 export function createSpellFx() {
   let list = [], parts = [];
@@ -45,7 +59,9 @@ export function createSpellFx() {
       part({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up ?? 30), life: rnd(0.3, o.life ?? 0.55), color, size: rnd(2.5, o.size ?? 5), g: o.g ?? 220, glow: o.glow ?? true, wait: o.wait ?? 0, shape: o.shape || 'sq', drag: o.drag ?? 0 }); }
   }
   function puff(x, y, color, n, o = {}) {
-    for (let i = 0; i < n; i++) part({ x: x + rnd(-14, 14), y: y + rnd(-10, 10), vx: rnd(-25, 25), vy: rnd(-40, -10), life: rnd(0.5, o.life ?? 0.9), color, size: rnd(9, o.size ?? 16), g: -10, shape: 'puff', wait: o.wait ?? 0, drag: 1.5 });
+    const cols = Array.isArray(color) ? color : [color];
+    for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(20, o.spread ?? 60);
+      part({ x: x + rnd(-10, 10), y: y + rnd(-8, 8), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 - rnd(10, 35), life: rnd(0.7, o.life ?? 1.0), color: cols[i % cols.length], size: rnd(10, o.size ?? 17), g: -14, shape: 'puff', wait: (o.wait ?? 0) + i * (o.stagger ?? 0.02), drag: 2.2 }); }
   }
 
   // ---------- Effekte anlegen ----------
@@ -72,9 +88,9 @@ export function createSpellFx() {
       const k = p.life / p.max;
       ctx.save();
       if (p.glow) ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(1, k * 1.8) * (p.shape === 'puff' ? 0.55 : 1);
+      ctx.globalAlpha = p.shape === 'puff' ? Math.min(1, (1 - k) * 6, k * 1.6) * 0.85 : Math.min(1, k * 1.8);
       ctx.fillStyle = p.color;
-      if (p.shape === 'puff') { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.4 - k * 0.6), 0, Math.PI * 2); ctx.fill(); }
+      if (p.shape === 'puff') { const sz = p.size * (1.9 - k * 0.9); ctx.drawImage(puffSprite(p.color), p.x - sz, p.y - sz, sz * 2, sz * 2); }
       else if (p.shape === 'note') { ctx.font = `bold ${p.size}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(p.char || '♪', p.x, p.y); }
       else if (p.shape === 'shard') { ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.lineTo(p.size * 0.4, 0); ctx.lineTo(0, p.size); ctx.lineTo(-p.size * 0.4, 0); ctx.closePath(); ctx.fill(); }
       else { const s = p.size * (0.4 + 0.6 * k); ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
@@ -126,7 +142,7 @@ export function createSpellFx() {
         if (arrived) impactOnce(e, () => {
           if (S === 'rock') burst(e.x1, e.y1, '#9A8A76', 9, { glow: false, g: 300 });
           else if (S === 'shard') { for (let i = 0; i < 9; i++) part({ x: e.x1, y: e.y1, vx: rnd(-140, 140), vy: rnd(-160, 40), life: rnd(0.35, 0.6), color: '#CFEFFF', size: rnd(4, 8), g: 300, shape: 'shard', vr: rnd(-12, 12), glow: true }); }
-          else if (S === 'snowball') { burst(e.x1, e.y1, '#FFFFFF', 22, { glow: false, g: 260, size: 7 }); puff(e.x1, e.y1 + 10, 'rgba(240,250,255,.9)', 6); }
+          else if (S === 'snowball') { burst(e.x1, e.y1, '#FFFFFF', 22, { glow: false, g: 260, size: 7 }); puff(e.x1, e.y1 + 10, ['#F4FBFF', '#DDEFF8'], 7, { spread: 50 }); }
           else if (S === 'thorn') burst(e.x1, e.y1, '#8BD17A', 8, { g: 200 });
           e.done = true;
         });
@@ -143,7 +159,7 @@ export function createSpellFx() {
           ctx.fillStyle = '#FFF3C4'; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x + e.dir * 2, y - 2, r * 0.25, 0, Math.PI * 2); ctx.fill();
           for (let i = 0; i < (big ? 6 : 4); i++) part({ x: x + rnd(-4, 4), y: y + rnd(-4, 4), vx: rnd(-25, 25) - e.dir * 50, vy: rnd(-40, -5), life: rnd(0.25, 0.5), color: Math.random() < 0.5 ? '#F39237' : '#F2C14E', size: rnd(4, big ? 10 : 8), g: -60, glow: true });
-          if (Math.random() < 0.3) part({ x, y, vx: -e.dir * 20, vy: -20, life: 0.6, color: 'rgba(80,70,70,.8)', size: 7, g: -30, shape: 'puff', drag: 1 });
+          if (Math.random() < 0.3) part({ x, y, vx: -e.dir * 20, vy: -20, life: 0.6, color: '#5E5456', size: 6, g: -30, shape: 'puff', drag: 1 });
         }
         if (arrived) {
           // Explosion: wachsender Feuerball, Glut, Rauch
@@ -151,7 +167,7 @@ export function createSpellFx() {
           impactOnce(e, () => {
             burst(e.x1, e.y1, '#F2C14E', big ? 30 : (e.first ? 22 : 12), { vmax: big ? 260 : 200, g: 180, size: 7 });
             burst(e.x1, e.y1, '#F39237', big ? 16 : 8, { vmax: 120, g: 120, size: 7 });
-            puff(e.x1, e.y1 - 6, 'rgba(70,60,60,.85)', big ? 8 : 4, { wait: 0.08 });
+            puff(e.x1, e.y1 - 6, ['#5E5456', '#4A4244'], big ? 9 : 5, { wait: 0.08, life: 1.1, spread: 40 });
           });
           if (ex < D) { const q = ex / D, R = (big ? 64 : e.first ? 44 : 30) * (0.4 + 0.6 * Math.sqrt(q));
             ctx.save(); ctx.globalAlpha = 1 - q * q; glowBall(ctx, e.x1, e.y1, R * 0.6, 'rgba(255,250,210,1)', 'rgba(243,120,40,.9)'); glowBall(ctx, e.x1, e.y1, R * 0.3, 'rgba(255,255,240,1)', 'rgba(255,200,90,.8)'); ctx.restore(); }
@@ -213,8 +229,8 @@ export function createSpellFx() {
         break;
       }
       case 'shadow': {
-        impactOnce(e, () => { if (e.first) puff(e.x0, e.y0 + 6, 'rgba(60,40,90,.9)', 7); });
-        if (arrived && !e.hit2) { e.hit2 = true; puff(e.x1, e.y1, 'rgba(70,45,110,.9)', 6); burst(e.x1, e.y1, '#9B7FD1', 12, { g: 60, vmax: 170 }); }
+        impactOnce(e, () => { if (e.first) puff(e.x0, e.y0 + 6, ['#4A3470', '#5E4590'], 8, { spread: 40 }); });
+        if (arrived && !e.hit2) { e.hit2 = true; puff(e.x1, e.y1, ['#4A3470', '#6E55A8'], 7, { spread: 45 }); burst(e.x1, e.y1, '#9B7FD1', 12, { g: 60, vmax: 170 }); }
         const ex = t - e.fly;
         if (arrived && ex < 0.3) { const q = ex / 0.3; ctx.save(); ctx.translate(e.x1, e.y1); ctx.scale(-e.dir, 1);
           ctx.strokeStyle = `rgba(190,160,255,${1 - q})`; ctx.lineWidth = 6 * (1 - q) + 1.5; ctx.lineCap = 'round';
@@ -256,7 +272,7 @@ export function createSpellFx() {
           }
         }
         if (arrived) impactOnce(e, () => {
-          if (S === 'spores') puff(e.x1, e.y1, 'rgba(167,224,122,.8)', 6);
+          if (S === 'spores') puff(e.x1, e.y1, ['#A7E07A', '#8BC965', '#C4EE9E'], 8, { size: 14, spread: 45 });
           else if (S === 'ghost') burst(e.x1, e.y1, '#CFE6FF', 10, { g: -40, vmax: 90 });
           else for (let i = 0; i < 3; i++) part({ x: e.x1 + rnd(-10, 10), y: e.y1 - 10, vx: rnd(-30, 30), vy: rnd(-70, -40), life: 0.7, color: i % 2 ? '#F49AC1' : '#F2C14E', size: 22, shape: 'note', char: i % 2 ? '♫' : '♪' });
           e.done = true;
@@ -281,7 +297,12 @@ export function createSpellFx() {
         }
         if (S === 'storm' && t < e.fly + 0.3) for (let i = 0; i < 2; i++) { const a = t * 10 + i * Math.PI; part({ x: e.x1 + Math.cos(a) * 20, y: e.y1 + Math.sin(a) * 10, vx: -Math.sin(a) * 60, vy: -30, life: 0.3, color: '#EFE6D2', size: 4, glow: false }); }
         if (arrived) impactOnce(e, () => {
-          if (S === 'smoke') puff(e.x1, e.y1, 'rgba(160,160,170,.85)', 9, { life: 1.1, size: 18 });
+          if (S === 'smoke') {
+            const ash = e.color && e.color !== '#E8E2D0';
+            glowPop(e.x1, e.y1);
+            puff(e.x1, e.y1 + 4, ash ? ['#6E6266', '#857A7C', '#5B5155'] : ['#C9C6D2', '#ADA9B8', '#E4E1EA', '#9893A6'], 14, { life: 1.5, size: 20, spread: 70, stagger: 0.025 });
+            puff(e.x1, e.gy - 6, ash ? ['#5B5155'] : ['#B5B1C0'], 5, { life: 1.2, size: 14, spread: 90 });
+          }
           else if (S === 'wave') burst(e.x1, e.gy - 10, '#F39237', 14, { vmax: 160, up: 120 });
           else if (S === 'rainFire') burst(e.x1, e.y1, '#F2C14E', 8, { g: 200 });
           else if (S === 'roar') burst(e.x1, e.y1, '#F2E2C0', 6, { glow: false, g: 100 });
@@ -293,6 +314,7 @@ export function createSpellFx() {
     }
   }
 
+  function glowPop(x, y) { part({ x, y, vx: 0, vy: 0, life: 0.18, color: '#FFFFFF', size: 26, glow: true }); }
   // Heilen: grüne Lichtsäule und aufsteigende Funken
   function heal(x, gy, impact = 0) {
     list.push({ style: 'healcol', t: -impact, x1: x, gy, done: false });
