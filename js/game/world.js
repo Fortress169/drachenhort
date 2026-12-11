@@ -16,6 +16,9 @@ export function normalize(s) {
   const p = s.progress, top = Math.max(0, ...Object.keys(p.cleared || {}).filter((k) => p.cleared[k] > 0).map(Number));
   p.unlocked = Math.min(TAC_MAX_AREA, Math.max(p.unlocked || 1, top + 1));
   s.materials ||= {};
+  s.gems ||= {};
+  // v0.50: Edelsteine kommen dazu – vorhandene epische und legendäre Teile bekommen einmalig ihre Sockel
+  if (!s.gemsInit) { s.gemsInit = 1; for (const it of s.items || []) if (it.rarity >= 3 && !it.sockets) { it.sockets = it.rarity >= 4 ? 2 : 1; it.gems = []; } }
 }
 export function setHard(s, on) {
   if (!hardOpen(s) || runActive(s)) return false;

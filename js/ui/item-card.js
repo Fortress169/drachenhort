@@ -6,6 +6,7 @@ import { statList, STAT_INFO, reqLevel, sellValue, legendText, setLines } from '
 import { bossKey } from '../game/tactics.js';
 import { h } from './dom.js';
 import { ico, icoOr, itemIco } from './ico.js';
+import { socketRows } from './gem-ui.js';
 
 const SLOT_ICO = { waffe: 'p-waffe', helm: 'p-helm', ruestung: 'p-ruestung', amulett: 'p-amulett' };
 export const slotIco = (slot, cls = '') => icoOr(SLOT_ICO[slot], '', cls);
@@ -62,7 +63,7 @@ export function itemCard(s, it, { hero = null, gain = null } = {}) {
         h('small', {}, `${R.name}${it.set ? ' · Set' : ''} · ${TAC_ITEMS.slots[it.slot].name}`),
         it.hero ? h('small', { class: 'icard-who' }, `nur für ${HEROES[it.hero].name}`) : null)),
     h('div', { class: 'icard-req' + (tooLow ? ' bad' : '') }, `Benötigt Stufe ${req}`),
-    h('div', { class: 'icard-stats' }, rows),
+    h('div', { class: 'icard-stats' }, rows, socketRows(it)),
     legendText(it) ? h('div', { class: 'icard-legend' }, icoOr('set-bonus', '', 'icard-sico'), h('span', {}, legendText(it))) : null,
     it.set ? setBox(s, it.set, H.wearer(s, it.id) || hero) : null,
     cmp ? h('div', { class: 'icard-vs' }, 'verglichen mit ', h('b', { style: `color:${TAC_ITEMS.rarities[cmp.rarity].color}` }, cmp.name)) : null,

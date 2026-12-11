@@ -1603,3 +1603,25 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .doll-fig.aura4::after { content: '✦  ✧  ✦'; position: absolute; top: 18px; color: #F4C06A; font-size: 14px; letter-spacing: 6px; animation: sparkFloat 3s ease-in-out infinite; }
 .rar-4 { color: #E0892B; }
 .set-card.icard { --rc: #8A7A55; padding: 6px 10px 10px; }
+.tac-tile .tac-gem { width: 40px; height: 40px; }
+/* Edelsteine */
+.icard-stat.gem { color: #8FD8F0; }
+.icard-stat.socket { color: #7C7468; font-style: italic; }
+.gem-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.gem-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 6px; min-width: 52px; border-radius: 12px; border: 2px solid var(--ink); background: #FFF8E8; cursor: pointer; }
+.gem-chip small { font-weight: 800; font-size: 12px; line-height: 1; }
+.gem-chip .gem-chip-ico { width: 38px; height: 38px; }
+.gem-chip.big .gem-chip-ico { width: 44px; height: 44px; }
+.gem-chip.ready { box-shadow: 0 0 0 3px var(--moss); }
+.sock-list { display: flex; flex-direction: column; gap: 10px; }
+.sock-row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.05); }
+.sock-row .sock-ico { width: 44px; height: 44px; flex: 0 0 auto; }
+.sock-mid { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sock-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.gem-info p { margin: 0 0 10px; }
+.gem-cut { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.05); }
+.gem-cut-row { display: flex; align-items: center; gap: 8px; }
+.gem-cut-ico { width: 40px; height: 40px; }
+.gem-cut-ico.big { width: 54px; height: 54px; }
+.gem-forge { margin-top: 14px; }
+.gem-forge h3 { display: flex; align-items: center; gap: 6px; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.0
+- Edelsteine: Rubin (Schaden), Saphir (Schutz), Smaragd (Lebenspunkte), Topas (Krit) in 4 Güten. Fallen in Läufen (Kämpfe, Truhen, Elite, Boss), ab Gebiet 4 und im Heldenmodus öfter bessere.
+- Sockel: seltene Teile manchmal einer, epische und Set-Teile einer, legendäre zwei. Vorhandene epische/legendäre Teile bekommen ihre Sockel nachträglich.
+- Einsetzen kostenlos, Herausnehmen kostet etwas Gold (Stein bleibt). Verkaufte Teile geben ihre Steine zurück.
+- Schmiede: 3 gleiche Steine zu 1 besserem schleifen – Stufe 1 bis normale, Stufe 2 bis edle, Stufe 3 bis strahlende Steine; Sockel bohren.
+- Edelstein-Beutel in der Tasche, Sockel im Detailfenster.
+
 ## 0.49.0
 - Gebiets-Sets: jedes Gebiet hat ein Set aus Helm, Rüstung und Amulett (Grubenwerk, Totengräber, Wolfsjäger, Frostwacht, Obsidian, Drachenschuppe). Fällt bei Elite-Gegnern und Bossen des Gebiets.
 - Set-Bonus ab 2 und 3 Teilen; mit allen 3 Teilen schützt das Set den Träger vor der Gebiets-Regel (z. B. keine Dunkelheit, keine Kälte, keine Drachenfurcht).

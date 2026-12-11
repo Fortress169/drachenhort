@@ -1,6 +1,7 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, TAC_LEGENDARY, heroActionIds, formMult } from '../config/tactics.js';
-import { fits, sellValue, reqLevel, setBonus } from './items.js';
+import { fits, sellValue, reqLevel, setBonus, gemStats } from './items.js';
+import { returnGems } from './gems.js';
 import { heroPower, heroMods } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -49,15 +50,17 @@ export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0, speed: 0, leech: 0, heal: 0 }, el = {};
   const eq = equipped(s, id), sb = setBonus(eq), sp = {};
+  let hpPct = sb.stats.hpPct || 0;
   for (const it of eq) if (it) {
     for (const [k, v] of Object.entries(it.stats)) { if (k in st) st[k] += v; else el[k] = (el[k] || 0) + v; }
+    for (const [k, v] of Object.entries(gemStats(it))) { if (k === 'hpPct') hpPct += v; else st[k] += v; }
     if (it.legend) for (const [k, v] of Object.entries(TAC_LEGENDARY[it.legend]?.sp || {})) sp[k] = (sp[k] || 0) + v;
   }
   for (const [k, v] of Object.entries(sb.stats)) if (k in st) st[k] += v;
   const f = h.form || 1, fm = formMult(f);
   // Ab Stufe 11 bringt jede Stufe mehr (Kapitel 2)
   const lo = Math.min(L, 10) - 1, hi = Math.max(0, L - 10);
-  const maxHp = Math.round((d.hp * G.base * fm.hp * (1 + G.hpPerLevel * lo + G.hpPerLevel2 * hi) + st.hp) * (1 + (sb.stats.hpPct || 0)));
+  const maxHp = Math.round((d.hp * G.base * fm.hp * (1 + G.hpPerLevel * lo + G.hpPerLevel2 * hi) + st.hp) * (1 + hpPct));
   const inj = injured(s, id, now);
   return {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
@@ -157,7 +160,7 @@ export const wearer = (s, itemId) => Object.keys(s.equip).find((id) => Object.va
 export function sell(s, itemId) {
   const it = s.items.find((x) => x.id === itemId);
   if (!it || wearer(s, itemId)) return 0;
-  s.items = s.items.filter((x) => x !== it);
+  s.items = s.items.filter((x) => x !== it); returnGems(s, it);
   const g = sellValue(it); s.gold += g;
   return g;
 }

@@ -5,6 +5,7 @@
 import { TAC_MATERIALS, heroActionIds } from '../config/tactics.js';
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS, TAC_RULES } from '../config/tactics.js';
 import { rollDrop, specialDrop } from './items.js';
+import { rollGem } from './gems.js';
 import { elementMult } from '../config/content.js';
 
 export const RUN_VERSION = 5;
@@ -144,7 +145,9 @@ export function claimChest(run) {
   run.phase = 'map';
   const item = rollDrop('chest', run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
   if (item) { item.src = { k: 'chest', a: areaNo(run), hard: !!run.hard }; run.loot.items.push(item); }
-  run.result = { kind: 'chest', gold, supplies: gained, item };
+  const gem = rollGem('chest', areaNo(run), !!run.hard);
+  if (gem) (run.loot.gems ||= {})[gem] = (run.loot.gems[gem] || 0) + 1;
+  run.result = { kind: 'chest', gold, supplies: gained, item, gems: gem ? [gem] : [] };
   return [{ t: 'chest', supplies: gained }];
 }
 // Kampf beginnen (nach „Vor dem Kampf“)
@@ -166,7 +169,7 @@ export function settle(run) {
   if (run.settled || !['won', 'retreat', 'lost'].includes(run.phase)) return null;
   run.settled = true;
   const lost = run.phase === 'lost';
-  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], materials: lost ? {} : run.loot.materials || {}, down: run.heroes.filter((h) => h.down).map((h) => h.id) };
+  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], materials: lost ? {} : run.loot.materials || {}, gems: lost ? {} : run.loot.gems || {}, down: run.heroes.filter((h) => h.down).map((h) => h.id) };
 }
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
@@ -402,7 +405,9 @@ function winBattle(run) {
   // Entwicklungs-Material: selten vom Boss (nicht im Heldenmodus)
   const mk = boss && !run.hard && areaDef(run).material, material = mk && Math.random() < TAC_MATERIALS[mk].chance ? mk : null;
   if (material) (run.loot.materials ||= {})[material] = (run.loot.materials[material] || 0) + 1;
-  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, auto: !!run.autoFight, item, material };
+  const gems = [rollGem(type, areaNo(run), !!run.hard), boss ? rollGem(type, areaNo(run), !!run.hard) : null].filter(Boolean);
+  for (const g of gems) (run.loot.gems ||= {})[g] = (run.loot.gems[g] || 0) + 1;
+  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, auto: !!run.autoFight, item, material, gems };
   return ev;
 }
 

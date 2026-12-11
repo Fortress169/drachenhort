@@ -13,6 +13,8 @@ import { h } from './dom.js';
 import { ico, icoOr, actIco, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 import { itemCard, slotIco, setBox } from './item-card.js';
+import { openSockets, gemPouch } from './gem-ui.js';
+import * as GM from '../game/gems.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -322,10 +324,13 @@ export function createHeroUI({ getState, persist, rerender }) {
   function openItem(id, it) {
     const s = getState(), worn = H.wearer(s, it.id) === id, can = H.canWear(s, id, it) && fits(it, id);
     if (it.isNew) { delete it.isNew; persist(); }
-    const btns = worn ? [{ label: 'Wechseln', onClick: () => { setTimeout(() => pickItem(id, it.slot), 200); } }, { label: 'Ablegen', onClick: () => { H.unequip(s, id, it.slot); done(); } }, { label: 'Schließen' }]
-      : can ? [{ label: 'Schließen' }, { label: 'Anlegen', primary: true, onClick: () => wearIt(id, it) }] : [{ label: 'Schließen' }];
+    const sock = sockBtn(s, it);
+    const btns = worn ? [{ label: 'Wechseln', onClick: () => { setTimeout(() => pickItem(id, it.slot), 200); } }, ...sock, { label: 'Ablegen', onClick: () => { H.unequip(s, id, it.slot); done(); } }, { label: 'Schließen' }]
+      : can ? [...sock, { label: 'Schließen' }, { label: 'Anlegen', primary: true, onClick: () => wearIt(id, it) }] : [...sock, { label: 'Schließen' }];
     openModal({ className: 'item-modal', body: itemCard(s, it, { hero: id, gain: worn || !can ? null : gain(s, id, it) }), buttons: btns });
   }
+  // Knopf „Sockel“, wenn das Teil Sockel hat oder einer gebohrt werden kann
+  const sockBtn = (s, it) => (it.sockets || GM.canDrill(s, it) ? [{ label: it.sockets ? `Sockel (${(it.gems || []).filter(Boolean).length}/${it.sockets})` : 'Sockel bohren', onClick: () => { setTimeout(() => openSockets(s, it, done), 200); } }] : []);
   // Teil für einen Platz wählen
   function pickItem(id, slot) {
     const s = getState(), cur = H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(slot)];
@@ -358,6 +363,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const items = s.items.filter((it) => !H.wearer(s, it.id)).sort((a, b) => up.has(b.id) - up.has(a.id) || b.rarity - a.rarity || reqLevel(b) - reqLevel(a) || TAC_ITEMS.slotOrder.indexOf(a.slot) - TAC_ITEMS.slotOrder.indexOf(b.slot));
     const junk = H.sellable(s);
     return [
+      gemPouch(s, done),
       Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, 'Besondere Materialien'),
         Object.entries(TAC_MATERIALS).filter(([k]) => s.materials?.[k]).map(([k, m]) => h('div', { class: 'mat-row' },
           h('span', { class: 'mat-ico' }, icoOr(k, m.icon)), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, 'für die Entwicklung'))))) : null,
@@ -407,7 +413,7 @@ export function createHeroUI({ getState, persist, rerender }) {
             best ? h('i', { class: 'gain-best' }, ico('beste', 'in-text'), ' am meisten') : null);
         })),
         w ? h('p', { class: 'muted small' }, `Wenn du es jemand anderem gibst, legt ${HEROES[w].name} es ab.`) : null),
-      buttons: [...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],
+      buttons: [...sockBtn(s, it), ...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],
     });
   }
 

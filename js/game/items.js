@@ -1,5 +1,6 @@
 // Ausrüstung: Teile würfeln und ihre Werte berechnen. Reine Logik.
 import { TAC_ITEMS, TAC_ACTIONS, TAC_SETS, TAC_LEGENDARY, heroActionIds } from '../config/tactics.js';
+import { rollSockets, gemStats } from './gems.js';
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (l) => l[rnd(0, l.length - 1)];
@@ -32,6 +33,7 @@ export function makeItem({ rarity, tier = 1, level, slot, hero, heroIds = Object
     add({ [st]: e.v }, e.flat ? 1 : k * R.extraMult);
   }
   const item = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), slot, rarity, tier, level, stats, isNew: true };
+  const so = rollSockets(rarity); if (so) { item.sockets = so; item.gems = []; }
   if (slot === 'waffe') { item.hero = hero; item.name = TAC_ITEMS.weapons[item.hero][rarity >= 2 ? 1 : 0]; }
   else item.name = TAC_ITEMS.names[slot][Math.min(TAC_ITEMS.names[slot].length - 1, Math.max(0, rarity - 1))];
   return item;
@@ -104,6 +106,7 @@ export function statList(it) {
   return Object.entries(it.stats).filter(([k, v]) => v && STAT_INFO[k]).map(([k, v]) => ({ k, v, ico: STAT_INFO[k].ico, text: STAT_INFO[k].text(v), main: k in main }))
     .sort((a, b) => b.main - a.main);
 }
+export { gemStats };
 export const statText = (stats) => Object.entries(stats).filter(([k, v]) => v && STAT_INFO[k]).map(([k, v]) => STAT_INFO[k].text(v)).join(' · ');
 // Grober Wert zum Vergleichen
 const SP_SCORE = { boss: 60, critX: 40, elAll: 70, healAll: 40, execute: 60, partyArmor: 80, regen: 60, partyDmg: 80 };

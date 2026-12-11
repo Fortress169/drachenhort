@@ -4,7 +4,12 @@ import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import { ART_ICONS } from '../config/art.js';
-import { ico, icoOr, hasIco } from './ico.js';
+import { ico, icoOr, hasIco, itemIco } from './ico.js';
+import { slotIco } from './item-card.js';
+import { gemIco, openGem } from './gem-ui.js';
+import * as GM from '../game/gems.js';
+import { statText } from '../game/items.js';
+import { TAC_GEMS } from '../config/tactics.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -272,6 +277,16 @@ export function createVillageUI({ getState, persist, rerender }) {
   }
 
   // ---------- Schmiede ----------
+  // Edelsteine schleifen: 3 gleiche → 1 bessere; die Schmiede-Stufe begrenzt die Güte
+  function gemForge(s) {
+    const lv = VL.level(s, 'schmiede'), top = Math.max(1, ...Object.entries(TAC_GEMS.cutNeed).filter(([, n]) => lv >= n).map(([q]) => +q));
+    const QN = ['Splitter', 'normale Steine', 'edle Steine', 'strahlende Steine'];
+    const bag = GM.owned(s).filter(([k, n]) => n >= TAC_GEMS.combine && GM.parse(k).q < 4);
+    return h('div', { class: 'gem-forge' }, h('h3', {}, icoOr('schleifstein', '', 'h3-ico'), ' Edelsteine schleifen'),
+      h('p', { class: 'small' }, `${TAC_GEMS.combine} gleiche → 1 bessere. Auf dieser Stufe bis ${QN[top - 1]}.`),
+      bag.length ? h('div', { class: 'gem-grid' }, bag.map(([k, n]) => h('button', { class: 'gem-chip big' + (GM.canCut(s, k) ? ' ready' : ''), onClick: () => openGem(s, k, done) }, gemIco(k, 'gem-chip-ico'), h('small', {}, `×${n}`))))
+        : h('p', { class: 'muted small' }, `Noch keine ${TAC_GEMS.combine} gleichen Steine.`));
+  }
   function forgeCard() {
     const s = getState(), max = VL.forgeMax(s);
     const worn = new Map();
@@ -283,14 +298,15 @@ export function createVillageUI({ getState, persist, rerender }) {
       h('p', { class: 'small' }, `Jede Verbesserung: +${Math.round(SP.forge.step * 100)} % auf alle Werte des Teils. Höchstens +${max} auf dieser Stufe. Getragene Teile stehen oben; gewöhnliche Teile in der Tasche sind ausgeblendet.`),
       list.length ? h('div', { class: 'mis-list' }, list.map((it) => {
         const c = VL.forgeCost(it), can = VL.canForge(s, it), who = worn.get(it.id);
-        return h('div', { class: 'mis-row' }, who ? avatar(who, 30) : h('span', { class: 'mis-ico' }, TAC_ITEMS.slots[it.slot].icon),
+        return h('div', { class: 'mis-row' }, who ? avatar(who, 30) : h('span', { class: 'mis-ico' }, itemIco(it, slotIco(it.slot))),
           h('div', {}, h('b', { class: 'rar-' + it.rarity }, it.name), h('small', {}, `${R[it.rarity].name} · ${statTxt(it)}`)),
           h('button', { class: 'btn btn-primary mis-btn', disabled: !can || s.gold < c, onClick: () => { if (VL.forge(getState(), it.id)) { toast(`⚒️ ${it.name}`); done(); } } },
             can ? `+1 · ${c} G` : (it.plus || 0) >= SP.forge.maxPlus[SP.maxLevel] ? 'fertig' : 'Ausbau nötig'));
       })) : h('p', { class: 'muted small' }, 'Noch keine Ausrüstung da.'),
+      gemForge(s),
     ], `bis +${SP.forge.maxPlus[VL.level(s, 'schmiede') + 1] || max} je Teil`);
   }
-  const statTxt = (it) => Object.entries(it.stats).filter(([, v]) => v).map(([k, v]) => ({ dmg: `+${Math.round(v * 100)} % Schaden`, hp: `+${v} LP`, crit: `+${Math.round(v * 100)} % Krit`, armor: `−${Math.round(v * 100)} % Schaden` })[k]).join(' · ');
+  const statTxt = (it) => statText(it.stats);
 
   // ---------- Magierturm ----------
   function towerCard() {

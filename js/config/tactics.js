@@ -1199,6 +1199,27 @@ export const TAC_SETS = {
   6: { name: 'Drachenschuppe', items: { helm: 'Drachenhelm', ruestung: 'Drachenschuppen', amulett: 'Drachenauge' },
     2: { hpPct: 0.12 }, 3: { dmg: 0.12, ward: 'furcht' }, wardText: 'Der Träger erstarrt nie vor Angst' },
 };
+// Edelsteine: 4 Arten × 4 Güten (1 Splitter … 4 strahlend). Fallen in Läufen; 3 gleiche → 1 bessere in der Schmiede.
+// Die Schmiede-Stufe bestimmt, bis zu welcher Güte geschliffen werden kann (cutNeed[güte]).
+export const TAC_GEMS = {
+  kinds: {
+    rubin:   { name: 'Rubin',   stat: 'dmg',   v: [0.03, 0.05, 0.08, 0.12] },
+    saphir:  { name: 'Saphir',  stat: 'armor', v: [0.02, 0.03, 0.045, 0.065] },
+    smaragd: { name: 'Smaragd', stat: 'hpPct', v: [0.03, 0.05, 0.08, 0.12] },
+    topas:   { name: 'Topas',   stat: 'crit',  v: [0.02, 0.035, 0.05, 0.07] },
+  },
+  names: (n, q) => [`${n}splitter`, n, `Edler ${n}`, `Strahlender ${n}`][q - 1],
+  combine: 3,
+  cutNeed: { 2: 1, 3: 2, 4: 3 },         // Güte → nötige Schmiede-Stufe
+  cutCost: { 2: 20, 3: 60, 4: 150 },     // Gold fürs Schleifen
+  // Sockel beim Fund: selten 40 % einer, episch/Set einer, legendär zwei
+  sockets: { 2: 0.4, 3: 1, 4: 2 },
+  maxSockets: [0, 1, 1, 1, 2],           // höchstens, auch mit Bohren (je Seltenheit)
+  drillCost: 60,                         // × Gebiet des Teils
+  pullCost: [10, 25, 60, 120],           // Herausnehmen je Güte
+  drops: { fight: 0.12, chest: 0.35, elite: 0.5, boss: 1 },
+  better: { area: 4, chance: 0.25, hard: 0.5 },   // Chance auf Güte 2 (ab Gebiet 4 bzw. im Heldenmodus)
+};
 // Legendäre Waffen: je Held eine, mit eigener Eigenschaft. Nur vom Drachenhort-Boss und von Bossen im Heldenmodus.
 export const TAC_LEGENDARY = {
   chance: { boss6: 0.12, hardBoss: 0.06 },
