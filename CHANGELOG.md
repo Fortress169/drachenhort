@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.8
+- Gegner-Bilder: Ork-Schamane, Eiskobold, Frostwolf, Yeti, Frostgeist, Glutsalamander, Feuerkobold, Lavagolem, Aschegeist. Damit haben alle Gegner ein Bild.
+
 ## 0.33.7
 - Gegner-Bilder: Klapperskelett, Skelett-Bogner, Irrlicht, Grabwichtel (Friedhof), Ork-Raufbold, Warg-Reiter (Steppe).
 
