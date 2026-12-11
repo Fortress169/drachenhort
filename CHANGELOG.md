@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0 – Aufgeräumt
+- Stärke nur noch bei „Vor dem Kampf“ (nicht mehr oben in der Leiste und auf der Heldenseite).
+- Vorbereitung: nur Gruppe wählen und Rucksack packen; die Reihenfolge stellt man „Vor dem Kampf“ ein.
+- Weniger Erklärtexte: Tasche, Heldenseite, Helden-Raster, Gebäude, Weltkarte, Dorf-Schilder, START-Knopf.
+- Noch nicht angeworbene Helden als eine Kachel („3 weitere“).
+- Gesperrte Bauplätze erst, wenn die nächste Epoche sie freigibt.
+- Einstellungen ohne „Neue Grafik (Test)“ und „Erklärtexte“ (die gibt es nur noch in den ersten Läufen).
+- Alte gezeichnete Figuren, alte Ereignis-Zeichnungen und Daten vom alten Idle-Spiel entfernt.
+
 ## 0.33.8
 - Gegner-Bilder: Ork-Schamane, Eiskobold, Frostwolf, Yeti, Frostgeist, Glutsalamander, Feuerkobold, Lavagolem, Aschegeist. Damit haben alle Gegner ein Bild.
 

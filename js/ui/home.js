@@ -66,7 +66,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     openRun();
   }
   function startInfo(r) {
-    if (r.phase === 'prep') return ['START', 'Aufstellung und Rucksack packen'];
+    if (r.phase === 'prep') return ['START', ''];
     if (ENDED.includes(r.phase)) return ['WEITER', 'Abschluss des Laufs'];
     if (r.phase === 'map' && r.result) return ['WEITER', 'Belohnung abholen'];
     if (picking(r)) {

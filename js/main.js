@@ -18,8 +18,7 @@ import { openQuests } from './ui/quests-ui.js';
 import * as QS from './game/quests.js';
 import { avatar } from './ui/widgets.js';
 import { heroForms } from './ui/sprites.js';
-import { artSettings, preloadArt } from './ui/art.js';
-import { hintsOn } from './ui/hints.js';
+import { preloadArt } from './ui/art.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
@@ -28,7 +27,7 @@ WD.normalize(state); HS.normalize(state);
 // Entwicklungs-Formen für die Zeichnungen
 const syncForms = () => { for (const [id, x] of Object.entries(state.heroes)) heroForms[id] = x.form || 1; };
 syncForms();
-artSettings.on = !state.settings?.oldArt; preloadArt();
+preloadArt();
 addEventListener('art-ready', () => render(true));
 function persist() { HS.syncRun(state); syncForms(); Save.save(state); }
 
@@ -90,18 +89,12 @@ function openBestiary() {
   });
 }
 
-// ---------- Kopfzeile: Gold und Stärke ----------
-const goldEl = document.getElementById('gold'), powerEl = document.getElementById('power'), herbsEl = document.getElementById('herbs');
+// ---------- Kopfzeile: Gold und Kräuter ----------
+const goldEl = document.getElementById('gold'), herbsEl = document.getElementById('herbs');
 document.getElementById('hud-herbs').addEventListener('click', () => { show('dorf'); villageUI.openBuilding('kraeuter'); });
 document.getElementById('hud-gold').addEventListener('click', () => show('tasche'));
-document.getElementById('hud-power').addEventListener('click', () => toast('Stärke: Lebenspunkte und Schaden deiner Gruppe zusammen – ein grober Vergleichswert.', { duration: 3500 }));
 document.getElementById('hud-gear').addEventListener('click', openSettings);
-function power() {
-  const r = state.tactics;
-  if (T.isCurrentRun(r) && r.heroes.length && !['won', 'lost', 'retreat'].includes(r.phase)) return T.partyPower(r);
-  return state.party.reduce((s, id) => { const x = HS.stats(state, id); return s + T.heroPower(id, x.hp, x); }, 0);
-}
-function updateHud() { setText(goldEl, String(state.gold)); setText(herbsEl, String(state.herbs)); setText(powerEl, String(power())); }
+function updateHud() { setText(goldEl, String(state.gold)); setText(herbsEl, String(state.herbs)); }
 
 // ---------- Einstellungen ----------
 function openSettings() {
@@ -110,8 +103,6 @@ function openSettings() {
   const m = openModal({
     title: '⚙️ Einstellungen',
     body: h('div', { class: 'settings' },
-      h('button', { class: 'btn btn-secondary', onClick: () => { state.settings ||= {}; state.settings.hints = !hintsOn(state); persist(); m.close(); render(true); toast(hintsOn(state) ? 'Erklärtexte an' : 'Erklärtexte aus'); } }, `💡 Erklärtexte: ${hintsOn(state) ? 'an' : 'aus'}`),
-      h('button', { class: 'btn btn-secondary', onClick: () => { state.settings ||= {}; state.settings.oldArt = !state.settings.oldArt; artSettings.on = !state.settings.oldArt; preloadArt(); persist(); m.close(); render(true); toast(artSettings.on ? 'Neue Grafik an' : 'Alte Grafik an'); } }, `🎨 Neue Grafik (Test): ${state.settings?.oldArt ? 'aus' : 'an'}`),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); exportSave(); } }, '📤 Spielstand exportieren'),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); importSave(); } }, '📥 Spielstand importieren'),
       h('button', { class: 'btn btn-danger', onClick: () => { m.close(); confirmReset(); } }, 'Spielstand zurücksetzen'),

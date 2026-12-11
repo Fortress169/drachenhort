@@ -762,7 +762,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('p', {}, verdict[1])),
       foes,
       h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
-      hint(getState(), 'x') ? h('p', { class: 'tac-lead small' }, 'Aufstellung: zwei Plätze antippen zum Tauschen. Gegner antippen öffnet den Steckbrief.') : null,
+      hint(getState(), 'x') ? h('p', { class: 'tac-lead small' }, 'Zwei Plätze antippen zum Tauschen.') : null,
       slotsRow,
       h('div', { class: 'tac-foot' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); }),
       // Vor dem Kampf darf die Gruppe noch umkehren (der Kampf hat ja nicht begonnen)
@@ -774,16 +774,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   // ---------- Vorbereitung ----------
-  // Tippen auf einen Platz wählt ihn; ein zweiter Platz tauscht, ein Held aus der Reserve ersetzt.
+  // Hier wird nur die Gruppe gewählt: Platz antippen, dann einen Helden aus der Reserve. Die Reihenfolge stellt man „Vor dem Kampf“ ein.
   function prepTap(i) {
     if (i < 0) return;
-    if (prepPick < 0) prepPick = i;
-    else if (prepPick === i) prepPick = -1;
-    else { [prepIds[prepPick], prepIds[i]] = [prepIds[i], prepIds[prepPick]]; prepPick = -1; }
+    prepPick = prepPick === i ? -1 : i;
     pos.clear(); ctrlKey = '';
   }
   function prepReserve(id) {
-    if (prepPick < 0) { info = { title: HEROES[id].name, text: 'Tippe zuerst einen Platz an, dann diesen Helden – er tauscht mit ihm.' }; ctrlKey = ''; return; }
+    if (prepPick < 0) { info = { title: HEROES[id].name, text: 'Tippe zuerst einen Helden der Gruppe an, dann diesen hier.' }; ctrlKey = ''; return; }
     prepIds[prepPick] = id; prepPick = -1; pos.clear(); ctrlKey = '';
   }
   function prepPanel(r, big) {
@@ -809,9 +807,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       body: h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => { m.close(); openLore(k); } }, enemyMini(k), h('span', {}, ENEMIES[k].name)))),
       buttons: [{ label: 'Schließen' }] }); } }, h('span', {}, `👁 Gegner hier (${areaFoes().length}) · Steckbriefe`), h('i', {}, '›'));
     return h('div', { class: 'tac-panel' },
-      h('p', { class: 'tac-lead' }, h('b', {}, 'Aufstellung'), hint(getState(), ' · Platz 1 steht vorne. Tippe zwei Plätze zum Tauschen – oder einen Platz und dann einen Helden aus der Reserve.')),
+      h('p', { class: 'tac-lead' }, h('b', {}, 'Gruppe')),
       slotsRow, resRow, teamBox(prepIds),
-      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene Helden starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP. Tausche sie gegen die Reserve oder heile sie im Tempel (Dorf).`) : null,
+      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
       bagSum, bagOpen ? bag : null,
       foesSum,
       h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => beginFromPrep(r))));

@@ -827,14 +827,13 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px; color: var(--parchment);
   padding: calc(var(--safe-top) + 6px) 10px 8px; background: var(--night); border-bottom: 2px solid var(--ink);
 }
-.hud-res, .hud-power {
+.hud-res {
   display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 14px 4px 6px; border-radius: 999px;
   background: var(--night-2); border: 2px solid var(--ink); color: var(--parchment); font: inherit; font-size: 17px; font-weight: 800;
 }
-.hud-power { padding-left: 12px; }
-.hud-power b, .hud-res b { color: var(--honey); }
+.hud-res b { color: var(--honey); }
 .hud-gear { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ink); background: var(--night-2); font-size: 20px; }
-.hud button:active, .hud-power:active { transform: scale(.95); }
+.hud button:active { transform: scale(.95); }
 
 .tab-ico { font-size: 22px; line-height: 1; filter: grayscale(.6); opacity: .75; }
 .tabbar button.active .tab-ico { filter: none; opacity: 1; }
@@ -1327,3 +1326,8 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-pop.room .tac-foe { min-width: 0; }
 .tac-pop.room .tac-foe span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; }
 .tac-pop.room .tac-vs b { font-size: 26px; }
+
+/* v0.34 Aufräumen */
+.vl-plate small:empty { display: none; }
+.vl-plate[hidden] { display: none; }
+.wm-state:empty { display: none; }

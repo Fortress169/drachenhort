@@ -32,8 +32,7 @@ export function createVillageUI({ getState, persist, rerender }) {
           h('b', {}, '⬆ Ausbauen'), h('small', {}, s.gold >= cost ? `${cost} Gold` : `${cost} Gold · fehlen ${cost - s.gold}`)))
       : h('div', { class: 'bld-upbox max' }, h('b', {}, '★ Höchste Stufe erreicht'));
     return h('div', { class: 'card bld' },
-      h('div', { class: 'bld-head' }, h('span', { class: 'bld-ico' }, B(k).icon),
-        h('div', {}, h('b', {}, B(k).name, ' ', stars), h('small', {}, `Stufe ${lvl} · ${B(k).desc}`))),
+      h('div', { class: 'bld-head' }, h('div', {}, h('b', {}, `Stufe ${lvl} `, stars), h('small', {}, B(k).desc))),
       up,
       ...body);
   }
@@ -48,7 +47,7 @@ export function createVillageUI({ getState, persist, rerender }) {
         h('div', { class: 'chest-fill' }, h('i', { style: `width:${Math.round(100 * c.hours / cap)}%` })),
         h('small', {}, c.full ? `Voll! (${cap} Std.)` : `${num(c.hours)} / ${cap} Std.`)),
       h('p', { class: 'chest-loot' }, `💰 ${c.gold} Gold · ⭐ ${c.xp} EP · 🌿 ${c.herbs} Kräuter`),
-      h('p', { class: 'muted small' }, `Je Stunde: ${num(r.gold)} Gold, ${num(r.xp)} EP für jeden in der Gruppe, ${num(r.herbs)} Kräuter.${s.progress.bossKills ? ' (+50 % seit dem Sieg über Brockenbauch)' : ' Nach dem ersten Boss-Sieg +50 %.'}`),
+      h('p', { class: 'muted small' }, `Je Stunde: ${num(r.gold)} Gold, ${num(r.xp)} EP, ${num(r.herbs)} Kräuter`),
       h('button', { class: 'btn btn-primary', disabled: !c.gold && !c.xp && !c.herbs, onClick: () => collect() }, 'Abholen'),
     ], `+${Math.round((k1 / k0 - 1) * 100)} % Ertrag, +${V.chest.capPerLevel} Std. Platz`);
   }
@@ -94,7 +93,7 @@ export function createVillageUI({ getState, persist, rerender }) {
       active.length ? h('div', { class: 'mis-list' }, active) : h('p', { class: 'muted small' }, 'Niemand ist unterwegs.'),
       h('p', { class: 'sub' }, 'Aushang'),
       h('div', { class: 'mis-list' }, offers),
-      !free.length ? h('p', { class: 'muted small' }, 'Missionen machen nur Helden, die nicht in der Gruppe sind, und Söldner. Missionen geben Gold und Kräuter, aber keine Erfahrung.') : null,
+      !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man nur Helden außerhalb der Gruppe und Söldner.') : null,
       heroOffers(s),
       h('p', { class: 'sub' }, `Söldner (${mercs.length}/${mmax})`),
       mercs.length ? h('p', { class: 'small' }, mercs.map((x) => `🧑‍🌾 ${x.name}${VL.busy(s, x.id) ? ' (unterwegs)' : ''}`).join(' · ')) : null,
@@ -262,7 +261,7 @@ export function createVillageUI({ getState, persist, rerender }) {
   canvas.addEventListener('click', (ev) => {
     const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
     let best = null, bd = 0.2;
-    for (const k of ORDER) { const sp = SPOTS[k], d = Math.hypot(px - sp.x, (py - (sp.y - 0.1)) * 0.8); if (d < bd) { bd = d; best = k; } }
+    for (const k of ORDER) { if (plates[k].hidden) continue; const sp = SPOTS[k], d = Math.hypot(px - sp.x, (py - (sp.y - 0.1)) * 0.8); if (d < bd) { bd = d; best = k; } }
     if (best) openBuilding(onPlot(getState(), best) || best);
   });
   function openBuilding(k) { view = k; rerender(); }
@@ -307,25 +306,26 @@ export function createVillageUI({ getState, persist, rerender }) {
     const sc = Math.min(W / 345, Hh / 600);
     for (const k of ORDER) {
       const sp = SPOTS[k], b = onPlot(s, k), p = plates[k];
-      if (!b) { // leerer Bauplatz
-        const i = +k[4], locked = i >= VL.plots(s);
+      if (!b) { // leerer Bauplatz (gesperrte erst zeigen, wenn die nächste Epoche sie freigibt)
+        const i = +k[4], locked = i >= VL.plots(s), hide = locked && i >= (VL.nextEpoch(s)?.plots ?? 0);
+        p.hidden = hide; if (hide) continue;
         drawBuilding(ctx, 'plot', 0, W * sp.x, Hh * sp.y, sc * sp.s, t, { locked, ready: !locked });
         setText(p.querySelector('b'), locked ? '🔒 Bauplatz' : '🏗️ Bauplatz');
-        setText(p.querySelector('small'), locked ? `ab der ${TAC_EPOCHS.find((e) => e.plots > i).name}` : 'frei – was bauen?');
+        setText(p.querySelector('small'), locked ? `ab der ${TAC_EPOCHS.find((e) => e.plots > i).name}` : 'frei');
         setText(p.querySelector('i'), locked ? '' : '!'); p.classList.toggle('alert', !locked); p.classList.remove('canup'); p.classList.toggle('locked', locked);
         continue;
       }
-      p.classList.remove('locked');
+      p.classList.remove('locked'); p.hidden = false;
       drawBuilding(ctx, b, VL.level(s, b), W * sp.x, Hh * sp.y, sc * sp.s * (b === 'turm' ? 0.85 : 1), t + sp.x * 3, looks(s, b, now));
-      const [txt, badge] = status(s, b, now);
+      const [, badge] = status(s, b, now);
       setText(p.querySelector('b'), `${B(b).icon} ${B(b).name}`);
-      setText(p.querySelector('small'), `Stufe ${VL.level(s, b)} · ${txt}`);
+      setText(p.querySelector('small'), `Stufe ${VL.level(s, b)}`);
       const c = VL.upgradeCost(s, b), canUp = c != null && s.gold >= c;
       setText(p.querySelector('i'), badge || (canUp ? '⬆' : '')); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);
     }
     const cur = VL.epochDef(s), next = VL.nextEpoch(s), ready = VL.canAdvance(s);
     setText(epochPlate.querySelector('b'), `${cur.icon} ${cur.name}`);
-    setText(epochPlate.querySelector('small'), next ? (ready ? `bereit für die ${next.name}!` : `nächstes Ziel: ${next.name}`) : 'ganz oben');
+    setText(epochPlate.querySelector('small'), ready ? `bereit für die ${next.name}!` : '');
     setText(epochPlate.querySelector('i'), ready ? '⬆' : ''); epochPlate.classList.toggle('canup', ready);
   }
   function tab() {

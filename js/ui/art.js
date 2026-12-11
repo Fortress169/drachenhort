@@ -1,10 +1,9 @@
-// Bild-Grafik (KI-Sprites aus tools/sprites.py). Fällt auf die Code-Figuren zurück, solange ein Bild fehlt oder noch lädt.
+// Bild-Grafik (KI-Sprites aus tools/sprites.py). Solange ein Bild noch lädt, wird es einfach nicht gezeichnet.
 import { ART_SPRITES, ART_BACKS } from '../config/art.js';
 
 const BASE = './assets/';
 const imgs = {}, flash = {};
 let readyT = 0;
-export const artSettings = { on: true };
 
 function load(id) {
   if (imgs[id] !== undefined) return imgs[id];
@@ -22,13 +21,13 @@ function whiteCopy(im) {
   g.globalCompositeOperation = 'source-in'; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
   return c;
 }
-export function preloadArt() { if (artSettings.on) for (const id of [...Object.keys(ART_SPRITES), ...Object.keys(ART_BACKS)]) load(id); }
+export function preloadArt() { for (const id of [...Object.keys(ART_SPRITES), ...Object.keys(ART_BACKS)]) load(id); }
 
 // Ereignis-Ding: in welchem Sammelblatt (id beginnt mit „dinge-“) steckt diese Pose?
 const PROP_SHEET = {};
 for (const [id, m] of Object.entries(ART_SPRITES)) if (id.startsWith('dinge-')) for (const p of m.poses) PROP_SHEET[p] = id;
 export const propArt = (kind) => { const id = PROP_SHEET[kind]; return id && hasArt(id) ? id : null; };
-export const hasArt = (id) => artSettings.on && !!ART_SPRITES[id] && !!load(id);
+export const hasArt = (id) => !!ART_SPRITES[id] && !!load(id);
 // Umriss einer Pose in Spiel-Einheiten relativ zum Fußpunkt: { l, t, r, b }
 export function artBox(id, pose = 'ruhe') {
   const m = ART_SPRITES[id]; if (!m) return null;
@@ -71,7 +70,7 @@ function backFit(m, W, H, G) {
 }
 export function drawBackArt(ctx, id, W, H, G) {
   const m = ART_BACKS[id];
-  if (!artSettings.on || !m) return false;
+  if (!m) return false;
   const im = load(id);
   if (!im) return false;
   const f = backFit(m, W, H, G);
@@ -81,5 +80,5 @@ export function drawBackArt(ctx, id, W, H, G) {
 // Wo liegt die Bodenlinie des Bildes wirklich (bei hohen Szenen tiefer als gewünscht)? null = kein Bild
 export function backGroundY(id, W, H, G) {
   const m = ART_BACKS[id];
-  return artSettings.on && m ? backFit(m, W, H, G).ground : null;
+  return m ? backFit(m, W, H, G).ground : null;
 }

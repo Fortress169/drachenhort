@@ -39,10 +39,10 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
   const ready = (n) => !!TAC_AREAS[n] && WD.AREA_IDS.includes(n);
 
   function info(s, n) {
-    if (!ready(n)) return ['soon', '❄️ kommt bald'];
-    if (!WD.isOpen(s, n)) return ['locked', `🔒 Besiege ${ENEMIES[bossOf(n - 1)].name}`];
+    if (!ready(n)) return ['soon', 'kommt bald'];
+    if (!WD.isOpen(s, n)) return ['locked', ''];
     const c = WD.cleared(s, n), here = (s.progress.area || 1) === n;
-    return [here ? 'here' : c ? 'done' : 'open', (here ? '📍 Hier bist du · Tippen: betreten' : '▶ Hierhin reisen') + (c ? ` · ✔ ${c}× befreit` : ' · 🏆 Erstsieg-Bonus')];
+    return [here ? 'here' : c ? 'done' : 'open', here ? '📍 Hier bist du' : c ? '✔ befreit' : ''];
   }
   function updatePlates(s) {
     const k = JSON.stringify([s.progress, W, Hh]);
@@ -56,7 +56,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
       p.style.top = `${sp.y * Hh}px`;
       if (left) { p.style.left = `${sp.x * W + R + 6}px`; p.style.right = ''; } else { p.style.right = `${W - sp.x * W + R + 6}px`; p.style.left = ''; }
       setText(p.children[0], `${n} · ${name(n)}`);
-      setText(p.children[1], `Stufe ${level(n)} · Boss ${ENEMIES[bossOf(n)].name}`);
+      setText(p.children[1], `Stufe ${level(n)}`);
       setText(p.children[2], txt);
     }
   }

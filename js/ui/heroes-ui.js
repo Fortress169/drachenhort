@@ -11,7 +11,6 @@ import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { openModal, toast } from './modal.js';
-import { hint } from './hints.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -64,10 +63,16 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
         h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
-    }), ...TAC_ROSTER.filter((id) => !H.owned(s, id)).map((id) => h('button', { class: 'hero-tile locked',
-      onClick: () => toast(H.recruitInfo(s, id).seen ? `${HEROES[id].name} wartet in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
-      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, '🍺 Taverne')))),
-      hint(s, 'Tippe einen Helden an: Werte, Ausrüstung, Fähigkeiten und Aufsteigen.') ? h('p', { class: 'muted small center' }, hint(s, 'Tippe einen Helden an: Werte, Ausrüstung, Fähigkeiten und Aufsteigen.')) : null];
+    }), lockedTile(s))];
+  }
+
+  // Noch nicht angeworbene Helden: eine gemeinsame Kachel
+  function lockedTile(s) {
+    const ids = TAC_ROSTER.filter((id) => !H.owned(s, id)); if (!ids.length) return null;
+    const seen = ids.filter((id) => H.recruitInfo(s, id).seen);
+    return h('button', { class: 'hero-tile locked',
+      onClick: () => toast(seen.length ? `${seen.map((id) => HEROES[id].name).join(' und ')} ${seen.length > 1 ? 'warten' : 'wartet'} in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
+      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, `${ids.length} weitere`), h('small', {}, '🍺 Taverne'));
   }
 
   // ---------- Heldenseite ----------
@@ -75,8 +80,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState(), x = s.heroes[id], st = H.stats(s, id), need = H.xpNeed(x.level), cost = H.levelCost(x.level);
     const R = H.roster(s), i = R.indexOf(id), go = (d) => { open = R[(i + d + R.length) % R.length]; rerender(); };
     const max = H.isMax(s, id), ready = H.canLevel(s, id);
-    const upBtn = h('button', { class: 'btn ' + (ready && s.gold >= cost ? 'btn-primary' : 'btn-secondary'), disabled: max || !ready || s.gold < cost, onClick: () => levelUp(id) },
-      max ? 'Höchststufe erreicht' : ready ? `⬆ Aufsteigen · ${cost} Gold` : `Aufsteigen ab ${need} EP`);
+    const upBtn = ready ? h('button', { class: 'btn ' + (s.gold >= cost ? 'btn-primary' : 'btn-secondary'), disabled: s.gold < cost, onClick: () => levelUp(id) }, `⬆ Aufsteigen · ${cost} Gold`) : null;
     const inj = H.injured(s, id);
     const kids = [
       h('div', { class: 'hp-top' },
@@ -86,17 +90,16 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('div', { class: 'hp-name' }, h('b', {}, HEROES[id].name), H.title(s, id) ? h('em', { class: 'hp-title' }, H.title(s, id)) : null, h('small', {}, ROLE[id]),
           h('span', { class: 'hp-level' }, `Stufe ${x.level}`, H.form(s, id) > 1 ? h('span', { class: 'hp-form' }, ` · ✦ Form ${H.form(s, id)}`) : null))),
       h('div', { class: 'card' },
-        h('div', { class: 'xp-line' }, h('span', {}, max ? 'Erfahrung' : `Erfahrung ${x.xp} / ${need}`),
+        h('div', { class: 'xp-line' }, h('span', {}, max ? 'Höchststufe' : `Erfahrung ${x.xp} / ${need}`),
           h('div', { class: 'xp-bar big' }, h('i', { style: `width:${max ? 100 : Math.min(100, Math.round(100 * x.xp / need))}%` }))),
         upBtn,
-        !max && !ready && hint(s, 'x') ? h('p', { class: 'muted small' }, `Erfahrung gibt es für jeden geschafften Kampf im Lauf, am meisten für den Boss. Aufsteigen kostet dann ${cost} Gold.`) : null,
         inj ? h('div', { class: 'injury' }, h('span', {}, `🤕 Angeschlagen: startet Läufe mit ${pct(TAC_GROWTH.injuryHp)} LP. Noch ${restText(hoursLeft(s, id))}.`),
           h('button', { class: 'btn btn-secondary', disabled: !VL.freeHealReady(s) && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
             VL.freeHealReady(s) ? 'Im Tempel heilen · heute kostenlos' : `Im Tempel heilen · ${VL.templeHealCost(s, id)} Gold`)) : null),
       evolveCard(id),
       h('div', { class: 'card stat-grid' },
         stat('❤️', 'Lebenspunkte', String(st.maxHp)), stat('⚔️', 'Schaden', pct(st.dmg)), stat('🎯', 'Krit-Chance', pct(TAC.crit + st.crit)),
-        stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed)), stat('💪', 'Stärke', String(powerOf(id, st)))),
+        stat('🛡️', 'Schutz', pct(st.armor)), stat('💨', 'Tempo', String(st.speed))),
       h('div', { class: 'card' }, h('h3', { class: 'eq-head' }, 'Ausrüstung', H.bestChanges(s, id).length ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [id]); toast(`✨ ${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, '✨ Bestes anlegen') : null), h('div', { class: 'eq-grid' }, TAC_ITEMS.slotOrder.map((slot, k) => {
         const it = H.equipped(s, id)[k];
         return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }))
@@ -275,19 +278,16 @@ export function createHeroUI({ getState, persist, rerender }) {
     const items = s.items.filter((it) => !H.wearer(s, it.id)).sort((a, b) => up.has(b.id) - up.has(a.id) || b.rarity - a.rarity || reqLevel(b) - reqLevel(a) || TAC_ITEMS.slotOrder.indexOf(a.slot) - TAC_ITEMS.slotOrder.indexOf(b.slot));
     const junk = H.sellable(s);
     return [
-      h('div', { class: 'card' }, h('h3', {}, '🎒 Tasche'), h('p', { class: 'big-gold' }, h('span', { class: 'coin' }), ' ', h('b', {}, String(s.gold)), ' Gold'),
-        hint(s, 'x') ? h('p', { class: 'muted small' }, 'Gold und Teile aus einem Lauf kommen heim, wenn du gewinnst oder umkehrst. Bei einer Niederlage bleibt die Beute in den Höhlen.') : null),
       Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, '🌟 Besondere Materialien'),
         Object.entries(TAC_MATERIALS).filter(([k]) => s.materials?.[k]).map(([k, m]) => h('div', { class: 'mat-row' },
-          h('span', { class: 'mat-ico' }, m.icon), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, m.text))))) : null,
-      h('div', { class: 'card' }, h('h3', {}, `Ausrüstung (${items.length})`),
+          h('span', { class: 'mat-ico' }, m.icon), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, 'für die Entwicklung'))))) : null,
+      h('div', { class: 'card' }, h('h3', {}, `🎒 Ausrüstung (${items.length})`),
         up.size || junk.length ? h('div', { class: 'bag-actions' },
           up.size ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [...s.party, ...H.roster(s).filter((id) => !s.party.includes(id))]); toast(`✨ ${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, `✨ Bestes anlegen (${up.size})`) : null,
           junk.length ? h('button', { class: 'btn btn-secondary btn-small', onClick: () => sellJunk(junk) }, `🧹 Schlechtere verkaufen (${junk.length})`) : null) : null,
-        up.size && hint(s, 'x') ? h('p', { class: 'muted small' }, '⬆ = macht einen deiner Helden stärker.') : null,
         items.length ? h('div', { class: 'bag-grid' }, items.map((it) => h('div', { class: 'bag-cell' }, itemChip(it, { up: up.has(it.id), onClick: () => itemInfo(it) }))))
-          : h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer. Elite-Gegner geben immer ein Teil (mindestens selten), normale Kämpfe und Truhen manchmal.'),
-        worn && hint(s, 'x') ? h('p', { class: 'muted small' }, `${worn} ${worn > 1 ? 'Teile tragen' : 'Teil trägt'} deine Helden – zu sehen auf der Heldenseite. Ablegen bringt sie hierher zurück.`) : null),
+          : h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer.'),
+      ),
     ];
   }
   function sellJunk(list) {
