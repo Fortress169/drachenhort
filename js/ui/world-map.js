@@ -10,7 +10,7 @@ import { drawEnemy, drawHero, INK, circle, ellipse } from './sprites.js';
 import { drawImageArt } from './art.js';
 import { ART_BACKS } from '../config/art.js';
 import { h, setText } from './dom.js';
-import { ico } from './ico.js';
+import { ico, drawIco } from './ico.js';
 
 // Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
 const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 }, 6: { x: 0.73, y: 0.06 } };
@@ -48,7 +48,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     if (!ready(n)) return ['soon', 'kommt bald'];
     if (!WD.isOpen(s, n)) return ['locked', ''];
     const c = WD.cleared(s, n), here = (s.progress.area || 1) === n;
-    return [here ? 'here' : c ? 'done' : 'open', here ? '📍 Hier bist du' : c ? '✔ befreit' : ''];
+    return [here ? 'here' : c ? 'done' : 'open', here ? 'Hier bist du' : c ? 'befreit' : ''];
   }
   function updatePlates(s) {
     const pw = HS.partyPower(s), k = JSON.stringify([s.progress, W, Hh, pw]);
@@ -137,7 +137,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     circle(ctx, x - R * 0.72, y - R * 0.72, 13); ctx.fill(); ctx.stroke();
     ctx.fillStyle = INK; ctx.font = '900 14px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(n), x - R * 0.72, y - R * 0.72 + 1);
-    if (!open) { ctx.font = `${Math.round(R * 0.5)}px system-ui, sans-serif`; ctx.fillText(cls === 'soon' ? '❄️' : '🔒', x, y - R * 0.1); }
+    if (!open) drawIco(ctx, cls === 'soon' ? 'wartezeit' : 'gesperrt', x, y - R * 0.1, R * 0.8);
     // Befreit: kleine Fahne
     if (WD.cleared(s, n)) {
       const fx = x + R * 0.7, fy = y - R * 0.55;

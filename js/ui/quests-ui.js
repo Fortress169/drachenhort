@@ -19,18 +19,18 @@ export function openQuests({ getState, persist, changed = () => {} }) {
     const s = getState(), q = Q.daily(s), rw = Q.taskReward(s);
     const rows = q.tasks.map((t, i) => {
       const done = Q.taskDone(t);
-      const btn = t.claimed ? h('span', { class: 'qs-ok' }, '✔')
+      const btn = t.claimed ? h('span', { class: 'qs-ok' }, ico('erledigt'))
         : done ? h('button', { class: 'btn btn-primary qs-btn', onClick: () => { const r = Q.claimTask(getState(), i); if (r) { toast(`+${r.gold} Gold, +${r.herbs} Kräuter`); save(); } } }, 'Abholen')
-          : q.rerolls > 0 ? h('button', { class: 'btn btn-secondary qs-btn qs-swap', onClick: () => { if (Q.reroll(getState(), i)) save(); } }, '🔄 Tauschen') : null;
+          : q.rerolls > 0 ? h('button', { class: 'btn btn-secondary qs-btn qs-swap', onClick: () => { if (Q.reroll(getState(), i)) save(); } }, ico('nochmal', 'in-btn'), 'Tauschen') : null;
       return h('div', { class: 'qs-row' + (t.claimed ? ' claimed' : done ? ' ready' : '') },
         t.hero ? h('span', { class: 'qs-ico' }, avatar(t.hero, 30)) : h('span', { class: 'qs-ico' }, Q.taskIcon(t)),
         h('div', { class: 'qs-mid' }, h('b', {}, Q.taskText(t, (id) => HEROES[id].name)), bar(t.have, t.n)), btn);
     });
     const allClaimed = q.tasks.every((t) => t.claimed);
     const bonus = h('div', { class: 'qs-row qs-bonus' + (Q.bonusReady(s) ? ' ready' : q.bonus ? ' claimed' : '') },
-      h('span', { class: 'qs-ico' }, '🎁'),
+      h('span', { class: 'qs-ico' }, ico('belohnung')),
       h('div', { class: 'qs-mid' }, h('b', {}, 'Alle drei geschafft'), h('small', {}, `Belohnung: ein ${TAC_ITEMS.rarities[TAC_DAILY.bonus.rarity].name.toLowerCase()}es Ausrüstungsteil`)),
-      q.bonus ? h('span', { class: 'qs-ok' }, '✔')
+      q.bonus ? h('span', { class: 'qs-ok' }, ico('erledigt'))
         : h('button', { class: 'btn btn-primary qs-btn', disabled: !allClaimed, onClick: () => { const r = Q.claimBonus(getState()); if (r) { toast(`🎁 ${r.item.name}!`, { duration: 3000 }); save(); } } }, 'Öffnen'));
     return [
       h('p', { class: 'muted small' }, `Jede Aufgabe: ${rw.gold} Gold + ${rw.herbs} Kräuter. Morgen gibt es neue.${q.rerolls > 0 ? ' Eine Aufgabe darfst du heute tauschen.' : ''}`),
@@ -49,7 +49,7 @@ export function openQuests({ getState, persist, changed = () => {} }) {
         return h('div', { class: 'qs-row' + (got ? ' claimed' : ready ? ' ready' : '') },
           h('span', { class: 'qs-ico' }, a.icon),
           h('div', { class: 'qs-mid' }, h('b', {}, a.name), h('small', {}, `${a.text} · ${a.gold} Gold`), !got && a.goal > 1 ? bar(p, a.goal) : null),
-          got ? h('span', { class: 'qs-ok' }, '✔')
+          got ? h('span', { class: 'qs-ok' }, ico('erledigt'))
             : ready ? h('button', { class: 'btn btn-primary qs-btn', onClick: () => { const r = Q.claimAchievement(getState(), a.id); if (r) { toast(`🏆 ${a.name}: +${r.gold} Gold`); save(); } } }, 'Abholen') : null);
       })),
     ];

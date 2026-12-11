@@ -1,5 +1,5 @@
 // Modale Fenster und Toasts
-import { h } from './dom.js';
+import { h, plain } from './dom.js';
 
 export function openModal({ title, body, buttons = [{ label: 'OK', primary: true }], className = '', dismissable = null }) {
   const root = document.getElementById('modal-root');
@@ -27,7 +27,7 @@ export function openModal({ title, body, buttons = [{ label: 'OK', primary: true
 let toastTimer = null;
 export function toast(text, { onClick, duration = 2500 } = {}) {
   const el = document.getElementById('toast');
-  el.textContent = text;
+  el.textContent = plain(text);
   el.onclick = onClick ? () => { onClick(); el.classList.remove('show'); } : null;
   el.classList.add('show');
   clearTimeout(toastTimer);

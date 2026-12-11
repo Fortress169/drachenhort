@@ -110,7 +110,7 @@ export function beginRun(run, ids, supplies, stats = {}) {
   if (!party.length) return [];
   run.heroes = party.map((id) => {
     const x = stats[id] || { maxHp: TAC_HEROES[id].hp, hp: TAC_HEROES[id].hp, dmg: 1, crit: 0, armor: 0, ranks: {} };
-    return { id, hp: x.hp, maxHp: x.maxHp, down: false, cds: {}, st: {}, mods: { dmg: x.dmg, crit: x.crit, armor: x.armor, ranks: x.ranks, form: x.form || 1 } };
+    return { id, hp: x.hp, maxHp: x.maxHp, down: false, cds: {}, st: {}, mods: heroMods(x) };
   });
   run.supplies = { ...supplies };
   run.phase = 'map';
@@ -143,7 +143,7 @@ export function claimChest(run) {
   run.loot.gold += gold;
   run.phase = 'map';
   const item = rollDrop('chest', run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
-  if (item) run.loot.items.push(item);
+  if (item) { item.src = { k: 'chest', a: areaNo(run), hard: !!run.hard }; run.loot.items.push(item); }
   run.result = { kind: 'chest', gold, supplies: gained, item };
   return [{ t: 'chest', supplies: gained }];
 }
@@ -171,8 +171,12 @@ export function settle(run) {
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
 export function heroPower(id, hp, mods) {
-  const d = TAC_HEROES[id], best = Math.max(0, ...heroActionIds(id, mods?.form).map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) : 0; }));
-  return Math.round((hp ?? d.hp) * (1 + (mods?.armor || 0)) + best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)));
+  const d = TAC_HEROES[id], ids = heroActionIds(id, mods?.form);
+  const best = Math.max(0, ...ids.map((k) => { const a = actionAt(k, mods?.ranks?.[k] || 1); return a.dmg ? avg(a.dmg) * (a.hits || 1) * actionPower({ mods }, k) * (1 + (mods?.el?.[a.element] || 0)) : 0; }));
+  const healer = ids.some((k) => TAC_ACTIONS[k]?.heal);
+  const tough = (hp ?? d.hp) * (1 + (mods?.armor || 0)) * (1 + (mods?.leech || 0) * 0.8);
+  const hit = best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)) * (1 + (mods?.leech || 0) * 0.3);
+  return Math.round((tough + hit) * (1 + (mods?.speed || 0) * 0.04) * (healer ? 1 + (mods?.heal || 0) * 0.5 : 1));
 }
 export function enemyPower(key, elite = false, area = 1) {
   const d = TAC_ENEMIES[key], sc = areaDef(area).scale, dmg = Math.max(0, ...d.moves.map((m) => (m.dmg ? avg(m.dmg) : 0)));
@@ -295,7 +299,7 @@ export function unitOf(run, ref) {
 }
 export const heroSlot = (run, id) => run.heroes.findIndex((h) => h.id === id) + 1;
 export const enemySlot = (run, uid) => run.battle.enemies.findIndex((e) => e.uid === uid) + 1;
-const heroSpeed = (h) => TAC_HEROES[h.id].speed;
+const heroSpeed = (h) => TAC_HEROES[h.id].speed + (h.mods?.speed || 0);
 const HARD_ENEMY = {};
 // Werte eines Gegners; Bosse im Heldenmodus haben einen zusätzlichen Trick
 export const enemyDef = (e) => {
@@ -388,7 +392,7 @@ function winBattle(run) {
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
   const item = rollDrop(type, run.heroes.map((h) => h.id), lootTier(run), dropTable(run));
-  if (item) run.loot.items.push(item);
+  if (item) { item.src = { k: type, a: areaNo(run), hard: !!run.hard }; run.loot.items.push(item); }
   // Entwicklungs-Material: selten vom Boss (nicht im Heldenmodus)
   const mk = boss && !run.hard && areaDef(run).material, material = mk && Math.random() < TAC_MATERIALS[mk].chance ? mk : null;
   if (material) (run.loot.materials ||= {})[material] = (run.loot.materials[material] || 0) + 1;
@@ -416,12 +420,16 @@ function ruleElement(run, element, ev) {
   if (R.id === 'hitze' && element === 'eis') { if (!(b.cool > 0)) ev.push({ t: 'rule', text: '❄️ Kühle Luft – volle Heilung' }); b.cool = R.turns + 1; }
 }
 
+// Kampf-Werte aus Ausrüstung/Stufe (game/heroes.js stats) → mods eines Helden im Lauf
+export const heroMods = (x) => ({ dmg: x.dmg ?? 1, crit: x.crit || 0, armor: x.armor || 0, ranks: x.ranks || {}, form: x.form || 1,
+  speed: x.speedBonus || 0, leech: x.leech || 0, heal: x.heal || 0, el: x.el || {} });
 // ---------- Schaden ----------
 function damage(run, from, target, base, element = 'phys', sureCrit = false, pierce = false) {
   let m = 1 + (from?.st?.buff ? (from.st.buffV || 0) : 0);
   if (from?.key && from.st.blind) m *= TAC.blindMult;
   if (from && !from.key && dark(run, from) && element !== 'feuer' && element !== 'licht') m *= ruleOf(run).mult;
   if (from?.key) m *= 1 + drums(run);
+  else if (from?.mods?.el?.[element]) m *= 1 + from.mods.el[element];
   if (target.st.mark) m *= TAC.markMult;
   let eff = 1, shield = false, armor = false;
   if (target.key) {
@@ -437,7 +445,7 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false, pie
   const steady = from?.id === 'wren' && !from.st.hit ? TR.wren.crit : 0;
   const crit = sureCrit || Math.random() < TAC.crit + steady + (from?.mods?.crit || 0) + (from && !from.key ? duoMods(run, from).crit : 0);
   if (crit) m *= TAC.critMult;
-  return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield, armor };
+  return { amount: Math.max(1, Math.round(base * m)), crit, eff, shield, armor, from };
 }
 // Panzer schluckt Schaden – außer Blitz, Gift oder wenn er durch Betäuben gebrochen ist
 const armored = (t, element) => !!(t.key && enemyDef(t).armor && element !== 'blitz' && element !== 'poison' && !t.st.broken);
@@ -458,6 +466,8 @@ function applyHit(run, target, d, ev, element) {
   }
   target.hp -= d.amount;
   if (target.key) ruleElement(run, element, ev);
+  const lf = d.from; // Lebensraub: Held heilt sich um einen Teil des Schadens
+  if (target.key && lf && !lf.key && !lf.down && lf.mods?.leech && d.amount > 0) { const v = Math.round(d.amount * lf.mods.leech); if (v > 0 && lf.hp < lf.maxHp) healUnit(lf, v, ev); }
   if (!target.key && element !== 'poison' && element !== 'kaelte' && d.amount > 0) {
     if (target.id === 'wren') target.st.hit = 1;
     if (target.id === 'bruno' && target.hp > 0 && (target.st.wut || 0) < TR.bruno.max) { target.st.wut = (target.st.wut || 0) + 1; ev.push({ t: 'status', ref, text: `😠 Wut ${target.st.wut}` }); }
@@ -681,11 +691,11 @@ function heroActCore(run, hero, id, a, target, ev, P, dmgRoll, el) {
     for (const h of run.heroes) if (!h.down && a.guard && !(h.st.guard && (h.st.guardV || 0) > a.guard)) { h.st.guard = a.turns; h.st.guardV = a.guard; h.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(h), text: a.name }); }
     if (a.heal) { const H = P * (1 + duoMods(run, hero).heal); for (const h of run.heroes) if (!h.down || a.raise) {
       if (a.purify && (h.st.poison || h.st.slow)) { delete h.st.slow; delete h.st.poison; }
-      healUnit(h, Math.round(roll(a.heal) * H * healMult(run)), ev, hero); } }
+      healUnit(h, Math.round(roll(a.heal) * H * healMult(run) * (1 + (hero.mods?.heal || 0))), ev, hero); } }
   } else if (a.target === 'ally' && target) {
     if ((a.cleanse || a.purify) && (target.st.poison || target.st.slow)) { delete target.st.slow; delete target.st.poison; ev.push({ t: 'status', ref: href(target), text: 'gereinigt' }); }
     if (a.guard && !target.down) { target.st.guard = a.turns; target.st.guardV = a.guard; target.st.guardBy = hero.id; ev.push({ t: 'status', ref: href(target), text: a.name }); }
-    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal) * healMult(run)), ev, hero); // Verband weckt niemanden auf
+    if (a.heal && !(a.cleanse && target.down)) healUnit(target, Math.round(roll(a.heal) * P * (1 + duoMods(run, hero).heal) * healMult(run) * (1 + (hero.mods?.heal || 0))), ev, hero); // Verband weckt niemanden auf
   } else if (a.target === 'enemies') {
     for (const ref of targetsFor(run, hero, id)) {
       const e = unitOf(run, ref); if (!e) continue;

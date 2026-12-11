@@ -20,6 +20,7 @@ import { avatar } from './ui/widgets.js';
 import { heroForms } from './ui/sprites.js';
 import { preloadArt } from './ui/art.js';
 import { h, setText } from './ui/dom.js';
+import { ico } from './ui/ico.js';
 import { openModal, toast } from './ui/modal.js';
 
 let { state } = Save.load();
@@ -116,8 +117,8 @@ function openSettings() {
   const m = openModal({
     title: '⚙️ Einstellungen',
     body: h('div', { class: 'settings' },
-      h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); exportSave(); } }, '📤 Spielstand exportieren'),
-      h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); importSave(); } }, '📥 Spielstand importieren'),
+      h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); exportSave(); } }, ico('sichern', 'in-btn'), 'Spielstand exportieren'),
+      h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); importSave(); } }, ico('laden', 'in-btn'), 'Spielstand importieren'),
       h('button', { class: 'btn btn-danger', onClick: () => { m.close(); confirmReset(); } }, 'Spielstand zurücksetzen'),
       ver),
     buttons: [{ label: 'Schließen' }],
@@ -246,9 +247,9 @@ function welcomeBack(awayMs) {
   const done = state.village.missions.active.filter((a) => VL.missionDone(a, now));
   const healed = HS.roster(state).filter((id) => { const u = state.heroes[id].injuredUntil; return u && u <= now && u > now - awayMs; });
   const rows = [h('p', { class: 'center' }, `Ihr wart ${fmtTime(awayMs)} weg.`),
-    h('p', {}, `🧰 Schatztruhe: ${c.gold} Gold · ${c.xp} EP · ${c.herbs} Kräuter${c.full ? ' (voll!)' : ''}`)];
-  if (done.length) rows.push(h('p', {}, `🍺 ${done.length} ${done.length > 1 ? 'Missionen sind' : 'Mission ist'} zurück.`));
-  if (healed.length) rows.push(h('p', {}, `⛪ ${healed.map((id) => HEROES[id].name).join(', ')} ${healed.length > 1 ? 'sind' : 'ist'} wieder fit.`));
+    h('p', {}, ico('truhe', 'in-text'), ` Schatztruhe: ${c.gold} Gold · ${c.xp} EP · ${c.herbs} Kräuter${c.full ? ' (voll!)' : ''}`)];
+  if (done.length) rows.push(h('p', {}, ico('bierkrug', 'in-text'), ` ${done.length} ${done.length > 1 ? 'Missionen sind' : 'Mission ist'} zurück.`));
+  if (healed.length) rows.push(h('p', {}, ico('tempel', 'in-text'), ` ${healed.map((id) => HEROES[id].name).join(', ')} ${healed.length > 1 ? 'sind' : 'ist'} wieder fit.`));
   openModal({
     title: 'Willkommen zurück!',
     body: h('div', {}, ...rows),

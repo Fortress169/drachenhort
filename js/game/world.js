@@ -49,6 +49,7 @@ export function grantFirstClear(s, a, heroIds, hard = false) {
   if ((hard ? hardCleared(s, a) : cleared(s, a)) > 0) return null;
   const gold = Math.round(firstClearGold(a) * (hard ? TAC_HARD.firstClear * TAC_HARD.reward : 1));
   const item = makeItem({ rarity: hard ? 3 : TAC_FIRST_CLEAR.rarity, tier: a + (hard ? TAC_HARD.tierBonus : 0), heroIds });
+  item.src = { k: 'first', a, hard: !!hard };
   s.gold += gold; s.stats.goldEarned += gold; s.items.push(item);
   const material = !hard && T.areaDef(a).material;
   if (material) addMaterial(s, material, 1);

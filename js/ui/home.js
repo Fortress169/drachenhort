@@ -90,7 +90,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     const [label, sub, waiting, reward] = startInfo(r);
     const heroes = active(r) ? r.heroes : s.party.map((id) => { const x = HS.stats(s, id); return { id, hp: x.hp, maxHp: x.maxHp, inj: x.injured }; });
     const party = h('div', { class: 'home-party' }, heroes.map((x) => h('div', { class: 'home-hero' + (x.down ? ' down' : '') },
-      avatar(x.id, 36), h('span', {}, (x.inj ? '🤕 ' : '') + HEROES[x.id].name + ' · ' + s.heroes[x.id].level),
+      avatar(x.id, 36), h('span', {}, x.inj ? ico('angeschlagen', 'in-text') : null, HEROES[x.id].name + ' · ' + s.heroes[x.id].level),
       h('div', { class: 'home-hp' }, h('i', { style: `width:${Math.round(100 * x.hp / x.maxHp)}%` })))));
     const sub2 = active(r)
       ? `Beute: ${r.loot.gold} Gold${r.loot.items?.length ? ` + ${r.loot.items.length} ${r.loot.items.length > 1 ? 'Teile' : 'Teil'}` : ''}`
@@ -98,7 +98,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     infoEl.replaceChildren(...[
       // Steckbriefe links, Aufgaben rechts, Titel in der Mitte (die Truhe steht im Dorf)
       h('div', { class: 'home-head' }, bookBtn,
-        h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2), recEl(s, r)),
+        h('div', { class: 'home-title' }, h('b', {}, area.name, r.hard ? ico('heldenmodus', 'in-text') : null), h('small', {}, sub2), recEl(s, r)),
         questBtn),
       WD.hardOpen(s) && WD.hardArea(r.area) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, icoOr('kampf', '⚔️', 'in-text'), ' Normal'),
@@ -107,13 +107,13 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       h('div', { class: 'home-rule' }, ruleChip(r.area || 1, heroes.map((x) => x.id))),
       party,
       h('button', { class: 'home-start' + (waiting ? ' waiting' : ''), onClick: start }, h('b', {}, label), h('small', {}, sub), reward ? h('small', { class: 'home-reward' }, reward) : null),
-      active(r) && picking(r) && r.layer >= 0 ? h('button', { class: 'btn btn-secondary home-retreat', onClick: retreat }, '↩ Umkehren und Beute sichern') : null,
+      active(r) && picking(r) && r.layer >= 0 ? h('button', { class: 'btn btn-secondary home-retreat', onClick: retreat }, ico('umkehren', 'in-btn'), 'Umkehren und Beute sichern') : null,
     ].filter(Boolean));
   }
   // Erklärung direkt unter dem Umschalter, sobald der Heldenmodus gewählt ist (Boss-Trick wird nicht verraten)
   function modeInfo(r) {
     return h('div', { class: 'home-mode-info' },
-      h('b', {}, '🔥 Heldenmodus'),
+      h('b', {}, ico('heldenmodus', 'in-text'), ' Heldenmodus'),
       h('ul', {},
         h('li', {}, 'Gegner etwa 3× so stark'),
         h('li', {}, 'doppeltes Gold, bessere Beute, Boss immer episch'),

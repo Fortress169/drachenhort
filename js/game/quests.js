@@ -58,6 +58,7 @@ export function claimBonus(s) {
   const q = daily(s); q.bonus = true;
   s.stats.dailyDone = (s.stats.dailyDone || 0) + 1;
   const item = makeItem({ rarity: D.bonus.rarity, tier: Math.min(s.progress.unlocked || 1, TAC_MAX_AREA), heroIds: roster(s) });
+  item.src = { k: 'daily' };
   s.items.push(item);
   return { item };
 }

@@ -3,8 +3,8 @@ import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TR
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
-import { statText, sellValue, fits, reqLevel } from '../game/items.js';
-import { heroPower } from '../game/tactics.js';
+import { statText, sellValue, fits, reqLevel, EL_NAME } from '../game/items.js';
+import { heroPower, heroMods } from '../game/tactics.js';
 import { drawHero, heroForms, heroArtId } from './sprites.js';
 import { artBox } from './art.js';
 import { effectText, rankDiff, rankGain } from './skill-text.js';
@@ -12,6 +12,7 @@ import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { ico, icoOr, actIco, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
+import { itemCard, slotIco } from './item-card.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -38,11 +39,10 @@ function figure(id, size, { down = false, form } = {}) {
   c.getContext('2d').drawImage(figCache[key], 0, 0);
   return c;
 }
-const EMPTY_ICO = { waffe: 'i-kurzschwert', helm: 'i-lederkappe', ruestung: 'i-lederwams', amulett: 'i-amulett' };
 export function itemChip(it, { onClick, small = false, up = false } = {}) {
   const R = TAC_ITEMS.rarities[it.rarity];
-  return h('button', { class: 'item-chip' + (small ? ' small' : '') + (it.isNew ? ' is-new' : ''), style: `--rc:${R.color}`, onClick }, up ? h('i', { class: 'item-up' }, '⬆') : null, it.isNew ? h('i', { class: 'item-new' }, 'NEU') : null,
-    h('span', { class: 'item-ico' }, itemIco(it, TAC_ITEMS.slots[it.slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, it.name), h('small', {}, `${R.name} · St. ${reqLevel(it)}`)));
+  return h('button', { class: 'item-chip' + (small ? ' small' : '') + (it.isNew ? ' is-new' : ''), style: `--rc:${R.color}`, onClick }, up ? h('i', { class: 'item-up' }, ico('besser')) : null, it.isNew ? h('i', { class: 'item-new' }, 'NEU') : null,
+    h('span', { class: 'item-ico' }, itemIco(it, slotIco(it.slot))), h('span', { class: 'item-txt' }, h('b', {}, it.name), h('small', {}, `${R.name} · St. ${reqLevel(it)}`)));
 }
 
 export function createHeroUI({ getState, persist, rerender }) {
@@ -55,7 +55,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState();
     const order = [...s.party, ...H.roster(s).filter((id) => !s.party.includes(id))];
     const nBest = order.reduce((n, id) => n + H.bestChanges(s, id).length, 0);
-    return [nBest ? h('button', { class: 'btn btn-primary grid-best', onClick: () => { const n = H.equipBest(s, order); toast(`✨ ${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, `✨ Bestes für alle anlegen`) : null,
+    return [nBest ? h('button', { class: 'btn btn-primary grid-best', onClick: () => { const n = H.equipBest(s, order); toast(`${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, ico('beste', 'in-btn'), 'Bestes für alle anlegen') : null,
       h('div', { class: 'hero-grid' }, H.roster(s).map((id) => {
       const x = s.heroes[id], slot = s.party.indexOf(id), up = H.canLevel(s, id) || H.freePoints(s, id) > 0, inj = H.injured(s, id);
       return h('button', { class: 'hero-tile', style: `--hc:${HERO_COLORS[id]}`, onClick: () => { open = id; rerender(); } },
@@ -64,10 +64,10 @@ export function createHeroUI({ getState, persist, rerender }) {
         figure(id, 84),
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
-        h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? [ico('angeschlagen', 'in-text'), ' angeschlagen'] : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
+        h('small', {}, VL.busy(s, id) ? [ico('unterwegs', 'in-text'), ' auf Mission'] : inj ? [ico('angeschlagen', 'in-text'), ' angeschlagen'] : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
     }), ...TAC_ROSTER.filter((id) => !H.owned(s, id)).map((id) => h('button', { class: 'hero-tile locked',
       onClick: () => toast(H.recruitInfo(s, id).seen ? `${HEROES[id].name} wartet in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
-      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, '🍺 Taverne'))))];
+      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, ico('bierkrug', 'in-text'), ' Taverne'))))];
   }
 
   // ---------- Heldenseite ----------
@@ -87,13 +87,15 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('div', { class: 'xp-line' }, h('span', {}, max ? 'Höchststufe' : `Erfahrung ${x.xp} / ${need}`),
           h('div', { class: 'xp-bar big' }, h('i', { style: `width:${max ? 100 : Math.min(100, Math.round(100 * x.xp / need))}%` }))),
         upBtn,
-        inj ? h('div', { class: 'injury' }, h('span', {}, `🤕 Angeschlagen: startet Läufe mit ${pct(TAC_GROWTH.injuryHp)} LP. Noch ${restText(hoursLeft(s, id))}.`),
+        inj ? h('div', { class: 'injury' }, h('span', {}, ico('angeschlagen', 'in-text'), ` Angeschlagen: startet Läufe mit ${pct(TAC_GROWTH.injuryHp)} LP. Noch ${restText(hoursLeft(s, id))}.`),
           h('button', { class: 'btn btn-secondary', disabled: !VL.freeHealReady(s) && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
             VL.freeHealReady(s) ? 'Im Tempel heilen · heute kostenlos' : `Im Tempel heilen · ${VL.templeHealCost(s, id)} Gold`)) : null),
       evolveCard(id),
       h('div', { class: 'card stat-grid' },
         stat('lp', 'Lebenspunkte', String(st.maxHp)), stat('schaden', 'Schaden', pct(st.dmg)), stat('krit', 'Krit-Chance', pct(TAC.crit + st.crit)),
-        stat('schutz', 'Schutz', pct(st.armor)), stat('tempo', 'Tempo', String(st.speed))),
+        stat('schutz', 'Schutz', pct(st.armor)), stat('tempo', 'Tempo', String(st.speed)),
+        st.leech ? stat('lebensraub', 'Lebensraub', pct(st.leech)) : null, st.heal ? stat('heilkraft', 'Heilkraft', '+' + pct(st.heal)) : null,
+        ...Object.entries(st.el || {}).filter(([, v]) => v).map(([k, v]) => stat('e-' + k, EL_NAME[k], '+' + pct(v)))),
       h('div', { class: 'card trait-card' }, h('h3', {}, icoOr(id === 'linde' ? 'a-baer' : 't-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         H.actions(s, id).map((a) => skillRow(id, a))),
@@ -106,13 +108,13 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState(), x = s.heroes[id], eq = H.equipped(s, id), better = new Set(H.bestChanges(s, id).map((it) => it.slot));
     const slotEl = (slot) => {
       const it = eq[TAC_ITEMS.slotOrder.indexOf(slot)], R = it && TAC_ITEMS.rarities[it.rarity];
-      return h('button', { class: 'doll-slot' + (it ? ' r' + it.rarity : ' empty') + (better.has(slot) ? ' better' : ''), 'data-slot': slot, style: R ? `--rc:${R.color}` : '', onClick: () => pickItem(id, slot) },
-        h('span', { class: 'doll-ico' }, it ? itemIco(it, TAC_ITEMS.slots[slot].icon) : icoOr(EMPTY_ICO[slot], TAC_ITEMS.slots[slot].icon)),
+      return h('button', { class: 'doll-slot' + (it ? ' r' + it.rarity : ' empty') + (better.has(slot) ? ' better' : ''), 'data-slot': slot, style: R ? `--rc:${R.color}` : '', onClick: () => (it ? openItem(id, it) : pickItem(id, slot)) },
+        h('span', { class: 'doll-ico' }, it ? itemIco(it, slotIco(slot)) : slotIco(slot)),
         h('small', {}, it ? it.name : TAC_ITEMS.slots[slot].name),
         it ? h('i', { class: 'doll-lvl' }, String(reqLevel(it))) : null,
-        better.has(slot) ? h('i', { class: 'doll-up' }, '⬆') : null);
+        better.has(slot) ? h('i', { class: 'doll-up' }, ico('besser')) : null);
     };
-    const best = better.size ? h('button', { class: 'btn btn-primary btn-small doll-best', onClick: () => { const n = H.equipBest(s, [id]); toast(`✨ ${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, '✨ Bestes anlegen') : null;
+    const best = better.size ? h('button', { class: 'btn btn-primary btn-small doll-best', onClick: () => { const n = H.equipBest(s, [id]); toast(`${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, ico('beste', 'in-btn'), 'Bestes anlegen') : null;
     return h('div', { class: 'doll', style: `--hc:${HERO_COLORS[id]}` },
       h('div', { class: 'doll-name' }, h('b', {}, HEROES[id].name), H.title(s, id) ? h('em', { class: 'hp-title' }, H.title(s, id)) : null,
         h('small', {}, ROLE[id], ' · ', h('span', { class: 'hp-level' }, `Stufe ${x.level}`), H.form(s, id) > 1 ? h('span', { class: 'hp-form' }, ` ✦ Form ${H.form(s, id)}`) : null)),
@@ -126,23 +128,23 @@ export function createHeroUI({ getState, persist, rerender }) {
   function bagStrip(id) {
     const s = getState();
     const all = s.items.filter((it) => fits(it, id) && !H.wearer(s, it.id));
-    if (!all.length) return h('div', { class: 'card doll-bag' }, h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ' Tasche'), h('p', { class: 'muted small' }, `Nichts Passendes für ${HEROES[id].name} in der Tasche.`));
+    if (!all.length) return h('div', { class: 'card doll-bag' }, h('h3', {}, ico('tasche', 'h3-ico'), ' Tasche'), h('p', { class: 'muted small' }, `Nichts Passendes für ${HEROES[id].name} in der Tasche.`));
     const ok = all.filter((it) => H.canWear(s, id, it)).map((it) => ({ it, g: gain(s, id, it) })).sort((a, b) => b.g - a.g || b.it.rarity - a.it.rarity);
     const later = all.filter((it) => !H.canWear(s, id, it));
     const cell = ({ it, g }) => {
-      const el = h('div', { class: 'bag-cell drag' + (g > 0 ? ' good' : '') }, itemChip(it, { small: true, onClick: () => wearIt(id, it) }), gainTag(g));
+      const el = h('div', { class: 'bag-cell drag' + (g > 0 ? ' good' : '') }, itemChip(it, { small: true, onClick: () => openItem(id, it) }), gainTag(g));
       draggable(el, it, id);
       return el;
     };
     return h('div', { class: 'card doll-bag' },
-      h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ` Passt zu ${HEROES[id].name}`, h('small', { class: 'muted doll-hint' }, 'antippen oder auf einen Platz ziehen')),
+      h('h3', {}, ico('tasche', 'h3-ico'), ` Passt zu ${HEROES[id].name}`, h('small', { class: 'muted doll-hint' }, 'antippen oder auf einen Platz ziehen')),
       h('div', { class: 'bag-grid' }, ok.map(cell)),
-      later.length ? h('p', { class: 'small muted' }, `🔒 ${later.length} ${later.length > 1 ? 'Teile' : 'Teil'} noch zu hoch (ab Stufe ${Math.min(...later.map(reqLevel))})`) : null);
+      later.length ? h('p', { class: 'small muted' }, ico('gesperrt', 'in-text'), ` ${later.length} ${later.length > 1 ? 'Teile' : 'Teil'} noch zu hoch (ab Stufe ${Math.min(...later.map(reqLevel))})`) : null);
   }
   function wearIt(id, it) {
     const s = getState(), g = gain(s, id, it);
     if (!H.wear(s, id, it.id)) return;
-    toast(`${HEROES[id].name}: ${it.name} angelegt${g ? ` · 💪 ${g > 0 ? '+' : ''}${g}` : ''}`);
+    toast(`${HEROES[id].name}: ${it.name} angelegt${g ? ` · Stärke ${g > 0 ? '+' : ''}${g}` : ''}`);
     done();
   }
   // Ziehen mit dem Finger: Geister-Kopie folgt, passender Platz leuchtet, Loslassen über dem Platz legt an
@@ -175,7 +177,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     el.addEventListener('pointercancel', end);
   }
   const stat = (name, label, v) => h('div', { class: 'stat' }, ico(name), h('small', {}, label), h('b', {}, v));
-  const powerOf = (id, st) => heroPower(id, st.maxHp, st);
+  const powerOf = (id, st) => heroPower(id, st.maxHp, heroMods(st));
   function freeCount(id, slot) {
     const s = getState(), all = s.items.filter((it) => it.slot === slot && fits(it, id) && !H.wearer(s, it.id)), n = all.filter((it) => H.canWear(s, id, it)).length;
     return n ? `${n} in der Tasche` : all.length ? `${all.length} noch zu hoch` : 'nichts passendes';
@@ -199,7 +201,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const x = s.heroes[id], c = e.cost, m = TAC_ACTIONS[e.master], fm = TAC_EVOLVE.forms[e.form];
     // Bis kurz vor dem Ziel nur eine kleine Zeile (antippen klappt auf)
     if (x.level < EVOLVE_SHOW && !evolveOpen.has(id)) return h('button', { class: 'card evolve-mini', onClick: () => { evolveOpen.add(id); rerender(); } },
-      h('span', {}, '✦'), h('span', {}, h('b', {}, `Entwicklung: ${HEROES[id].name} ${e.title}`), h('small', {}, `ab Stufe ${c.level} · ${m.icon} ${m.name}`)), h('i', {}, '›'));
+      h('span', {}, '✦'), h('span', {}, h('b', {}, `Entwicklung: ${HEROES[id].name} ${e.title}`), h('small', {}, `ab Stufe ${c.level} · `, icoOr(c.material, m.icon, 'in-text'), ` ${m.name}`)), h('i', {}, '›'));
     const need = (ok, txt) => h('li', { class: ok ? 'ok' : '' }, (ok ? '✓ ' : '○ ') + txt);
     return h('div', { class: 'card evolve-card' + (e.ok ? ' ready' : '') },
       // aufgeklappt (vor Stufe EVOLVE_SHOW): Kopf antippen klappt wieder zu
@@ -239,7 +241,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     cv.style.width = W + 'px'; cv.style.height = Ht + 'px';
     const info = h('div', { class: 'evolve-info' },
       h('p', { class: 'center' }, h('b', {}, `${HEROES[id].name} ${e.title}`)),
-      h('p', { class: 'center small' }, `Wieder Stufe 1 · ❤️ ${after.maxHp} · ⚔️ ${pct(after.dmg)}`),
+      h('p', { class: 'center small' }, 'Wieder Stufe 1 · ', ico('lp', 'in-text'), ` ${after.maxHp} · `, ico('schaden', 'in-text'), ` ${pct(after.dmg)}`),
       h('p', { class: 'center small' }, `Neu: ${m.icon} ${m.name} – ${m.desc.replace('Meisterfähigkeit: ', '')}`));
     info.style.opacity = 0;
     const md = openModal({ title: '✦ Entwicklung!', className: 'evolve-modal', body: h('div', {}, cv, info), buttons: [{ label: 'Großartig!', primary: true }] });
@@ -289,7 +291,7 @@ export function createHeroUI({ getState, persist, rerender }) {
       title: `${HEROES[id].name} erreicht Stufe ${s.heroes[id].level}!`,
       className: 'levelup',
       body: h('div', {}, figure(id, 110),
-        h('p', { class: 'center' }, `❤️ ${before.maxHp} → ${after.maxHp} · ⚔️ ${pct(before.dmg)} → ${pct(after.dmg)}`),
+        h('p', { class: 'center' }, ico('lp', 'in-text'), ` ${before.maxHp} → ${after.maxHp} · `, ico('schaden', 'in-text'), ` ${pct(before.dmg)} → ${pct(after.dmg)}`),
         H.freePoints(s, id) > 0 ? h('p', { class: 'center' }, h('b', {}, 'Was verbessern?')) : h('p', { class: 'center muted' }, 'Alles schon auf vollem Rang.'),
         H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick grid' }, H.actions(s, id).map((a) => {
           const r = H.rank(s, id, a), full = r >= H.maxRankOf(a);
@@ -312,27 +314,37 @@ export function createHeroUI({ getState, persist, rerender }) {
     s.equip = JSON.parse(saved);
     return after - before;
   }
-  const gainTag = (g) => h('span', { class: 'gain ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') }, g > 0 ? `💪 +${g}` : g < 0 ? `💪 ${g}` : '±0');
+  const gainTag = (g) => h('span', { class: 'gain ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') }, ico('staerke', 'gain-ico'), g > 0 ? `+${g}` : g < 0 ? String(g).replace('-', '−') : '±0');
+  const lockTag = (it) => h('span', { class: 'gain lock' }, ico('gesperrt', 'gain-ico'), `St. ${reqLevel(it)}`);
 
+  // Detail-Karte eines Teils für einen Helden: vergleicht mit dem angelegten Teil, Anlegen/Wechseln/Ablegen
+  function openItem(id, it) {
+    const s = getState(), worn = H.wearer(s, it.id) === id, can = H.canWear(s, id, it) && fits(it, id);
+    if (it.isNew) { delete it.isNew; persist(); }
+    const btns = worn ? [{ label: 'Wechseln', onClick: () => { setTimeout(() => pickItem(id, it.slot), 200); } }, { label: 'Ablegen', onClick: () => { H.unequip(s, id, it.slot); done(); } }, { label: 'Schließen' }]
+      : can ? [{ label: 'Schließen' }, { label: 'Anlegen', primary: true, onClick: () => wearIt(id, it) }] : [{ label: 'Schließen' }];
+    openModal({ className: 'item-modal', body: itemCard(s, it, { hero: id, gain: worn || !can ? null : gain(s, id, it) }), buttons: btns });
+  }
   // Teil für einen Platz wählen
   function pickItem(id, slot) {
     const s = getState(), cur = H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(slot)];
     const all = s.items.filter((it) => it.slot === slot && fits(it, id) && it !== cur);
     const list = all.filter((it) => H.canWear(s, id, it)).sort((a, b) => gain(s, id, b) - gain(s, id, a));
     const later = all.filter((it) => !H.canWear(s, id, it)).sort((a, b) => reqLevel(a) - reqLevel(b));
+    const show = (it) => { m.close(); setTimeout(() => openItem(id, it), 200); };
     const m = openModal({
-      title: `${TAC_ITEMS.slots[slot].icon} ${TAC_ITEMS.slots[slot].name} für ${HEROES[id].name}`,
+      title: [slotIco(slot, 'h3-ico'), ` ${TAC_ITEMS.slots[slot].name} für ${HEROES[id].name}`],
       body: h('div', { class: 'pick-list' },
-        cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur), h('p', { class: 'small' }, statText(cur.stats))) : null,
+        cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur, { onClick: () => show(cur) }), h('p', { class: 'small' }, statText(cur.stats))) : null,
         list.length ? list.map((it) => {
           const w = H.wearer(s, it.id), diff = gain(s, id, it);
-          return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => { H.wear(s, id, it.id); m.close(); done(); } }),
+          return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => show(it) }),
             h('small', {}, statText(it.stats) + (w ? ` · trägt ${HEROES[w].name}` : '')),
             gainTag(diff));
         }) : later.length ? null : h('p', { class: 'muted small' }, cur ? 'Kein anderes passendes Teil in der Tasche.' : slot === 'waffe' ? `Noch keine Waffe für ${HEROES[id].name}. Waffen findest du in Läufen – Elite-Gegner geben immer ein Teil.` : 'Noch nichts Passendes. Teile findest du in Läufen – Elite-Gegner geben immer eins.'),
         later.length ? h('p', { class: 'small muted' }, `Noch zu hoch für ${HEROES[id].name} (Stufe ${H.gearLevel(s, id)}):`) : null,
-        later.map((it) => h('div', { class: 'pick-row later' }, itemChip(it, { onClick: () => toast(`${it.name}: erst ab Stufe ${reqLevel(it)}`) }),
-          h('small', {}, statText(it.stats)), h('span', { class: 'gain lock' }, `🔒 St. ${reqLevel(it)}`)))),
+        later.map((it) => h('div', { class: 'pick-row later' }, itemChip(it, { onClick: () => show(it) }),
+          h('small', {}, statText(it.stats)), lockTag(it)))),
       buttons: [...(cur ? [{ label: 'Ablegen', onClick: () => { H.unequip(s, id, slot); done(); } }] : []), { label: 'Schließen' }],
     });
   }
@@ -345,30 +357,30 @@ export function createHeroUI({ getState, persist, rerender }) {
     const items = s.items.filter((it) => !H.wearer(s, it.id)).sort((a, b) => up.has(b.id) - up.has(a.id) || b.rarity - a.rarity || reqLevel(b) - reqLevel(a) || TAC_ITEMS.slotOrder.indexOf(a.slot) - TAC_ITEMS.slotOrder.indexOf(b.slot));
     const junk = H.sellable(s);
     return [
-      Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, '🌟 Besondere Materialien'),
+      Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, 'Besondere Materialien'),
         Object.entries(TAC_MATERIALS).filter(([k]) => s.materials?.[k]).map(([k, m]) => h('div', { class: 'mat-row' },
-          h('span', { class: 'mat-ico' }, m.icon), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, 'für die Entwicklung'))))) : null,
-      h('div', { class: 'card' + (items.length ? '' : ' bag-empty') }, h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ` Ausrüstung (${items.length})`),
+          h('span', { class: 'mat-ico' }, icoOr(k, m.icon)), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, 'für die Entwicklung'))))) : null,
+      h('div', { class: 'card' + (items.length ? '' : ' bag-empty') }, h('h3', {}, ico('tasche', 'h3-ico'), ` Ausrüstung (${items.length})`),
         up.size || junk.length ? h('div', { class: 'bag-actions' },
-          up.size ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [...s.party, ...H.roster(s).filter((id) => !s.party.includes(id))]); toast(`✨ ${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, `✨ Bestes anlegen (${up.size})`) : null,
-          junk.length ? h('button', { class: 'btn btn-secondary btn-small', onClick: () => sellJunk(junk) }, `🧹 Schlechtere verkaufen (${junk.length})`) : null) : null,
+          up.size ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [...s.party, ...H.roster(s).filter((id) => !s.party.includes(id))]); toast(`${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, ico('beste', 'in-btn'), `Bestes anlegen (${up.size})`) : null,
+          junk.length ? h('button', { class: 'btn btn-secondary btn-small', onClick: () => sellJunk(junk) }, ico('aufraeumen', 'in-btn'), `Schlechtere verkaufen (${junk.length})`) : null) : null,
         items.length ? h('div', { class: 'bag-grid' }, items.map((it) => h('div', { class: 'bag-cell' }, itemChip(it, { up: up.has(it.id), onClick: () => itemInfo(it) }))))
-          : h('div', { class: 'bag-empty-art' }, icoOr('tasche', '🎒', 'bag-empty-ico'), h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer – Teile findest du in Läufen.')),
+          : h('div', { class: 'bag-empty-art' }, ico('tasche', 'bag-empty-ico'), h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer – Teile findest du in Läufen.')),
       ),
     ];
   }
   function sellJunk(list) {
     const s = getState(), g = list.reduce((a, it) => a + sellValue(it), 0), ep = list.filter((it) => it.rarity >= 3).length;
     openModal({
-      title: '🧹 Schlechtere verkaufen?',
+      title: 'Schlechtere verkaufen?',
       body: h('div', {}, h('p', {}, `${list.length} ${list.length === 1 ? 'Teil bringt' : 'Teile bringen'} keinem deiner Helden etwas – alle tragen schon Besseres.`),
         ep ? h('p', { class: 'small' }, `Darunter ${ep} epische${ep === 1 ? 's Teil' : ' Teile'}.`) : null,
         h('p', {}, h('b', {}, `+${g} Gold`))),
-      buttons: [{ label: 'Abbrechen' }, { label: `Verkaufen · +${g} Gold`, primary: true, onClick: () => { H.sellMany(s, list); toast(`🧹 +${g} Gold`); done(); } }],
+      buttons: [{ label: 'Abbrechen' }, { label: `Verkaufen · +${g} Gold`, primary: true, onClick: () => { H.sellMany(s, list); toast(`+${g} Gold`); done(); } }],
     });
   }
   function itemInfo(it) {
-    const s = getState(), w = H.wearer(s, it.id), R = TAC_ITEMS.rarities[it.rarity];
+    const s = getState(), w = H.wearer(s, it.id);
     if (it.isNew) { delete it.isNew; persist(); }
     const defensive = !!(it.stats.hp || it.stats.armor);
     const rows = H.roster(getState()).filter((id) => fits(it, id))
@@ -376,25 +388,22 @@ export function createHeroUI({ getState, persist, rerender }) {
       .map((r) => ({ ...r, front: defensive && s.party.indexOf(r.id) >= 0 && s.party.indexOf(r.id) < 2 }))
       .sort((a, b) => (b.id === w) - (a.id === w) || b.g - a.g || b.front - a.front);
     const m = openModal({
-      title: it.name,
+      className: 'item-modal',
       body: h('div', {},
-        h('p', {}, h('b', { style: `color:${R.color}` }, R.name), ` · ${TAC_ITEMS.slots[it.slot].name}${it.hero ? ` · nur für ${HEROES[it.hero].name}` : ''}`),
-        h('p', {}, statText(it.stats)),
-        h('p', { class: 'small muted' }, `Anlegen ab Stufe ${reqLevel(it)}. Entwickelte Helden dürfen alles tragen, was sie vorher tragen konnten.`),
-        w ? h('p', { class: 'muted small' }, `Trägt gerade ${HEROES[w].name}.`) : null,
-        h('p', { class: 'small' }, h('b', {}, 'Wem bringt es am meisten?'), ' 💪 = Stärke-Gewinn gegenüber dem jetzigen Teil'),
+        itemCard(s, it),
+        h('h3', { class: 'gain-head' }, 'Wem bringt es am meisten?'),
         h('div', { class: 'gain-list' }, rows.map(({ id, g, cur, front, lock }, i) => {
           const wears = w === id, best = i === 0 && g > 0 && !wears, inParty = s.party.includes(id);
           if (lock) return h('button', { class: 'gain-row worse', disabled: true }, avatar(id, 40),
-            h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name), h('small', {}, `Stufe ${H.gearLevel(s, id)} – zu niedrig`)), h('span', { class: 'gain lock' }, `🔒 St. ${reqLevel(it)}`));
+            h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name), h('small', {}, `Stufe ${H.gearLevel(s, id)} – zu niedrig`)), lockTag(it));
           return h('button', { class: 'gain-row' + (best ? ' best' : '') + (wears ? ' wears' : '') + (g < 0 ? ' worse' : ''), disabled: wears,
             onClick: () => { H.wear(s, id, it.id); m.close(); toast(`${HEROES[id].name} trägt jetzt ${it.name}`); done(); } },
             avatar(id, 40),
-            h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name + (inParty ? '' : ' ·  Reserve')),
-              front && !wears ? h('small', { class: 'gain-hint' }, `🛡️ vorne auf Platz ${s.party.indexOf(id) + 1}`) : null,
+            h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name + (inParty ? '' : ' · Reserve')),
+              front && !wears ? h('small', { class: 'gain-hint' }, ico('schutz', 'in-text'), ` vorne auf Platz ${s.party.indexOf(id) + 1}`) : null,
               h('small', {}, wears ? 'trägt es gerade' : cur ? `statt ${cur.name} (${TAC_ITEMS.rarities[cur.rarity].name.toLowerCase()})` : 'Platz ist leer')),
-            wears ? h('span', { class: 'gain' }, '✔') : gainTag(g),
-            best ? h('i', { class: 'gain-best' }, '⭐ am meisten') : null);
+            wears ? h('span', { class: 'gain' }, ico('erledigt', 'gain-ico')) : gainTag(g),
+            best ? h('i', { class: 'gain-best' }, ico('beste', 'in-text'), ' am meisten') : null);
         })),
         w ? h('p', { class: 'muted small' }, `Wenn du es jemand anderem gibst, legt ${HEROES[w].name} es ab.`) : null),
       buttons: [...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],

@@ -89,12 +89,24 @@ ICONS = {
   'sym-skill4': ['a-dornen', 'a-ranken', 'a-sporen', 'a-baer', 'a-spottvers', 'a-schlaflied', 'a-kriegslied', 'a-mutmacher', 'duo'],
   'sym-extra': ['a-schildwall', 'a-sturmpfeil', 'a-meteor', 'a-sonnenwunder', 'a-prankenhieb', 'a-bruellen', 't-bruno', 't-wren', 'heldenmodus'],
   'sym-meister': ['a-schattentanz', 'a-gottesurteil', 'a-wildwuchs', 'a-heldenballade', 't-fizzwick', 't-sela', 't-nyx', 't-theo', 't-pip'],
+  'sym-anzeige1': ['besser', 'gesperrt', 'erledigt', 'auto', 'nochmal', 'selbst', 'warnung', 'riskant', 'beste'],
+  'sym-anzeige2': ['sichern', 'laden', 'werkzeug', 'hier', 'unterwegs', 'tempel', 'aufraeumen', 'belohnung', 'unbekannt'],
+  'sym-plaetze': ['p-helm', 'p-ruestung', 'p-waffe', 'p-amulett', 'sockel', 'zange', 'vergleich', 'set', 'herkunft'],
+  'sym-elemente': ['e-feuer', 'e-eis', 'e-blitz', 'e-licht', 'e-schatten', 'e-gift', 'e-natur', 'lebensraub', 'heilkraft'],
+  'sym-gebiete': ['g-1', 'g-2', 'g-3', 'g-4', 'g-5', 'g-6', 'ep-dorf', 'ep-stadt', 'ep-burg'],
+  'sym-regeln': ['r-dunkel', 'r-ruhelos', 'r-trommeln', 'r-kaelte', 'r-hitze', 'r-furcht', 'umkehren', 'wartezeit', 'erschoepft'],
+  'sym-edelsteine1': ['gem-rubin-1', 'gem-rubin-2', 'gem-rubin-3', 'gem-rubin-4', 'gem-saphir-1', 'gem-saphir-2', 'gem-saphir-3', 'gem-saphir-4', 'gem-beutel'],
+  'sym-edelsteine2': ['gem-smaragd-1', 'gem-smaragd-2', 'gem-smaragd-3', 'gem-smaragd-4', 'gem-topas-1', 'gem-topas-2', 'gem-topas-3', 'gem-topas-4', 'schleifstein'],
+  'sym-gebiet1': ['i-grubenhelm', 'i-flickwams', 'i-kristallzahn', 'i-knochenhelm', 'i-totengraebermantel', 'i-seelenstein', 'i-orkhelm', 'i-fellpanzer', 'i-wolfszahnkette'],
+  'sym-gebiet2': ['i-eiskristallhelm', 'i-frostpanzer', 'i-schneeflocke', 'i-lavahelm', 'i-obsidianpanzer', 'i-feueropal', 'i-drachenhelm', 'i-drachenschuppen', 'i-drachenauge'],
+  'sym-legende': ['i-drachentoeter', 'i-sturmbogen', 'i-sternenstab', 'i-sonnenzepter', 'i-mondsicheln', 'i-himmelshammer', 'i-weltenbaumstab', 'i-goldharfe', 'set-bonus'],
 }
 # Söldner-Porträts: ein Blatt je Talent, 9 Gesichter → merc-<talent>-1 … -9
 for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
   ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
-NO_SPILL = {'t-nyx', 'a-schattentanz', 'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck'}  # eigenes Grün auf grünem Blatt
+NO_SPILL = {'t-nyx', 'a-schattentanz', 'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck', 'unbekannt', 'i-sternenstab'}
+DARK_CROP = {'gem-rubin-4', 'gem-saphir-4', 'gem-smaragd-4', 'gem-topas-4'}  # Lichtschein weg: nur die Ellipse um den dunklen Umriss bleibt  # eigenes Grün auf grünem Blatt
 
 
 def icons(path, names, out):
@@ -115,6 +127,13 @@ def icons(path, names, out):
     for k, v in sz.items():
       if v >= big * 0.004: keep |= lab == k
     m = np.kron(keep, np.ones((D, D), bool))[:cell.shape[0], :cell.shape[1]] & cell
+    if name in DARK_CROP:
+      cs = src[y0:y0 + H0 // 3, x0:x0 + W0 // 3]
+      dy, dx = np.nonzero(m & (cs.sum(-1) < 200))
+      cy, cx = (dy.min() + dy.max()) / 2, (dx.min() + dx.max()) / 2
+      ry, rx = (dy.max() - dy.min()) / 2 + 3, (dx.max() - dx.min()) / 2 + 3
+      yy, xx = np.mgrid[:m.shape[0], :m.shape[1]]
+      m &= ((yy - cy) / ry) ** 2 + ((xx - cx) / rx) ** 2 <= 1
     ys, xs = np.nonzero(m)
     ya, yb, xa, xb = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     rgb = src[y0 + ya:y0 + yb, x0 + xa:x0 + xb].copy(); a = m[ya:yb, xa:xb]

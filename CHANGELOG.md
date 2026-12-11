@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.0
+- Keine Emojis mehr im Spiel: überall gemalte Symbole (Leisten, Knöpfe, Dorf, Karte, Lauf, Aufgaben, Regeln, Gebiete).
+- Detailfenster für Ausrüstung (Antippen im Charakter-Bildschirm, Tasche, Auswahl): Name in Seltenheitsfarbe, alle Werte mit Symbol, Vergleich ▲/▼ mit dem angelegten Teil, Stärke-Gewinn, Herkunft, Verkaufswert.
+- Zusatzwerte: ungewöhnlich 1, selten 2, episch 3 – Tempo, Lebensraub, Heilkraft (nur Heiler), Elementschaden (Feuer/Eis/Blitz/Licht/Schatten, nur passende Helden) und mehr.
+- Neue Werte in der Heldenübersicht. Balance nur leicht stärker.
+
 ## 0.47.0
 - Charakter-Ansicht: Held groß in der Mitte, Helm/Waffe links, Rüstung/Amulett rechts, Rahmen in Seltenheitsfarbe (episch pulsiert), ⬆ wenn ein besseres Teil da ist, Stärke unter dem Helden.
 - „Passt zu …“: passende Teile aus der Tasche mit Stärke-Gewinn – antippen oder auf den Platz ziehen.

@@ -1,7 +1,7 @@
 // Helden außerhalb des Kampfes: Stufen, Erfahrung, Fähigkeits-Ränge, Ausrüstung, Verletzung. Reine Logik auf dem Spielstand.
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, heroActionIds, formMult } from '../config/tactics.js';
 import { fits, sellValue, reqLevel } from './items.js';
-import { heroPower } from './tactics.js';
+import { heroPower, heroMods } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
 // Wer gehört zur Truppe? (Grundhelden + in der Taverne angeworbene)
@@ -47,8 +47,8 @@ export function equipped(s, id) {
 // Alle Werte für den Kampf
 export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
-  const st = { hp: 0, dmg: 0, crit: 0, armor: 0 };
-  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) st[k] += v;
+  const st = { hp: 0, dmg: 0, crit: 0, armor: 0, speed: 0, leech: 0, heal: 0 }, el = {};
+  for (const it of equipped(s, id)) if (it) for (const [k, v] of Object.entries(it.stats)) { if (k in st) st[k] += v; else el[k] = (el[k] || 0) + v; }
   const f = h.form || 1, fm = formMult(f);
   // Ab Stufe 11 bringt jede Stufe mehr (Kapitel 2)
   const lo = Math.min(L, 10) - 1, hi = Math.max(0, L - 10);
@@ -57,7 +57,8 @@ export function stats(s, id, now = Date.now()) {
   return {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
     dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * lo + G.dmgPerLevel2 * hi) * (1 + st.dmg),
-    crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed,
+    crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed + st.speed, speedBonus: st.speed,
+    leech: Math.min(0.4, st.leech), heal: st.heal, el,
     ranks: { ...(h.ranks || {}) }, injured: inj, form: f,
   };
 }
@@ -70,7 +71,7 @@ export function syncRun(s, now = Date.now()) {
     if (!s.heroes[x.id]) continue;
     const st = stats(s, x.id, now), lost = x.maxHp - x.hp;
     if (st.maxHp !== x.maxHp) { x.maxHp = st.maxHp; if (!x.down) x.hp = Math.max(1, st.maxHp - lost); }
-    x.mods = { dmg: st.dmg, crit: st.crit, armor: st.armor, ranks: st.ranks, form: st.form };
+    x.mods = heroMods(st);
   }
 }
 // Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
@@ -175,7 +176,7 @@ export function evolve(s, id) {
 }
 
 // Stärke eines Helden mit seiner jetzigen Ausrüstung
-export const power = (s, id) => { const st = stats(s, id); return heroPower(id, st.maxHp, st); };
+export const power = (s, id) => { const st = stats(s, id); return heroPower(id, st.maxHp, heroMods(st)); };
 // Gruppenstärke = Summe der 4 Helden der aktuellen Gruppe
 export const partyPower = (s) => (s.party || []).filter((id) => s.heroes[id]).reduce((a, id) => a + power(s, id), 0);
 // Wie gut passt die Gruppe zu einer empfohlenen Stärke? ok ≥ 100 %, mid ≥ 80 %, low darunter

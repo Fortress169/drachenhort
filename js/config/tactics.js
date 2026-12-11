@@ -1155,15 +1155,18 @@ export const TAC_ITEMS = {
     linde: ['Wurzelstab', 'Blütenstab'], pip: ['Laute', 'Silberlaute'] },
   names: { helm: ['Lederkappe', 'Eisenhelm', 'Hörnerhelm'], ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer'], amulett: ['Glücksbringer', 'Amulett', 'Talisman'] },
   rarities: [
-    { name: 'Gewöhnlich',   color: '#8E8A86', mult: 1,   extras: 0, sell: 4 },
-    { name: 'Ungewöhnlich', color: '#5E9E4A', mult: 1.4, extras: 0, sell: 8 },
-    { name: 'Selten',       color: '#3D7CC9', mult: 1.9, extras: 1, sell: 15 },
-    { name: 'Episch',       color: '#8C5BC2', mult: 2.6, extras: 2, sell: 30 },
+    { name: 'Gewöhnlich',   color: '#8E8A86', mult: 1,   extras: 0, extraMult: 0,    sell: 4 },
+    { name: 'Ungewöhnlich', color: '#5E9E4A', mult: 1.4, extras: 1, extraMult: 0.15, sell: 8 },
+    { name: 'Selten',       color: '#3D7CC9', mult: 1.9, extras: 2, extraMult: 0.38, sell: 15 },
+    { name: 'Episch',       color: '#8C5BC2', mult: 2.6, extras: 3, extraMult: 0.36, sell: 30 },
   ],
   // Hauptwert je Platz (Gebiet 1, Seltenheit „gewöhnlich“)
   main: { waffe: { dmg: 0.06 }, helm: { hp: 3 }, ruestung: { hp: 4, armor: 0.03 }, amulett: { crit: 0.03 } },
-  // Zusatzwerte für seltene und epische Teile
-  extras: [{ dmg: 0.03 }, { hp: 3 }, { crit: 0.02 }, { armor: 0.02 }],
+  // Zusatzwerte (ungewöhnlich 1, selten 2, episch 3; nie doppelt). flat = wächst nicht mit Stufe/Seltenheit.
+  // element: nur auf Waffen, ein Element, das der Held auch nutzt. heal: nicht auf Waffen von Helden ohne Heilung.
+  extras: [{ stat: 'dmg', v: 0.03 }, { stat: 'hp', v: 3 }, { stat: 'crit', v: 0.02 }, { stat: 'armor', v: 0.02 },
+    { stat: 'speed', v: 1, flat: true, min: 2 }, { stat: 'leech', v: 0.012 }, { stat: 'heal', v: 0.04 }, { stat: 'element', v: 0.05 }],
+  elements: ['feuer', 'eis', 'blitz', 'licht', 'schatten'],
   // Jedes Teil hat eine Stufe (zufällig im Bereich seines Gebiets). Anlegen erst ab dieser Helden-Stufe.
   // Werte wachsen mit der Teil-Stufe: × (1 + levelStep · (Stufe − 1)). Hält ältere Teile ohne Stufe über tier am Leben.
   levelRange: { 1: [1, 3], 2: [3, 6], 3: [5, 8], 4: [7, 11], 5: [12, 20], 6: [15, 20] },

@@ -43,7 +43,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Zurück');
   const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = (s.tacSpeed || 1) >= 3 ? 1 : (s.tacSpeed || 1) + 1; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
   // Auto-Kampf (nur in befreiten Gebieten): die Helden spielen selbst, bis der Lauf endet
-  const autoBtn = h('button', { class: 'tac-speed tac-auto', hidden: true, onClick: () => { const s = getState().settings; s.auto = !s.auto; persist(); ctrlKey = ''; toast(s.auto ? '🤖 Auto-Kampf an – nur Gold und Beute, keine Erfahrung' : '🤖 Auto-Kampf aus – du spielst'); } }, '🤖');
+  const autoBtn = h('button', { class: 'tac-speed tac-auto', hidden: true, onClick: () => { const s = getState().settings; s.auto = !s.auto; persist(); ctrlKey = ''; toast(s.auto ? 'Auto-Kampf an – nur Gold und Beute, keine Erfahrung' : 'Auto-Kampf aus – du spielst'); } }, ico('auto', 'tac-auto-ico'));
   const roomsEl = h('div', { class: 'tac-rooms' });
   const titleEl = h('b', {}, '');
   const orderEl = h('div', { class: 'tac-order' });
@@ -523,7 +523,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       return;
     }
     if (tip) {
-      const loreBtn = tip.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(tip.lore) }, '📖 Steckbrief') : null;
+      const loreBtn = tip.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(tip.lore) }, ico('steckbrief', 'in-btn'), 'Steckbrief') : null;
       popEl.className = 'tac-pop tip';
       popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, h('b', {}, tip.title), h('p', {}, tip.text),
         tip.rows?.length ? h('div', { class: 'tac-tip-rows' }, tip.rows.map((x) => h('div', { class: 'tac-tip-row' }, x.icon, h('span', {}, x.text)))) : null,
@@ -539,7 +539,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         const sup = Object.values(r.supplies).reduce((s, n) => s + n, 0);
         const swapA = { id: 'tauschen', ...TAC_ACTIONS.tauschen, reason: '' }, passA = { id: 'passen', ...TAC_ACTIONS.passen, reason: '' };
         kids.push(h('div', { class: 'tac-row' },
-          smallBtn(`🎒 Vorräte (${sup})`, sup ? () => { itemsOpen = true; selected = null; info = tip = null; ctrlKey = ''; } : null),
+          smallBtn([ico('tasche', 'in-btn'), `Vorräte (${sup})`], sup ? () => { itemsOpen = true; selected = null; info = tip = null; ctrlKey = ''; } : null),
           smallBtn([icoOr('a-tauschen', '⇄', 'in-text'), ' Tauschen'], () => choose('tauschen', swapA), () => { tip = actionInfo(swapA); ctrlKey = ''; }, selected === 'tauschen'),
           smallBtn([icoOr('a-passen', '⏭', 'in-text'), ' Abwarten'], () => play(T.heroAct(r, 'passen', T.href(cur))), () => { tip = actionInfo(passA); ctrlKey = ''; })));
       } else if (heroTurn && itemsOpen) {
@@ -584,7 +584,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-say' }, avatar(who, 40), h('div', { class: 'tac-bubble' }, h('b', {}, HEROES[who].name), h('span', {}, pickL.text)));
   }
   // Bild für die Karte: Ereignis-Ding aus dem Sammelblatt, sonst Symbol, sonst Emoji
-  const evArt = (ev) => { const id = propArt(ev.prop); return (id && artThumb(id, ev.prop, 66)) || ev.icon || '❓'; };
+  const evArt = (ev) => { const id = propArt(ev.prop); return (id && artThumb(id, ev.prop, 66)) || ico('ereignis', 'pic-ico'); };
   function picCard(art, title, text, cls = '') {
     return h('div', { class: 'tac-pic ' + cls }, h('div', { class: 'tac-pic-art' }, art), h('div', { class: 'tac-pic-body' }, h('b', {}, title), text ? h('p', {}, text) : null));
   }
@@ -613,7 +613,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (res.xp) {
       const ups = r.heroes.filter((x) => HS.canLevel(getState(), x.id)).map((x) => HEROES[x.id].name);
       out.push(h('div', { class: 'tac-xp' }, h('b', {}, `+${res.xp} EP`), h('small', {}, 'für jeden in der Gruppe'),
-        ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
+        ups.length ? h('span', { class: 'tac-up' }, ico('aufsteigen', 'in-text'), ` ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
     }
     else if (res.auto) out.push(h('div', { class: 'tac-xp' }, h('small', {}, '🤖 Auto-Kampf: keine Erfahrung, nur Gold und Beute')));
     if (res.item) out.push(revealCards([res.item], 'Gefunden!'));
@@ -636,8 +636,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-gold sack' }, icoOr('goldsack', h('span', { class: 'coin' }), 'sack-ico'), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
   const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
-    h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, `und ein episches Teil${r.firstClear.material ? ` + ${WD.materialDef(r.firstClear.material).icon} ${WD.materialDef(r.firstClear.material).name}` : ''} – liegt schon in der Tasche`), itemChip(r.firstClear.item)) : null);
-  const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, `🤕 ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
+    h('b', {}, ico('erfolg', 'in-text'), ` Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, `und ein episches Teil${r.firstClear.material ? ` + ${WD.materialDef(r.firstClear.material).icon} ${WD.materialDef(r.firstClear.material).name}` : ''} – liegt schon in der Tasche`), itemChip(r.firstClear.item)) : null);
+  const injLine = (r) => (r.injured?.length ? h('p', { class: 'tac-inj' }, ico('angeschlagen', 'in-text'), ` ${r.injured.map((id) => HEROES[id].name).join(', ')} ${r.injured.length > 1 ? 'sind' : 'ist'} angeschlagen (${VL.injuryHours(getState())} Std. mit weniger LP – oder im Tempel heilen).`) : null);
   // Eispanzer: solange er hält, steht ein Tipp in der Infozeile
   function iceTip(r) {
     const e = r.battle?.enemies.find((x) => TAC_ENEMIES[x.key].iceArmor);
@@ -689,7 +689,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     texts = []; bolts = []; dying = []; rings = []; flyers = []; debris = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = []; spell.clear();
     beginFromPrep(s.tactics);
   }
-  const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, '🔁 Nochmal') : null);
+  const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, ico('nochmal', 'in-btn'), 'Nochmal') : null);
   // Auto-Lauf: ein Schritt = ein ganzer Raum (kein Hin- und Herspringen zwischen Karte, Vor-dem-Kampf und Ergebnis)
   const logAuto = (icon, text) => { autoLog = [...autoLog, { icon, text }].slice(-4); };
   function autoStep(r) {
@@ -697,7 +697,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { r.autoFight = true; const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } return; }
     if (r.phase === 'map' && r.result) {
       const res = r.result;
-      if (res.kind === 'win' || res.kind === 'boss') logAuto('⚔️', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · ✨ Fund' : '') + (res.material ? ' · 🌟' : ''));
+      if (res.kind === 'win' || res.kind === 'boss') logAuto('kampf', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · ✨ Fund' : '') + (res.material ? ' · 🌟' : ''));
       r.result = null;
     }
     if (r.phase === 'map') {
@@ -708,24 +708,24 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'ready') { readyPick = -1; play(T.startFight(r)); return; }
     if (r.phase === 'chest') {
       const ev = T.claimChest(r), res = r.result; r.result = null;
-      logAuto('🎁', `${stage(r)} Truhe · +${res.gold} Gold` + (supText(res.supplies) ? ' · ' + supText(res.supplies) : '') + (res.item ? ' · ✨ Fund' : ''));
+      logAuto('truhe', `${stage(r)} Truhe · +${res.gold} Gold` + (supText(res.supplies) ? ' · ' + supText(res.supplies) : '') + (res.item ? ' · ✨ Fund' : ''));
       play(ev); return;
     }
-    if (r.phase === 'rest') { const ev = T.rest(r); r.result = null; logAuto('🔥', `${stage(r)} Lagerfeuer · alle geheilt`); play(ev); return; }
+    if (r.phase === 'rest') { const ev = T.rest(r); r.result = null; logAuto('rast', `${stage(r)} Lagerfeuer · alle geheilt`); play(ev); return; }
     if (r.phase === 'event') {
       if (!r.eventResult) play(T.resolveEvent(r, AU.autoEvent(r)));
       const er = r.eventResult; T.leaveEvent(r); r.result = null;
-      if (er) logAuto(T.eventDef(r)?.icon || '❓', `${T.eventDef(r)?.title || def?.name}: ` + (er.fx || []).map((f) => f.text).join(' · '));
+      if (er) logAuto('ereignis', `${T.eventDef(r)?.title || def?.name}: ` + (er.fx || []).map((f) => f.text).join(' · '));
       persist();
     }
   }
   function autoPanel(r) {
     const s = getState();
     return h('div', { class: 'tac-panel tac-autop' },
-      h('p', { class: 'tac-lead' }, h('b', {}, `🤖 Auto-Lauf · Stufe ${stage(r)}`), r.phase === 'battle' ? ' · Kampf läuft' : ''),
-      h('div', { class: 'tac-autolog' }, autoLog.length ? autoLog.map((e, i) => h('div', { class: 'tac-logrow' + (i === autoLog.length - 1 ? ' new' : '') }, h('span', {}, e.icon), h('span', {}, e.text)))
+      h('p', { class: 'tac-lead' }, h('b', {}, ico('auto', 'in-text'), ` Auto-Lauf · Stufe ${stage(r)}`), r.phase === 'battle' ? ' · Kampf läuft' : ''),
+      h('div', { class: 'tac-autolog' }, autoLog.length ? autoLog.map((e, i) => h('div', { class: 'tac-logrow' + (i === autoLog.length - 1 ? ' new' : '') }, h('span', {}, ico(e.icon, 'in-text')), h('span', {}, e.text)))
         : h('div', { class: 'tac-logrow muted' }, h('span', {}, '⏳'), h('span', {}, 'Die Helden ziehen los …'))),
-      h('div', { class: 'tac-row' }, smallBtn('✋ Selbst spielen', () => { s.settings.auto = false; persist(); ctrlKey = ''; toast('🤖 Auto-Kampf aus – du spielst'); })));
+      h('div', { class: 'tac-row' }, smallBtn([ico('selbst', 'in-btn'), 'Selbst spielen'], () => { s.settings.auto = false; persist(); ctrlKey = ''; toast('🤖 Auto-Kampf aus – du spielst'); })));
   }
   function finishRun() { getState().tactics = null; close(); }
   function leaveRoom(r) { r.result = null; if (r.phase === 'event') T.leaveEvent(r); persist(); close(); }
@@ -758,10 +758,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         picCard(icoOr('rast', '🔥', 'pic-ico'), 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
         btns(big('Weiter', () => leaveRoom(r))));
       if (res.kind === 'chest') return h('div', { class: 'tac-panel' },
-        h('p', { class: 'tac-lead' }, h('b', {}, '🎁 Truhe geöffnet!')), lootTiles(res), ...gains(r, { ...res, item: null }),
+        h('p', { class: 'tac-lead' }, h('b', {}, ico('truhe', 'in-text'), ' Truhe geöffnet!')), lootTiles(res), ...gains(r, { ...res, item: null }),
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        h('p', { class: 'tac-lead' }, h('b', {}, `⚔️ Stufe ${stage(r)} geschafft!`)), lootTiles(res), ...gains(r, { ...res, item: null }),
+        h('p', { class: 'tac-lead' }, h('b', {}, ico('kampf', 'in-text'), ` Stufe ${stage(r)} geschafft!`)), lootTiles(res), ...gains(r, { ...res, item: null }),
         btns(big('Weiter', () => leaveRoom(r))));
     }
     if (r.phase === 'map') {
@@ -776,7 +776,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       return h('div', { class: 'tac-panel' },
         h('p', { class: 'tac-lead' }, h('b', {}, `Stufe ${r.area || 1}-${r.layer + 2}. `), choices.length > 1 ? 'Der Weg gabelt sich. Wohin?' : 'Von hier geht es nur in eine Richtung weiter.'),
         h('div', { class: 'tac-ways' }, road),
-        h('div', { class: 'tac-row wrap' }, smallBtn('📖 ' + ENEMIES[T.bossKey(r)].name, () => openLore(T.bossKey(r)))));
+        h('div', { class: 'tac-row wrap' }, smallBtn([ico('steckbrief', 'in-btn'), ENEMIES[T.bossKey(r)].name], () => openLore(T.bossKey(r)))));
     }
     if (r.phase === 'ready') return readyPanel(r, big);
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
@@ -790,8 +790,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
         picCard(evArt(ev), `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event ' + (r.eventResult.good ? 'good' : 'bad')),
-        r.eventResult.fx ? h('div', { class: 'tac-fx' }, r.eventResult.fx.map((f) => h('div', { class: 'tac-fxrow' + (f.icon === '💥' ? ' bad' : f.icon === '·' ? ' none' : '') }, h('span', {}, f.icon), h('b', {}, f.text)))) : null,
-        r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
+        r.eventResult.fx ? h('div', { class: 'tac-fx' }, r.eventResult.fx.map((f) => h('div', { class: 'tac-fxrow' + (f.icon === '💥' ? ' bad' : f.icon === '·' ? ' none' : '') }, h('span', {}, fxIco(f.icon)), h('b', {}, f.text)))) : null,
+        r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, ico('steckbrief', 'in-text'), ` Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
         picCard(evArt(ev), ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
@@ -805,7 +805,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         picCard(icoOr('erfolg', '👑', 'pic-ico'), 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
         lootLine(r), revealCards(r.loot.items, 'Eure Beute'), firstLine(r), ...gains(r, { ...(r.result || {}), item: null }), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun), againBtn(r)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
-        picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
+        picCard(ico('erschoepft', 'pic-ico'), 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
         injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun), againBtn(r)));
       return h('div', { class: 'tac-panel' },
         picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
@@ -815,11 +815,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   // Ereignis-Wahl: Held (falls nötig), Text, Einschätzung (sicher/Glückssache/riskant) und was es bringen kann
-  const GAIN_ICON = { heal: '❤️', maxHp: '💗', buff: '💪', gold: '🪙', secret: '📖' };
+  // Wirkungszeilen eines Ereignisses: Emoji aus der Logik → Bild-Symbol
+  const FX_ICO = { '💥': 'warnung', '❤️': 'lp', '💗': 'lp', '💪': 'staerke', '🪙': 'gold', '📖': 'steckbrief', '🎒': 'tasche', '🔥': 'e-feuer', '✨': 'beste' };
+  const fxIco = (e) => { const sk = Object.keys(TAC_SUPPLIES).find((k) => TAC_SUPPLIES[k].icon === e); return sk ? ico(supIco(sk), 'in-text') : FX_ICO[e] ? ico(FX_ICO[e], 'in-text') : ''; };
+  const GAIN_ICON = { heal: 'lp', maxHp: 'lp', buff: 'staerke', gold: 'gold', secret: 'steckbrief' };
   function optBtn(r, o, i) {
     const block = T.optionBlock(r, o), ok = !block, risk = T.optionRisk(o);
-    const tag = risk.risky ? h('i', { class: 'opt-tag risky' }, '⚠ riskant') : risk.maybe ? h('i', { class: 'opt-tag maybe' }, '🎲 Glückssache') : h('i', { class: 'opt-tag safe' }, '✓ sicher');
-    const icons = risk.gains.map((g) => (g.startsWith('supply:') ? TAC_SUPPLIES[g.slice(7)].icon : GAIN_ICON[g])).join(' ');
+    const tag = risk.risky ? h('i', { class: 'opt-tag risky' }, ico('warnung', 'in-text'), ' riskant') : risk.maybe ? h('i', { class: 'opt-tag maybe' }, ico('riskant', 'in-text'), ' Glückssache') : h('i', { class: 'opt-tag safe' }, '✓ sicher');
+    const icons = risk.gains.map((g) => ico(g.startsWith('supply:') ? supIco(g.slice(7)) : GAIN_ICON[g], 'in-text'));
     const why = block === 'needs' ? `kein ${TAC_SUPPLIES[o.needs].name}` : block;
     return h('button', { class: 'tac-opt' + (o.hero ? ' hero' : ''), disabled: !ok, onClick: () => play(T.resolveEvent(r, i)) },
       o.hero ? avatar(o.hero, 34) : null,
@@ -837,7 +840,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const links = T.activeDuos(r.heroes).map((d) => d.slot);
     const slotsRow = h('div', { class: 'tac-slots' }, r.heroes.map((x, i) =>
       h('button', { class: 'tac-slot' + (readyPick === i ? ' sel' : '') + (x.down ? ' down' : ''), onClick: () => readyTap(i) },
-        h('small', {}, `Platz ${i + 1}`), avatar(x.id, 30), h('span', {}, x.down ? '💤' : `${x.hp}/${x.maxHp}`), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
+        h('small', {}, `Platz ${i + 1}`), avatar(x.id, 30), h('span', {}, x.down ? ico('erschoepft', 'in-text') : `${x.hp}/${x.maxHp}`), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
     return h('div', { class: 'tac-panel' },
       h('p', { class: 'tac-lead' }, h('b', {}, `Vor dem Kampf · Stufe ${stage(r)}${boss ? ' · Boss' : def.type === 'elite' ? ' · Elite' : ''}`)),
       h('div', { class: 'tac-vs ' + verdict[0] },
@@ -849,7 +852,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('p', { class: 'tac-reward-line' }, h('b', {}, 'Belohnung: '), rewardText(def.type)),
       hint(getState(), 'x') ? h('p', { class: 'tac-lead small' }, 'Zwei Plätze antippen zum Tauschen.') : null,
       slotsRow,
-      h('div', { class: 'tac-foot' }, big('⚔️ Kampf beginnen', () => { readyPick = -1; play(T.startFight(r)); }),
+      h('div', { class: 'tac-foot' }, big([ico('kampf', 'in-btn'), 'Kampf beginnen'], () => { readyPick = -1; play(T.startFight(r)); }),
       // Vor dem Kampf darf die Gruppe noch umkehren (der Kampf hat ja nicht begonnen)
       h('button', { class: 'btn btn-secondary tac-retreat', onClick: () => openModal({
         title: 'Umkehren?',
@@ -874,10 +877,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const links = T.activeDuos(prepIds.map((id) => ({ id }))).map((d) => d.slot);
     const slotsRow = h('div', { class: 'tac-slots' }, prepIds.map((id, i) =>
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
-        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
+        h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, HS.injured(getState(), id) ? ico('angeschlagen', 'in-text') : null, HEROES[id].name), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
     const reserve = HS.roster(getState()).filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
     const resRow = reserve.length ? h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve'), reserve.map((id) =>
-      h('button', { class: 'tac-res', onClick: () => prepReserve(id) }, avatar(id, 26), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name)))) : null;
+      h('button', { class: 'tac-res', onClick: () => prepReserve(id) }, avatar(id, 26), h('span', {}, HS.injured(getState(), id) ? ico('angeschlagen', 'in-text') : null, HEROES[id].name)))) : null;
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
       const n = prepSup[k] || 0, have = getState().stock[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
@@ -893,7 +896,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return h('div', { class: 'tac-panel tac-prep' },
       slotsRow, resRow,
       T.ruleOf(r) ? h('div', { class: 'tac-rulerow' }, ruleChip(r.area || 1, prepIds)) : null,
-      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
+      prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, ico('angeschlagen', 'in-text'), ` Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
       h('div', { class: 'tac-minis' }, teamBox(prepIds) || h('span'), bagSum, foesSum),
       bagOpen ? bag : null,
       h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => beginFromPrep(r))));
@@ -917,7 +920,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const rows = [h('p', { class: 'tac-lore-stats' }, `${kind} · LP ${d.hp} · Tempo ${d.speed}${d.dodge ? ` · weicht ${Math.round(d.dodge * 100)} % aus` : ''}`),
       h('p', { class: 'muted small' }, kills ? `${kills}× besiegt` : 'Noch nie besiegt')];
     const sec = (title, kids) => rows.push(h('div', { class: 'tac-lore-sec' }, h('b', {}, title), ...kids));
-    const locked = (n) => h('p', { class: 'muted small' }, `🔒 Erfährst du nach ${n} ${n === 1 ? 'Sieg' : 'Siegen'} gegen diesen Gegner.`);
+    const locked = (n) => h('p', { class: 'muted small' }, ico('gesperrt', 'in-text'), ` Erfährst du nach ${n} ${n === 1 ? 'Sieg' : 'Siegen'} gegen diesen Gegner.`);
     const moveText = (m) => `${m.icon} ${m.name}: ${m.dmg ? `${m.dmg[0]}–${m.dmg[1]} Schaden` : m.heal ? `heilt ${m.heal[0]}–${m.heal[1]}` : m.charge ? 'kündigt einen schweren Schlag an' : m.summon ? 'holt Verstärkung' : ''}${m.reach ? ` auf Platz ${slots(m.reach)}${m.all ? ' (alle)' : ''}` : ''}${m.slow ? ', verlangsamt' : ''}${m.poison ? `, vergiftet (${m.poison} je Runde)` : ''}`;
     if (d.armor) sec('Panzer', [h('p', {}, `🛡️ Nimmt ${Math.round(d.armor * 100)} % weniger Schaden – außer durch Blitz und Gift. Betäuben (Schildstoß) bricht den Panzer für ${TAC.brokenTurns} Runden.`)]);
     if (d.boss) {
@@ -926,7 +929,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       sec('Was man sich erzählt', [h('p', {}, lore.hint)]);
       sec('Angriffe', d.moves.filter((m) => m.dmg).map((m) => h('p', {}, moveText(m))));
       sec(`Geheimnisse (${known.length}/${lore.secrets.length})`, [
-        ...lore.secrets.map((x) => (known.includes(x.id) ? h('p', {}, x.text) : h('p', { class: 'muted small' }, '❓ Noch unbekannt'))),
+        ...lore.secrets.map((x) => (known.includes(x.id) ? h('p', {}, x.text) : h('p', { class: 'muted small' }, ico('unbekannt', 'in-text'), ' Noch unbekannt'))),
         known.length < lore.secrets.length ? h('p', { class: 'muted small tac-lore-note' }, 'Geheimnisse lernst du, sobald sie im Kampf passieren, durch Ereignisse unterwegs – oder alle auf einmal nach dem ersten Sieg.') : null]);
     } else {
       if (kills >= TAC.lore.moves) sec('Angriffe', d.moves.map((m) => h('p', {}, moveText(m))));

@@ -171,7 +171,7 @@ export function collectMission(s, id, now = Date.now()) {
   let item = null, material = null, up = null;
   if (Math.random() < a.reward.itemChance) {
     const tier = Math.min(a.area || 1, TAC_MAX_AREA);
-    item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), tier, heroIds: H.roster(s) }); s.items.push(item); s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, item.rarity);
+    item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), tier, heroIds: H.roster(s) }); item.src = { k: 'mission', a: tier }; s.items.push(item); s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, item.rarity);
   }
   if (a.reward.matChance && Math.random() < a.reward.matChance) { material = 'glutschuppe'; WD.addMaterial(s, material, 1); }
   const mc = merc(s, a.who);
