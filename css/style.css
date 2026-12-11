@@ -1368,3 +1368,8 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .tac-ico .ico { width: 30px; height: 30px; }
 .hero-up .ico { width: 100%; height: 100%; }
 .hero-up { background: transparent; border: 0; width: 30px; height: 30px; }
+/* v0.39 Söldner */
+.mis-btn.mis-small { min-height: 36px; padding: 0 8px; font-size: 12px; }
+.mis-row.merc .merc-pic { font-size: 22px; }
+.who-btn > span:last-child { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.who-btn > span:last-child small { font-weight: 700; color: #85727A; }

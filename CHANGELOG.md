@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.0
+- Taverne ausgebaut: Söldner-Markt (3 Angebote am Tag, neu würfeln für 15 Gold) mit Stufe und Talent (Kräuterkundig, Feilscher, Spurenleser, Flink, Glückspilz), Söldner steigen durch Missionen auf (bis 2× Taverne-Stufe, max. 10), Entlassen.
+- Missionen in befreiten Gebieten mit mehr Gold und Mindeststufe, +6 % Ertrag je Taverne-Stufe.
+
 ## 0.38.1
 - Auto-Kampf gibt keine Erfahrung mehr, nur Gold und Beute (Ausrüstung, Vorräte, Material). Hinweis im Kampf und im Ergebnis.
 

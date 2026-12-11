@@ -68,38 +68,68 @@ export function createVillageUI({ getState, persist, rerender }) {
   }
 
   // ---------- Taverne ----------
-  const whoName = (s, who) => (HEROES[who] ? HEROES[who].name : `Söldner ${VL.workerName(s, who)}`);
-  const whoPic = (s, who) => (HEROES[who] ? avatar(who, 30) : h('span', { class: 'merc-pic' }, '🧑‍🌾'));
+  const AREA_ICO = { 1: '🪨', 2: '🪦', 3: '🌾', 4: '🏔️', 5: '🌋', 6: '🐉' };
+  const MR = V.mercs;
+  const whoName = (s, who) => (HEROES[who] ? HEROES[who].name : VL.workerName(s, who));
+  const mercPic = (m) => h('span', { class: 'merc-pic' }, MR.pics[m.pic || 0]);
+  const whoPic = (s, who) => (HEROES[who] ? avatar(who, 30) : mercPic(VL.merc(s, who) || {}));
+  const rewardText = (rw) => [rw.gold ? `${rw.gold} Gold` : '', rw.herbs ? `${rw.herbs} Kräuter` : '', rw.itemChance ? `${Math.round(rw.itemChance * 100)} % Teil` : '',
+    rw.matChance ? `${Math.round(rw.matChance * 100)} % 🔶` : ''].filter(Boolean).join(' · ');
+  const talentLine = (m) => { const t = MR.talents[m.talent]; return t ? `${t.icon} ${t.name}: ${t.text}` : ''; };
   function tavern() {
     const s = getState(); VL.ensureOffers(s);
     const m = s.village.missions, now = Date.now(), slots = VL.missionSlots(s);
     const active = m.active.map((a) => {
       const K = V.mission.kinds[a.kind], ready = VL.missionDone(a, now);
       return h('div', { class: 'mis-row' + (ready ? ' ready' : '') }, whoPic(s, a.who),
-        h('div', {}, h('b', {}, `${K.icon} ${K.name}`), h('small', {}, `${whoName(s, a.who)} · ${ready ? 'zurück!' : 'noch ' + fmtTime(a.end - now)}`)),
+        h('div', {}, h('b', {}, `${K.icon} ${VL.missionName(a)}`), h('small', {}, `${whoName(s, a.who)} · ${ready ? 'zurück!' : 'noch ' + fmtTime(a.end - now)}`)),
         ready ? h('button', { class: 'btn btn-primary mis-btn', onClick: () => collectMission(a.id) }, 'Abholen')
           : h('div', { class: 'mis-bar' }, h('i', { style: `width:${Math.round(100 * (now - a.start) / (a.end - a.start))}%` })));
     });
     const free = VL.freeWorkers(s), full = m.active.length >= slots;
     const offers = m.offers.map((o) => {
-      const K = V.mission.kinds[o.kind], rw = VL.missionReward(s, o, null);
+      const K = V.mission.kinds[o.kind], rw = VL.missionReward(s, o, null), need = VL.missionNeed(o);
       return h('div', { class: 'mis-row offer' }, h('span', { class: 'mis-ico' }, K.icon),
-        h('div', {}, h('b', {}, `${K.name} ${o.place}`), h('small', {}, `${o.hours} Std. · ab ${rw.gold} Gold, ${rw.herbs} Kräuter${rw.itemChance ? `, ${Math.round(rw.itemChance * 100)} % Ausrüstung` : ''}`)),
+        h('div', {}, h('b', {}, VL.missionName(o)),
+          h('small', {}, `${AREA_ICO[o.area || 1]} ${TAC_AREAS[o.area || 1].name} · ${o.hours} Std.${need > 1 ? ` · ab Stufe ${need}` : ''}`),
+          h('small', {}, `ab ${rewardText(rw)}`)),
         h('button', { class: 'btn btn-secondary mis-btn', disabled: full || !free.length, onClick: () => send(o) }, 'Losschicken'));
     });
-    const mercs = s.village.mercs, mmax = VL.mercMax(s);
+    const mercs = s.village.mercs, mmax = VL.mercMax(s), cap = VL.mercCap(s);
+    const mine = mercs.map((x) => {
+      const maxed = x.level >= cap, p = maxed ? 1 : Math.min(1, (x.xp || 0) / VL.mercNeed(x.level));
+      return h('div', { class: 'mis-row merc' }, mercPic(x),
+        h('div', {}, h('b', {}, `${x.name} · Stufe ${x.level}${VL.busy(s, x.id) ? ' · unterwegs' : ''}`), h('small', {}, talentLine(x)),
+          h('small', { class: 'muted' }, maxed ? (x.level >= MR.maxLevel ? 'Höchststufe' : `Stufe ${cap} ist das Maximum dieser Taverne`) : `Erfahrung ${Math.floor(x.xp || 0)}/${VL.mercNeed(x.level)} Std.`)),
+        h('button', { class: 'btn btn-secondary mis-btn mis-small', disabled: VL.busy(s, x.id), onClick: () => dismiss(x) }, 'Entlassen'),
+        h('div', { class: 'mis-bar' }, h('i', { style: `width:${Math.round(p * 100)}%` })));
+    });
+    const market = VL.mercMarket(s).map((o) => {
+      const c = VL.mercCost(o.level);
+      return h('div', { class: 'mis-row offer merc' }, mercPic(o),
+        h('div', {}, h('b', {}, `${o.name} · Stufe ${o.level}`), h('small', {}, talentLine(o))),
+        h('button', { class: 'btn btn-primary mis-btn', disabled: mercs.length >= mmax || s.gold < c, onClick: () => { if (VL.hireMerc(s, o.id)) { toast(`${o.name} arbeitet jetzt für dich.`); done(); } } },
+          mercs.length >= mmax ? 'Voll' : `${c} Gold`));
+    });
+    const nextL = VL.level(s, 'taverne') + 1;
     return building('taverne', [
       h('p', { class: 'sub' }, `Unterwegs (${m.active.length}/${slots})`),
       active.length ? h('div', { class: 'mis-list' }, active) : h('p', { class: 'muted small' }, 'Niemand ist unterwegs.'),
       h('p', { class: 'sub' }, 'Aushang'),
       h('div', { class: 'mis-list' }, offers),
-      !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man nur Helden außerhalb der Gruppe und Söldner.') : null,
+      !free.length ? h('p', { class: 'muted small' }, 'Losschicken kann man Söldner und Helden außerhalb der Gruppe.') : null,
+      h('p', { class: 'sub' }, `Deine Söldner (${mercs.length}/${mmax})`),
+      mine.length ? h('div', { class: 'mis-list' }, mine) : h('p', { class: 'muted small' }, 'Noch keine Söldner. Wirb unten welche an.'),
+      h('p', { class: 'sub' }, 'Söldner-Markt'),
+      h('div', { class: 'mis-list' }, market.length ? market : h('p', { class: 'muted small' }, 'Heute kommt niemand mehr. Morgen gibt es neue Gesichter.')),
+      h('button', { class: 'btn btn-secondary', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, `🔄 Neue Gesichter · ${MR.reroll} Gold`),
       heroOffers(s),
-      h('p', { class: 'sub' }, `Söldner (${mercs.length}/${mmax})`),
-      mercs.length ? h('p', { class: 'small' }, mercs.map((x) => `🧑‍🌾 ${x.name}${VL.busy(s, x.id) ? ' (unterwegs)' : ''}`).join(' · ')) : null,
-      h('button', { class: 'btn btn-secondary', disabled: mercs.length >= mmax || s.gold < V.mercs.cost, onClick: () => { if (VL.hireMerc(s)) { toast('Ein Söldner sitzt jetzt in der Taverne.'); done(); } } },
-        mercs.length >= mmax ? 'Kein Platz für mehr Söldner' : `Söldner anwerben · ${V.mercs.cost} Gold`),
-    ], `+1 Söldner-Platz${V.mission.slots[VL.level(s, 'taverne') + 1] > slots ? ', +1 Mission gleichzeitig' : ''}`);
+    ], `+6 % Ertrag${V.mission.slots[nextL] > slots ? ', +1 Mission gleichzeitig' : ''}${MR.max[nextL] > mmax ? ', +1 Söldner-Platz' : ''}, Söldner bis Stufe ${Math.min(MR.maxLevel, MR.levelPerTavern * nextL)}`);
+  }
+  function dismiss(x) {
+    const md = openModal({ title: `${x.name} entlassen?`, body: h('p', {}, `${x.name} (Stufe ${x.level}) verlässt die Taverne. Das Gold gibt es nicht zurück.`),
+      buttons: [{ label: 'Behalten' }, { label: 'Entlassen', onClick: () => { VL.dismissMerc(getState(), x.id); done(); } }] });
+    return md;
   }
   // Neue Helden anwerben (erscheinen nach dem jeweiligen Boss)
   function heroOffers(s) {
@@ -119,24 +149,27 @@ export function createVillageUI({ getState, persist, rerender }) {
       })));
   }
   function send(o) {
-    const s = getState(), free = VL.freeWorkers(s), K = V.mission.kinds[o.kind];
+    const s = getState(), K = V.mission.kinds[o.kind], need = VL.missionNeed(o);
+    const free = VL.freeWorkers(s).map((who) => ({ who, rw: VL.missionReward(s, o, who), ok: VL.canGo(s, o, who) }))
+      .sort((a, b) => b.ok - a.ok || b.rw.gold + b.rw.herbs * 3 - (a.rw.gold + a.rw.herbs * 3));
     const m = openModal({
-      title: `${K.icon} ${K.name}`,
-      body: h('div', {}, h('p', { class: 'small' }, `${o.hours} Std. ${o.place}. Wer geht?`),
-        h('div', { class: 'rank-pick' }, free.map((who) => {
-          const rw = VL.missionReward(s, o, who);
-          return h('button', { class: 'btn btn-secondary who-btn', onClick: () => { VL.startMission(s, o.id, who); m.close(); done(); } },
-            whoPic(s, who), h('span', {}, h('b', {}, whoName(s, who) + (s.heroes[who] ? ` · Stufe ${s.heroes[who].level}` : '') + ' · '),
-              h('small', {}, `${rw.gold} Gold · ${rw.herbs} Kräuter${rw.itemChance ? ` · ${Math.round(rw.itemChance * 100)} % Teil` : ''}`)));
+      title: `${K.icon} ${VL.missionName(o)}`,
+      body: h('div', {}, h('p', { class: 'small' }, `${o.hours} Std. · ${TAC_AREAS[o.area || 1].name}${need > 1 ? ` · ab Stufe ${need}` : ''}. Wer geht?`),
+        h('div', { class: 'rank-pick' }, free.map(({ who, rw, ok }) => {
+          const t = VL.talentOf(s, who);
+          return h('button', { class: 'btn btn-secondary who-btn', disabled: !ok, onClick: () => { VL.startMission(s, o.id, who); m.close(); done(); } },
+            whoPic(s, who), h('span', {}, h('b', {}, `${whoName(s, who)} · Stufe ${VL.workerLevel(s, who)}${t ? ' ' + t.icon : ''}`),
+              h('small', {}, ok ? rewardText(rw) + (rw.hours !== o.hours ? ` · nur ${num(rw.hours)} Std.` : '') : `braucht Stufe ${need}`)));
         })),
-        h('p', { class: 'muted small' }, 'Helden mit höherer Stufe bringen mehr mit. Wer unterwegs ist, kann nicht in die Gruppe.')),
+        h('p', { class: 'muted small' }, 'Höhere Stufe und passendes Talent bringen mehr. Wer unterwegs ist, kann nicht in die Gruppe.')),
       buttons: [{ label: 'Abbrechen' }],
     });
   }
   function collectMission(id) {
     const s = getState(), res = VL.collectMission(s, id);
     if (!res) return;
-    toast(`+${res.gold} Gold, +${res.herbs} Kräuter${res.item ? `, ${res.item.name}!` : ''}`, { duration: 3000 });
+    const parts = [`+${res.gold} Gold`, res.herbs ? `+${res.herbs} Kräuter` : '', res.item ? `${res.item.name}!` : '', res.material ? '🔶 Glutschuppe!' : ''].filter(Boolean);
+    toast(parts.join(', ') + (res.up ? ` · ${whoName(s, res.who)} ist jetzt Stufe ${res.up}!` : ''), { duration: 3500 });
     done();
   }
 

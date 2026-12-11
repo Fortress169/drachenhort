@@ -23,7 +23,7 @@ import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
 
 let { state } = Save.load();
-WD.normalize(state); HS.normalize(state);
+WD.normalize(state); HS.normalize(state); VL.normalize(state);
 // Entwicklungs-Formen für die Zeichnungen
 const syncForms = () => { for (const [id, x] of Object.entries(state.heroes)) heroForms[id] = x.form || 1; };
 syncForms();
@@ -132,7 +132,7 @@ function importSave() {
     body: h('div', {}, h('p', { class: 'small' }, 'Füge einen exportierten Code ein. Dein aktueller Stand wird dabei ersetzt.'), ta),
     buttons: [
       { label: 'Importieren', primary: true, onClick: () => {
-        try { state = Save.importCode(ta.value); WD.normalize(state); HS.normalize(state); persist(); render(); toast('Spielstand geladen ✓'); } catch (e) { toast(e.message); return false; }
+        try { state = Save.importCode(ta.value); WD.normalize(state); HS.normalize(state); VL.normalize(state); persist(); render(); toast('Spielstand geladen ✓'); } catch (e) { toast(e.message); return false; }
       } },
       { label: 'Abbrechen' },
     ],

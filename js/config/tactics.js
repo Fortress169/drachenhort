@@ -1194,26 +1194,48 @@ export const TAC_VILLAGE = {
   upgradeCost: [0, 80, 200, 400, 700],   // Gold für Stufe n → n+1 (Index = aktuelle Stufe)
   buildings: {
     truhe:    { name: 'Schatztruhe', icon: '🧰', desc: 'Füllt sich mit der Zeit mit Gold, Erfahrung für die Gruppe und Kräutern.' },
-    taverne:  { name: 'Taverne', icon: '🍺', desc: 'Missionen für Helden, die nicht in der Gruppe sind, und Söldner anwerben.' },
+    taverne:  { name: 'Taverne', icon: '🍺', desc: 'Missionen für Söldner und freie Helden, Söldner-Markt. Jede Stufe: +6 % Ertrag.' },
     tempel:   { name: 'Tempel', icon: '⛪', desc: 'Heilt Angeschlagene. Einmal am Tag kostenlos.' },
     kraeuter: { name: 'Kräuterhütte', icon: '🌿', desc: 'Braut aus Kräutern Vorräte für den Rucksack.' },
   },
   // Schatztruhe: je Stunde, Stufe n: × (1 + step·(n−1)); nach dem ersten Boss-Sieg × bossBonus
   chest: { gold: 10, xp: 8, herbs: 1, step: 0.5, bossBonus: 1.5, capHours: 8, capPerLevel: 2 },
-  // Missionen: Ertrag je Stunde (vor Art und Helden-Bonus)
+  // Missionen: Ertrag je Stunde (vor Art, Gebiet, Taverne, Stufe und Talent)
   mission: {
     hours: [1, 4, 8],
     gold: 12, herbs: 2,
-    heroBonus: 0.1,                      // +10 % je Heldenstufe über 1 (Söldner: Stufe 1)
+    levelBonus: 0.04,                    // +4 % je Stufe über 1 (Helden und Söldner)
+    tavernBonus: 0.06,                   // +6 % je Taverne-Stufe über 1
     slots: [0, 2, 2, 3, 3, 4],           // gleichzeitige Missionen je Taverne-Stufe
     kinds: {
       kraeuter: { name: 'Kräuter sammeln', icon: '🌿', gold: 0.5, herbs: 2, item: 0 },
       handel:   { name: 'Händler begleiten', icon: '🐴', gold: 1.6, herbs: 0.3, item: 0 },
-      jagd:     { name: 'Goblin-Spuren folgen', icon: '🐾', gold: 0.8, herbs: 0.5, item: 0.12 }, // Teil-Chance je Stunde
+      jagd:     { name: 'Spuren folgen', icon: '🐾', gold: 0.8, herbs: 0.5, item: 0.06 }, // Teil-Chance je Stunde
+    },
+    // Missionen spielen in befreiten Gebieten: mehr Gold (Kräuter nicht), aber eine Mindeststufe
+    areas: {
+      1: { gold: 1.0, need: 1, names: { kraeuter: 'Höhlenmoos sammeln', handel: 'Erzkarren begleiten', jagd: 'Goblin-Spuren folgen' } },
+      2: { gold: 1.1, need: 1, names: { kraeuter: 'Nachtschatten pflücken', handel: 'Kerzenhändler begleiten', jagd: 'Grabräubern nachspüren' } },
+      3: { gold: 1.2, need: 2, names: { kraeuter: 'Steppensalbei sammeln', handel: 'Karawane begleiten', jagd: 'Wargspuren folgen' } },
+      4: { gold: 1.3, need: 3, names: { kraeuter: 'Eisblumen pflücken', handel: 'Pelzhändler begleiten', jagd: 'Yeti-Spuren folgen' } },
+      5: { gold: 1.4, need: 4, names: { kraeuter: 'Feuerkraut ernten', handel: 'Lava-Erz schürfen', jagd: 'Salamandern nachspüren' } },
+      6: { gold: 1.5, need: 5, names: { kraeuter: 'Goldmoos kratzen', handel: 'Schatzkarren begleiten', jagd: 'Kobolde belauschen' } },
     },
     places: ['am Flüsterbach', 'im Moorwald', 'an der alten Mühle', 'auf dem Hügelpfad', 'bei den Höhlen', 'am Waldrand'],
   },
-  mercs: { cost: 60, max: [0, 1, 2, 3, 4, 5], names: ['Hagen', 'Ida', 'Bertel', 'Runa', 'Matz', 'Elske', 'Torf', 'Wilma'] },
+  // Söldner: Markt mit 3 Angeboten (jeden Tag neu, Neu würfeln kostet Gold), Stufe bis 2 × Taverne (max 10),
+  // Markt bietet Stufe 1 bis halbe Obergrenze an. Erfahrung = Stunden auf Mission (Stufe n → n+1 braucht xpPerLevel × n Stunden), ein Talent je Söldner.
+  mercs: { max: [0, 1, 2, 3, 4, 5], offers: 3, reroll: 15, cost: { base: 40, perLevel: 35 }, maxLevel: 10, levelPerTavern: 2, xpPerLevel: 3,
+    names: ['Hagen', 'Ida', 'Bertel', 'Runa', 'Matz', 'Elske', 'Torf', 'Wilma', 'Kuno', 'Frieda', 'Jost', 'Lene', 'Ole', 'Gesa', 'Bodo', 'Mira'],
+    talents: {
+      kraeuter: { name: 'Kräuterkundig', icon: '🌿', herbs: 0.5, text: '+50 % Kräuter' },
+      feilscher: { name: 'Feilscher', icon: '💰', gold: 0.3, text: '+30 % Gold' },
+      spuren: { name: 'Spurenleser', icon: '🐾', item: 1, text: 'doppelte Chance auf Ausrüstung' },
+      flink: { name: 'Flink', icon: '⚡', time: 0.25, text: 'Missionen 25 % kürzer' },
+      glueck: { name: 'Glückspilz', icon: '🍀', mat: 0.005, matFrom: 5, text: 'Chance auf Glutschuppen (ab Glutschlund)' },
+    },
+    pics: ['🧑‍🌾', '🧔', '👩‍🦰', '🧕', '👨‍🦳', '👩', '🧑', '👨‍🦱'],
+  },
   temple: { injuryCut: 0.5, costCut: 0.15 }, // je Stufe über 1: −0,5 Std. Verletzung, −15 % Heilkosten
   // Kräuterhütte: Rezepte (Kräuter, Gold). Ab Stufe 3 kostet alles 1 Kraut weniger, ab Stufe 5 noch eins.
   recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 }, frosttrank: { herbs: 3, gold: 15 } },

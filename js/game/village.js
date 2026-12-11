@@ -1,6 +1,7 @@
 // Dorf: Schatztruhe (idle), Missionen mit freien Helden und Söldnern, Tempel, Kräuterhütte, Vorräte-Lager.
 // Reine Logik auf dem Spielstand; alle Zeiten in ms (Date.now()).
-import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS } from '../config/tactics.js';
+import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS, TAC_MAX_AREA } from '../config/tactics.js';
+import * as WD from './world.js';
 import * as H from './heroes.js';
 import { makeItem } from './items.js';
 import { track } from './quests.js';
@@ -110,34 +111,53 @@ export function collectChest(s, now = Date.now()) {
 }
 
 // ---------- Missionen und Söldner ----------
-export const missionSlots = (s) => V.mission.slots[level(s, 'taverne')];
-export const mercMax = (s) => V.mercs.max[level(s, 'taverne')];
-export function makeOffer(hours) {
-  const kind = pick(Object.keys(V.mission.kinds));
-  return { id: 'm' + Math.random().toString(36).slice(2, 8), kind, hours: hours ?? pick(V.mission.hours), place: pick(V.mission.places) };
+const M = V.mission, MR = V.mercs;
+export const missionSlots = (s) => M.slots[level(s, 'taverne')];
+export const mercMax = (s) => MR.max[level(s, 'taverne')];
+// Gebiete für Missionen: die Höhlen immer, dazu jedes befreite Gebiet
+export const missionAreas = (s) => Object.keys(M.areas).map(Number).filter((a) => a === 1 || WD.cleared(s, a) > 0 || WD.cleared(s, a - 1) > 0);
+export function makeOffer(s, hours) {
+  const kind = pick(Object.keys(M.kinds)), areas = missionAreas(s);
+  const area = pick(areas);
+  return { id: 'm' + Math.random().toString(36).slice(2, 8), kind, area, hours: hours ?? pick(M.hours), place: pick(M.places) };
 }
+export const missionName = (o) => M.areas[o.area || 1].names[o.kind] || M.kinds[o.kind].name;
+export const missionNeed = (o) => M.areas[o.area || 1].need;
 export function ensureOffers(s) {
   const m = s.village.missions;
-  while (m.offers.length < 3) m.offers.push(makeOffer(V.mission.hours[m.offers.length % 3]));
+  while (m.offers.length < 3) m.offers.push(makeOffer(s, M.hours[m.offers.length % 3]));
 }
-// Wer kann auf Mission? Helden außerhalb der Gruppe (und nicht im laufenden Lauf) plus Söldner, jeweils nicht schon unterwegs.
+// Wer kann auf Mission? Helden außerhalb der Gruppe plus Söldner, jeweils nicht schon unterwegs.
 export function busy(s, who) { return s.village.missions.active.some((a) => a.who === who); }
 export function freeWorkers(s) {
   const heroes = H.roster(s).filter((id) => !s.party.includes(id) && !busy(s, id));
   const mercs = s.village.mercs.filter((m) => !busy(s, m.id)).map((m) => m.id);
   return [...heroes, ...mercs];
 }
-export const workerName = (s, who) => s.village.mercs.find((m) => m.id === who)?.name;
-const workerLevel = (s, who) => (s.heroes[who] ? s.heroes[who].level : 1);
+export const merc = (s, who) => s.village.mercs.find((m) => m.id === who) || null;
+export const workerName = (s, who) => merc(s, who)?.name;
+export const workerLevel = (s, who) => (s.heroes[who] ? s.heroes[who].level : merc(s, who)?.level || 1);
+export const talentOf = (s, who) => MR.talents[merc(s, who)?.talent] || null;
+export const canGo = (s, offer, who) => workerLevel(s, who) >= missionNeed(offer);
+export const tavernMult = (s) => 1 + M.tavernBonus * (level(s, 'taverne') - 1);
+// Ertrag: Grundwert × Art × Stunden × Gebiet (nur Gold) × Taverne × Stufe × Talent
 export function missionReward(s, offer, who) {
-  const k = V.mission.kinds[offer.kind], f = (1 + V.mission.heroBonus * (workerLevel(s, who) - 1)) * offer.hours;
-  return { gold: Math.round(V.mission.gold * k.gold * f), herbs: Math.round(V.mission.herbs * k.herbs * f), itemChance: Math.min(0.9, k.item * offer.hours) };
+  const k = M.kinds[offer.kind], A = M.areas[offer.area || 1], tal = who ? talentOf(s, who) : null;
+  const f = offer.hours * tavernMult(s) * (1 + M.levelBonus * (workerLevel(s, who) - 1));
+  return {
+    gold: Math.round(M.gold * k.gold * f * A.gold * (1 + (tal?.gold || 0))),
+    herbs: Math.round(M.herbs * k.herbs * f * (1 + (tal?.herbs || 0))),
+    itemChance: Math.min(0.9, k.item * offer.hours * (1 + (tal?.item || 0))),
+    matChance: tal?.mat && (offer.area || 1) >= tal.matFrom ? Math.min(0.5, tal.mat * offer.hours) : 0,
+    hours: offer.hours * (1 - (tal?.time || 0)),
+  };
 }
 export function startMission(s, offerId, who, now = Date.now()) {
   const m = s.village.missions, o = m.offers.find((x) => x.id === offerId);
-  if (!o || m.active.length >= missionSlots(s) || !freeWorkers(s).includes(who)) return false;
+  if (!o || m.active.length >= missionSlots(s) || !freeWorkers(s).includes(who) || !canGo(s, o, who)) return false;
+  const reward = missionReward(s, o, who);
   m.offers = m.offers.filter((x) => x !== o);
-  m.active.push({ ...o, who, start: now, end: now + o.hours * HOUR, reward: missionReward(s, o, who) });
+  m.active.push({ ...o, who, start: now, end: now + reward.hours * HOUR, reward });
   ensureOffers(s);
   track(s, 'mission');
   return true;
@@ -148,25 +168,74 @@ export function collectMission(s, id, now = Date.now()) {
   if (!a || !missionDone(a, now)) return null;
   m.active = m.active.filter((x) => x !== a);
   s.gold += a.reward.gold; s.stats.goldEarned += a.reward.gold; s.herbs += a.reward.herbs;
-  let item = null;
-  if (Math.random() < a.reward.itemChance) { item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), heroIds: H.roster(s) }); s.items.push(item); s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, item.rarity); }
+  let item = null, material = null, up = null;
+  if (Math.random() < a.reward.itemChance) {
+    const tier = Math.min(a.area || 1, TAC_MAX_AREA);
+    item = makeItem({ rarity: a.hours >= 8 ? rnd(1, 2) : rnd(0, 1), tier, heroIds: H.roster(s) }); s.items.push(item); s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, item.rarity);
+  }
+  if (a.reward.matChance && Math.random() < a.reward.matChance) { material = 'glutschuppe'; WD.addMaterial(s, material, 1); }
+  const mc = merc(s, a.who);
+  if (mc) up = mercGainXp(s, mc, a.hours);
   track(s, 'missionDone');
-  return { ...a.reward, item };
+  return { ...a.reward, item, material, up, who: a.who };
 }
 export function cancelMission(s, id) { const m = s.village.missions; m.active = m.active.filter((x) => x.id !== id); }
-export function hireMerc(s) {
+
+// Söldner: Stufe, Erfahrung (Stunden), Talent
+export const mercCap = (s) => Math.min(MR.maxLevel, MR.levelPerTavern * level(s, 'taverne'));
+export const mercNeed = (lvl) => MR.xpPerLevel * lvl;
+export const mercCost = (lvl) => MR.cost.base + MR.cost.perLevel * (lvl - 1);
+function mercGainXp(s, mc, hours) {
+  const before = mc.level;
+  mc.xp = (mc.xp || 0) + hours;
+  while (mc.level < mercCap(s) && mc.xp >= mercNeed(mc.level)) { mc.xp -= mercNeed(mc.level); mc.level++; }
+  if (mc.level >= mercCap(s)) mc.xp = Math.min(mc.xp, mercNeed(mc.level));
+  return mc.level > before ? mc.level : null;
+}
+const today = (now) => new Date(now).toDateString();
+function makeMercOffer(s, taken) {
+  const top = Math.max(1, Math.ceil(mercCap(s) / 2)), lvl = rnd(Math.max(1, top - 2), top);
+  const name = pick(MR.names.filter((n) => !taken.includes(n))) || pick(MR.names);
+  taken.push(name);
+  return { id: 'merc' + Math.random().toString(36).slice(2, 9), name, level: lvl, xp: 0, talent: pick(Object.keys(MR.talents)), pic: rnd(0, MR.pics.length - 1) };
+}
+// Markt: jeden Tag 3 neue Gesichter
+export function mercMarket(s, now = Date.now(), force = false) {
   const v = s.village;
-  if (v.mercs.length >= mercMax(s) || s.gold < V.mercs.cost) return false;
-  const used = v.mercs.map((m) => m.name), name = pick(V.mercs.names.filter((n) => !used.includes(n)));
-  s.gold -= V.mercs.cost;
-  v.mercs.push({ id: 'merc' + Date.now().toString(36), name });
+  if (force || !v.mercMarket || v.mercMarket.day !== today(now)) {
+    const taken = v.mercs.map((m) => m.name);
+    v.mercMarket = { day: today(now), offers: Array.from({ length: MR.offers }, () => makeMercOffer(s, taken)) };
+  }
+  return v.mercMarket.offers;
+}
+export function rerollMarket(s, now = Date.now()) {
+  if (s.gold < MR.reroll) return false;
+  s.gold -= MR.reroll; mercMarket(s, now, true); return true;
+}
+export function hireMerc(s, offerId) {
+  const v = s.village, o = (v.mercMarket?.offers || []).find((x) => x.id === offerId);
+  if (!o || v.mercs.length >= mercMax(s) || s.gold < mercCost(o.level)) return false;
+  s.gold -= mercCost(o.level);
+  v.mercs.push({ ...o });
+  v.mercMarket.offers = v.mercMarket.offers.filter((x) => x !== o);
   return true;
+}
+export function dismissMerc(s, id) {
+  if (busy(s, id)) return false;
+  s.village.mercs = s.village.mercs.filter((m) => m.id !== id);
+  return true;
+}
+// Alte Spielstände: Söldner ohne Stufe/Talent, Missionen ohne Gebiet
+export function normalize(s) {
+  const v = s.village;
+  for (const m of v.mercs) { m.level ||= 1; m.xp ||= 0; if (!MR.talents[m.talent]) m.talent = pick(Object.keys(MR.talents)); if (m.pic == null) m.pic = rnd(0, MR.pics.length - 1); }
+  v.missions.offers = v.missions.offers.filter((o) => o.area); // alte Aushänge ohne Gebiet: neu würfeln
+  for (const o of v.missions.active) o.area ||= 1;
 }
 
 // ---------- Tempel ----------
 export const injuryHours = (s) => Math.max(1, G.injuryHours - V.temple.injuryCut * (level(s, 'tempel') - 1));
 export const templeHealCost = (s, id) => Math.round(H.healCost(s, id) * (1 - V.temple.costCut * (level(s, 'tempel') - 1)));
-const today = (now) => new Date(now).toDateString();
 export const freeHealReady = (s, now = Date.now()) => s.village.freeHealDay !== today(now);
 export function templeHeal(s, id, now = Date.now()) {
   if (!H.injured(s, id, now)) return false;
