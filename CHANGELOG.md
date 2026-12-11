@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.4
+- Truhen-Fenster kommt erst, wenn alles bei den Helden gelandet ist (auch bei 3×).
+
 ## 0.43.3
 - Truhe im Lauf: erst geht sie auf (Funken), dann fliegen Gold, Vorräte und Fundstück zu den Helden, danach kommt das Übersichtsfenster.
 

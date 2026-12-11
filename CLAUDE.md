@@ -188,6 +188,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.43.1 Alle Gegner-Posen geprüft (Kontaktbogen): sprites.py flip02 eiskobold, flip2 frostwolf/yeti/frostgeist/feuerkobold/lavagolem/aschegeist, flip3 glitzerkralle/hortdrache.
 - v0.43.2 Feedback „Helden + Gegner überlappen“: tactics-ui layout() stellt im Kampf nach artBox-Breite auf (fit = gemeinsame Verkleinerung, air = Luft bis 16 px, split = Trennlinie, Formation mittig), heroScale/enemyScale × fit, Tween über pos bei Tod.
 - v0.43.3 Truhen-Ablauf (Wunsch): play() case 'chest' bei r.result.kind chest → Funken, flyers (3× Gold, Vorräte, Teil-Symbol via itemIcoName), dur hält das Fenster zurück (phasePanel zeigt bei busy nichts).
+- v0.43.4 Truhen-Fenster später: hold (Echtzeit, nicht durch speed() geteilt) = letzter Flieger gelandet + 0,6 s.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

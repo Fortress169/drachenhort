@@ -218,7 +218,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // ---------- Ereignisse abspielen ----------
   function play(events) {
     const r = run();
-    let dur = 0;
+    let dur = 0, hold = 0;
     for (const ev of events) {
       const u = ev.ref ? T.unitOf(r, ev.ref) : null;
       const x = ev.ref ? xOf(r, ev.ref) : W / 2;
@@ -331,7 +331,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
             });
             for (let i = 0; i < 14; i++) { const a = -Math.PI * (0.15 + Math.random() * 0.7), v = 60 + Math.random() * 90;
               sparks.push({ x: propX(), y: gy() - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, max: 0.6, color: '#F2C14E', size: 3 + Math.random() * 2, wait: 0.25, g: 120 }); }
-            dur = Math.max(dur, 0.55 + list.length * 0.16 + 0.85);
+            // Flieger laufen in Echtzeit (nicht mit 3×): Fenster erst, wenn das letzte Teil gelandet ist + kurze Pause
+            hold = Math.max(hold, 0.55 + (list.length - 1) * 0.16 + 0.75 + 0.6);
           } else if (r.phase === 'event' || T.roomDef(r)?.type === 'chest') {
             Object.entries(ev.supplies).forEach(([k, n], i) => { for (let j = 0; j < n; j++) {
               const tgt = r.heroes[(i + j) % r.heroes.length];
@@ -342,7 +343,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           break; }
       }
     }
-    busy = Math.max(busy, (dur + lag) / speed()); lag = 0;
+    busy = Math.max(busy, (dur + lag) / speed(), hold); lag = 0;
     selected = null; itemsOpen = false; info = tip = null; ctrlKey = '';
     persist();
   }
