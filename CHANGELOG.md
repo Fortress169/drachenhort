@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.1
+- Alle Gegner schauen jetzt nach links: Eiskobold (Ruhe + Getroffen), Getroffen-Pose bei Frostwolf, Yeti, Frostgeist, Feuerkobold, Lavagolem, Aschegeist, Glitzerkralle und Hortdrache gespiegelt.
+
 ## 0.43.0
 - Gruppenstärke immer oben in der Kopfzeile (antippen erklärt).
 - Weltkarte und Abenteuer-Seite zeigen die empfohlene Stärke je Gebiet: grün = passt, gelb = knapp, rot = zu schwach.
