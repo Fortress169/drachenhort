@@ -19,6 +19,7 @@ import { drawProp } from './event-props.js';
 import { createSpellFx, FX_STYLE, FX_TIME } from './spell-fx.js';
 import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supplyIcon, badgeIcon, glyphIcon } from './icons.js';
 import { avatar, HERO_COLORS } from './widgets.js';
+import { ruleChip } from './rule-ui.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
 import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName } from './ico.js';
@@ -28,7 +29,7 @@ const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [
 // Emojis am Anfang von Szenen-Texten weglassen (die Szene nutzt gezeichnete Symbole)
 const noEmoji = (s) => String(s).replace(/^[^\p{L}\p{N}+\-−]+/u, '');
 const glyphColor = (gk) => ({ plus: '#4E9A3C', flame: '#E8722E', snow: '#4F9BD9', bolt: '#E0A82E', drop: '#5E9E3E', wisp: '#7FA6D6', hourglass: '#8A5A2E', summon: '#8A5A2E', up: '#8A5A2E' })[gk] || '#5A4E60';
-const elColor = (el) => (el === 'poison' ? '#A7E07A' : (ELEMENTS[el] || ELEMENTS.phys).color);
+const elColor = (el) => (el === 'poison' ? '#A7E07A' : el === 'kaelte' ? '#9FD3F0' : (ELEMENTS[el] || ELEMENTS.phys).color);
 const KIND_DE = { humanoid: 'Humanoid', natur: 'Natur', riese: 'Riese', untot: 'Untot', frost: 'Frost', drache: 'Drache', feuerwesen: 'Feuerwesen' };
 const slots = (a) => (a.length > 1 && a[a.length - 1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length - 1]}` : a.join(', '));
 const STATUS_ICON = { stun: '💫', mark: '🎯', guard: '🛡️', taunt: '😤', buff: '⬆️', slow: '🐌', poison: '🟢', blind: '💨', broken: '🔨', melted: '💧', rage: '😡', bear: '🐻', ward: '🔆', wut: '😠', shadow: '🌑', melody: '🎵', heat: '🌡️' };
@@ -242,7 +243,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'hit': {
           const f = fxOf(ev.ref);
           if (artOf(ev.ref, r)) { f.hurt = -lag; } else f.shake = 1;
-          if (ev.element !== 'poison') {
+          if (ev.element !== 'poison' && ev.element !== 'kaelte') {
             const col = ev.element && ev.element !== 'phys' ? elColor(ev.element) : ev.crit ? '#F2C14E' : '#FFF4D6';
             for (let i = 0; i < (ev.crit ? 16 : 10); i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120;
               sparks.push({ x, y: gy() - 34, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0.4, max: 0.4, color: col, size: 3 + Math.random() * 3, wait: lag, g: 260 }); }
@@ -303,6 +304,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           T.noteSeen(bestiary(), [ev.key]); break;
         case 'swap': dur = Math.max(dur, 0.4); break;
         case 'round': if (ev.n > 1) banner = { text: 'Runde ' + ev.n, life: 0.8, max: 0.8, color: '#FBF3E0' }; break;
+        case 'rule': // Gebiets-Regel greift: kurz als Band zeigen (an „Runde n“ anhängen)
+          if (banner && /^Runde \d+$/.test(banner.text)) { banner.text += ' · ' + ev.text; banner.life = banner.max = 1.5; }
+          else banner = { text: ev.text, life: 1.5, max: 1.5, color: '#B8E0F2' };
+          dur = Math.max(dur, 0.5); break;
         case 'room': pos.clear(); break;
         case 'win': { const info = { heroes: r.heroes.map((x) => x.id), area: r.area || 1 }; Q.track(getState(), 'fight', info); if (ev.type === 'elite') Q.track(getState(), 'elite', info); }
           if (ev.xp) { r.result.xpBy = HS.grantXp(getState(), r.heroes.map((x) => x.id), ev.xp, r.area || 1); floatText(W / 2, H * 0.3, `+${ev.xp} EP`, '#B8E0F2', 16, 1.6); }
@@ -876,6 +881,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       buttons: [{ label: 'Schließen' }] }); } }, h('b', {}, icoOr('steckbrief', '👁', 'in-text'), ` ${areaFoes().length}`), h('small', {}, 'Gegner'));
     return h('div', { class: 'tac-panel tac-prep' },
       slotsRow, resRow,
+      T.ruleOf(r) ? h('div', { class: 'tac-rulerow' }, ruleChip(r.area || 1, prepIds)) : null,
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
       h('div', { class: 'tac-minis' }, teamBox(prepIds) || h('span'), bagSum, foesSum),
       bagOpen ? bag : null,

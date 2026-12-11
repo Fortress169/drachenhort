@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.0
+- Gebiets-Regeln: Höhlen Dunkelheit (hinten −15 %, Licht/Feuer erhellt), Friedhof Ruhelose Tote (stehen einmal auf, außer Feuer/Licht), Steppe Kriegstrommeln (Gegner ab Runde 3 +8 %/Runde, Pip übertönt), Frostgipfel Eisige Kälte (−4 % LP pro Runde, Feuer wärmt), Glutschlund Gluthitze (Heilung −30 %, Eis kühlt), Drachenhort Drachenfurcht (ein Held setzt aus, Theo/Pip machen Mut).
+- Regel als Knopf auf der Abenteuer-Seite und in der Vorbereitung (grün, wenn jemand aus der Gruppe hilft), Antippen erklärt sie.
+
 ## 0.45.0
 - Ereignis-, Truhen- und Rast-Karten zeigen das gemalte Bild statt Emoji und füllen den Platz bis unter die Szene (Wahl bleibt unten).
 - Helden- und Tasche-Seite auf zartem Dorf-Hintergrund, leere Tasche mit Rucksack-Bild.

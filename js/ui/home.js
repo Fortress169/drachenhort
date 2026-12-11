@@ -10,6 +10,7 @@ import * as Q from '../game/quests.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
+import { ruleChip } from './rule-ui.js';
 import { h, setText } from './dom.js';
 import { ico, drawIco, ROOM_ICO, icoOr } from './ico.js';
 import { openModal, toast } from './modal.js';
@@ -103,6 +104,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, icoOr('kampf', '⚔️', 'in-text'), ' Normal'),
         h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, icoOr('heldenmodus', '🔥', 'in-text'), ` ${TAC_HARD.name}`)) : null,
       WD.hardOpen(s) && r.phase === 'prep' && r.hard ? modeInfo(r) : null,
+      h('div', { class: 'home-rule' }, ruleChip(r.area || 1, heroes.map((x) => x.id))),
       party,
       h('button', { class: 'home-start' + (waiting ? ' waiting' : ''), onClick: start }, h('b', {}, label), h('small', {}, sub), reward ? h('small', { class: 'home-reward' }, reward) : null),
       active(r) && picking(r) && r.layer >= 0 ? h('button', { class: 'btn btn-secondary home-retreat', onClick: retreat }, '↩ Umkehren und Beute sichern') : null,

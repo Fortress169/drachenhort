@@ -400,6 +400,22 @@ export const TAC_RUN = {
            boss: ['Brockenbauchs Höhle'] },
 };
 
+// Gebiets-Regeln (v0.46): jedes Gebiet hat eine Besonderheit, die die Gruppenwahl beeinflusst. Logik in js/game/tactics.js.
+export const TAC_RULES = {
+  1: { id: 'dunkel', icon: '🌑', name: 'Dunkelheit', text: 'Helden auf Platz 3 und 4 machen 15 % weniger Schaden. Licht oder Feuer erhellt die Höhle 2 Runden lang.',
+       counter: ['sela', 'theo', 'fizzwick'], mult: 0.85, turns: 2 },
+  2: { id: 'ruhelos', icon: '🪦', name: 'Ruhelose Tote', text: 'Besiegte Gegner stehen einmal mit einem Viertel ihrer Lebenspunkte wieder auf – außer Feuer oder Licht erledigt sie.',
+       counter: ['sela', 'theo', 'fizzwick'], rise: 0.25 },
+  3: { id: 'trommeln', icon: '🥁', name: 'Kriegstrommeln', text: 'Ab Runde 3 schlagen die Gegner jede Runde 8 % fester zu (höchstens +40 %). Mit Pip in der Gruppe übertönt die Laute die Trommeln.',
+       counter: ['pip'], from: 3, step: 0.08, max: 0.4 },
+  4: { id: 'kaelte', icon: '🥶', name: 'Eisige Kälte', text: 'Am Ende jeder Runde verlieren alle Helden 4 % ihrer Lebenspunkte (niemand fällt davon um). Wer Feuer einsetzt, wärmt die Gruppe für diese Runde.',
+       counter: ['fizzwick'], loss: 0.04 },
+  5: { id: 'hitze', icon: '🌡️', name: 'Gluthitze', text: 'Heilung wirkt 30 % schwächer. Eis kühlt: danach 2 Runden lang volle Heilung.',
+       counter: ['fizzwick'], heal: 0.7, turns: 2 },
+  6: { id: 'furcht', icon: '😱', name: 'Drachenfurcht', text: 'Zu Beginn jedes Kampfes erstarrt ein Held vor Angst und setzt einen Zug aus. Mit Theo oder Pip in der Gruppe fasst sich jeder ein Herz.',
+       counter: ['theo', 'pip'] },
+};
+
 // Gebiete als Läufe. scale = Stärke der Gegner, reward = Gold-Faktor, xp = Erfahrungs-Faktor, Beute-Stufe = Gebiet − 1.
 // events: welche Ereignisse unterwegs vorkommen. Die übrigen Regeln (Bahnen, Raum-Gewichte …) stehen in TAC_RUN.
 export const TAC_AREAS = {
