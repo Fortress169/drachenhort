@@ -43,7 +43,8 @@ SHEETS = {
   'dinge-glut': ('dinge-glut.jpg', 70, ['esse', 'salamander', 'spiegel', 'geysir'], 'max'),
 }
 # Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
-BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
+BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84), 'friedhof': ('bg-friedhof.webp', 0.89), 'steppe': ('bg-steppe.webp', 0.86),
+         'frostgipfel': ('bg-frost.webp', 0.85), 'glutschlund': ('bg-glut.webp', 0.86), 'drachenhort': ('bg-hort.webp', 0.86)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
 
 
 def comps(mask):

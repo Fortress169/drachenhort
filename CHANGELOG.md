@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.4
+- Neue Hintergründe: Nebelfriedhof, Ork-Steppe, Frostgipfel, Glutschlund (und Drachenhort für später).
+
 ## 0.33.3
 - Figuren und Dinge stehen auch bei hohem Kampfbild (iPhone-Vollbild) auf dem Boden: die Bodenlinie folgt jetzt dem echten Boden im Hintergrundbild (art.js backGroundY, area-bg areaGround).
 
