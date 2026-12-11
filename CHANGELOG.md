@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.6
+- Fix: die neuen Ereignis-Bilder sind jetzt auch offline verfügbar (fehlten im Service-Worker-Cache).
+
 ## 0.33.5
 - Ereignis-Dinge als Bilder für Friedhof, Steppe, Frostgipfel und Glutschlund (16 Stück).
 
