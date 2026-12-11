@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.3
+- Figuren und Dinge stehen auch bei hohem Kampfbild (iPhone-Vollbild) auf dem Boden: die Bodenlinie folgt jetzt dem echten Boden im Hintergrundbild (art.js backGroundY, area-bg areaGround).
+
 ## 0.33.2
 - Neue Bilder: Theo (Form 1), Form 2 für Wren, Fizzwick, Nyx, Theo, Linde, Pip und den Geisterbären.
 - Wren und Fizzwick zeigen nach der Entwicklung jetzt ihr eigenes Form-2-Bild. Nyx, Theo, Linde und Pip folgen mit ihrer Entwicklung.

@@ -161,6 +161,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.33.0 Bilder eingebaut: wren, fledermaus, schleim, pilzling, steingolem, truhe, lagerfeuer, dinge-hoehlen1/2 (sprites.py Flag 'spill' entfernt Hintergrund-getönte Funken), FLYERS schweben (sprites.js).
 - Feedback v0.33.0: Sachen hängen in der Luft; Wahl C (Politur) vor Entwicklung/Drachenhort. → v0.33.1 groundShadow weich (Radial), artShadowW je Bild, BACKS ground 0.84 (bei neuen Hintergründen Bodenlinie mitten auf die Bodenfläche legen). Danach: A Entwicklung Nyx/Theo/Linde/Pip, dann B Drachenhort.
 - v0.33.2 Bilder: theo, wren2, fizzwick2, nyx2, theo2, linde2, baer2 (Bär nutzt baer2 ab Form 2), pip2 (Rohbilder .webp; theo2/pip2 mit 'spill'). Alle Helden-Bilder Form 1+2 da.
+- Feedback v0.33.2 (Screenshot): auf dem iPhone standen alle noch an der Felskante. Ursache: hohe Szene → Bild unten angelegt, Boden rutschte tiefer als G. → v0.33.3 gy() = echter Bild-Boden (groundY in drawBg, max H−54). Test mit 390×844 (TALL) statt iPhone-13-Browserhöhe.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

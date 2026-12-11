@@ -8,7 +8,7 @@ import * as VL from '../game/village.js';
 import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import * as AU from '../game/auto.js';
-import { drawAreaBackdrop } from './area-bg.js';
+import { drawAreaBackdrop, areaGround } from './area-bg.js';
 import { hasArt, artBox, drawArt } from './art.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
@@ -133,7 +133,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   // ---------- Geometrie ----------
-  const gy = () => H * 0.74;
+  // Bodenlinie: folgt dem Boden im Hintergrundbild (Platz für Lebensbalken darunter bleibt)
+  let groundY = null;
+  const gy = () => groundY ?? H * 0.74;
   const gap = () => Math.min(48, W * 0.115);
   const heroX = (slot) => W / 2 - gap() * 0.62 - (slot - 1) * gap();
   const enemyX = (slot) => W / 2 + gap() * 0.62 + (slot - 1) * gap();
@@ -1134,8 +1136,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
 
   let bgT = 0;
   function drawBg(r) {
-    const G = gy(); bgT += 1 / 60;
-    drawAreaBackdrop(ctx, r.area || 1, W, H, G, bgT);
+    const want = H * 0.74; bgT += 1 / 60;
+    drawAreaBackdrop(ctx, r.area || 1, W, H, want, bgT);
+    groundY = Math.min(H - 54, Math.max(want, areaGround(r.area || 1, W, H, want)));
+    const G = gy();
     // Mittellinie zwischen den Seiten
     ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(W / 2, G - 6); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.setLineDash([]);
   }

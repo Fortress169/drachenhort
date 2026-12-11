@@ -1,7 +1,9 @@
 // Hintergrund je Gebiet (Kampf und Startseite): Himmel, Deko, Boden. G = Höhe der Bodenlinie.
 import { AREAS } from '../config/content.js';
 import { INK, circle, ellipse } from './sprites.js';
-import { drawBackArt } from './art.js';
+import { drawBackArt, backGroundY } from './art.js';
+// Bodenlinie, auf der Figuren stehen: bei Bild-Hintergrund dessen echter Boden, sonst G
+export const areaGround = (area, W, H, G) => backGroundY((AREAS[area] || AREAS[1]).id, W, H, G) ?? G;
 
 export function drawAreaBackdrop(ctx, area, W, H, G, t = 0, o = {}) {
   const A = AREAS[area] || AREAS[1], pal = A.palette;

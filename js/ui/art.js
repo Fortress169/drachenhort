@@ -60,16 +60,26 @@ export function drawArt(ctx, id, pose, x, y, o = {}) {
 }
 
 // Hintergrund als Bild: Bodenlinie des Bildes liegt auf G. Gibt false zurück, wenn es keins gibt.
+function backFit(m, W, H, G) {
+  const gy = m.h * m.ground;
+  const s = Math.max(W / m.w, G / gy, H / m.h);
+  const w = m.w * s, h = m.h * s;
+  let y = G - gy * s;
+  if (y + h < H) y = H - h;          // Bild muss bis unten reichen → Bodenlinie rutscht nach unten
+  y = Math.min(0, y);
+  return { s, w, h, y, ground: y + gy * s };
+}
 export function drawBackArt(ctx, id, W, H, G) {
   const m = ART_BACKS[id];
   if (!artSettings.on || !m) return false;
   const im = load(id);
   if (!im) return false;
-  const gy = m.h * m.ground;
-  const s = Math.max(W / m.w, G / gy, H / m.h);
-  const w = m.w * s, h = m.h * s;
-  let y = G - gy * s;
-  if (y + h < H) y = H - h;
-  ctx.drawImage(im, (W - w) / 2, Math.min(0, y), w, h);
+  const f = backFit(m, W, H, G);
+  ctx.drawImage(im, (W - f.w) / 2, f.y, f.w, f.h);
   return true;
+}
+// Wo liegt die Bodenlinie des Bildes wirklich (bei hohen Szenen tiefer als gewünscht)? null = kein Bild
+export function backGroundY(id, W, H, G) {
+  const m = ART_BACKS[id];
+  return artSettings.on && m ? backFit(m, W, H, G).ground : null;
 }
