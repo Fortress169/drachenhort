@@ -11,6 +11,8 @@ export const icoOr = (name, emoji, cls = '') => (HAVE.has(name) ? ico(name, cls)
 const slug = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-');
 export const actIco = (id, emoji, cls = '') => icoOr('a-' + id, emoji, cls);          // Fähigkeit
 export const itemIco = (it, emoji, cls = '') => icoOr('i-' + slug(it.name || ''), emoji, cls); // Ausrüstungsteil
+// Name des Bildes eines Teils (für Canvas)
+export const itemIcoName = (it) => 'i-' + slug(it.name || '');
 export const supIco = (kind) => (kind === 'gold' ? 'gold' : 's-' + kind);              // Vorrat
 // Raum-Typ der Lauf-Karte → Symbol
 export const ROOM_ICO = { fight: 'kampf', elite: 'elite', chest: 'truhe', rest: 'rast', event: 'ereignis', boss: 'boss' };

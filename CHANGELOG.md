@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.3
+- Truhe im Lauf: erst geht sie auf (Funken), dann fliegen Gold, Vorräte und Fundstück zu den Helden, danach kommt das Übersichtsfenster.
+
 ## 0.43.2
 - Kampf-Aufstellung nach echter Bildbreite: Helden und Gegner überlappen sich nicht mehr; bei vielen großen Figuren wird alles gemeinsam etwas kleiner, bei wenigen bekommen alle mehr Luft.
 

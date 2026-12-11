@@ -21,7 +21,7 @@ import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supply
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
-import { ico, drawIco, ROOM_ICO, actIco, icoOr, supIco } from './ico.js';
+import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
@@ -317,12 +317,29 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           for (const x of r.heroes) if (!x.down) rings.push({ x: xOf(r, T.href(x)), y: gy() - 30, r: 6, max: 34, life: 0.7, maxLife: 0.7, color: '#F39237' });
           dur = Math.max(dur, 0.5); break;
         case 'maxhp': for (const x of r.heroes) floatText(xOf(r, T.href(x)), headY(T.href(x), r) - 30, `+${ev.n} max. LP`, '#F49AC1', 12, 1.5); break;
-        case 'chest':
-          if (r.phase === 'event' || T.roomDef(r)?.type === 'chest') Object.entries(ev.supplies).forEach(([k, n], i) => { for (let j = 0; j < n; j++) {
-            const tgt = r.heroes[(i + j) % r.heroes.length];
-            flyers.push({ kind: k, x0: propX(), y0: gy() - 60, x1: xOf(r, T.href(tgt)), y1: gy() - 60, delay: 0.3 + (i + j) * 0.15, life: 0.8, max: 0.8 });
-          } });
-          floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
+        case 'chest': {
+          const isChest = r.phase === 'map' && r.result?.kind === 'chest';
+          if (isChest) {
+            // Truhe: erst aufgehen, dann fliegt alles zu den Helden, danach kommt das Fenster
+            const res = r.result, alive = r.heroes.filter((x) => !x.down), list = [];
+            for (let i = 0; i < 3; i++) list.push({ kind: 'gold' });
+            for (const [k, n] of Object.entries(res.supplies || {})) for (let j = 0; j < n; j++) list.push({ kind: k });
+            if (res.item) list.push({ ico: itemIcoName(res.item) });
+            list.forEach((it, i) => {
+              const tgt = (alive.length ? alive : r.heroes)[i % (alive.length || r.heroes.length)];
+              flyers.push({ ...it, x0: propX(), y0: gy() - 40, x1: xOf(r, T.href(tgt)), y1: gy() - 50, delay: 0.55 + i * 0.16, life: 0.75, max: 0.75, size: it.ico ? 34 : 26 });
+            });
+            for (let i = 0; i < 14; i++) { const a = -Math.PI * (0.15 + Math.random() * 0.7), v = 60 + Math.random() * 90;
+              sparks.push({ x: propX(), y: gy() - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, max: 0.6, color: '#F2C14E', size: 3 + Math.random() * 2, wait: 0.25, g: 120 }); }
+            dur = Math.max(dur, 0.55 + list.length * 0.16 + 0.85);
+          } else if (r.phase === 'event' || T.roomDef(r)?.type === 'chest') {
+            Object.entries(ev.supplies).forEach(([k, n], i) => { for (let j = 0; j < n; j++) {
+              const tgt = r.heroes[(i + j) % r.heroes.length];
+              flyers.push({ kind: k, x0: propX(), y0: gy() - 60, x1: xOf(r, T.href(tgt)), y1: gy() - 60, delay: 0.3 + (i + j) * 0.15, life: 0.8, max: 0.8 });
+            } });
+            floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6);
+          }
+          break; }
       }
     }
     busy = Math.max(busy, (dur + lag) / speed()); lag = 0;
@@ -1147,7 +1164,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const k = 1 - f.life / f.max, e = Math.min(1, k * 1.25);
       ctx.globalAlpha = e > 0.9 ? (1 - e) * 10 : 1;
       const fx2 = f.x0 + (f.x1 - f.x0) * e, fy2 = f.y0 + (f.y1 - f.y0) * e - Math.sin(e * Math.PI) * 60;
-      if (f.kind) drawSupply(ctx, f.kind, fx2, fy2, 26); else ctx.fillText(f.icon, fx2, fy2);
+      if (f.ico && hasIco(f.ico)) drawIco(ctx, f.ico, fx2, fy2, f.size || 30); else if (f.kind) drawSupply(ctx, f.kind, fx2, fy2, f.size || 26); else if (f.icon) ctx.fillText(f.icon, fx2, fy2);
     }
     ctx.globalAlpha = 1;
     debris = debris.filter((d) => (d.life -= dt) > 0);
