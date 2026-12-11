@@ -133,6 +133,18 @@ export function equip(s, heroId, itemId) {
   (s.equip[heroId] ||= {})[it.slot] = itemId;
   return true;
 }
+// Anlegen durch den Spieler: wie equip, und das Teil ist nicht mehr „neu“
+export function wear(s, heroId, itemId) {
+  const ok = equip(s, heroId, itemId);
+  if (ok) delete s.items.find((x) => x.id === itemId).isNew;
+  return ok;
+}
+// Ausrüstungs-Glanz: 0 kaum, 1 grün, 2 blau, 3 lila (Summe der Seltenheiten, leere Plätze zählen nichts)
+export function gearAura(s, id) {
+  const sc = equipped(s, id).reduce((a, it) => a + (it ? it.rarity + 1 : 0), 0);
+  return sc >= 14 ? 3 : sc >= 10 ? 2 : sc >= 6 ? 1 : 0;
+}
+export const newCount = (s) => s.items.filter((it) => it.isNew).length;
 export function unequip(s, heroId, slot) { if (s.equip[heroId]) delete s.equip[heroId][slot]; }
 export const wearer = (s, itemId) => Object.keys(s.equip).find((id) => Object.values(s.equip[id]).includes(itemId)) || null;
 export function sell(s, itemId) {
@@ -195,7 +207,7 @@ export function equipBest(s, ids) {
   let n = 0;
   for (let pass = 0; pass < 4; pass++) {
     let k = 0;
-    for (const id of ids) for (const it of bestChanges(s, id)) if (equip(s, id, it.id)) k++;
+    for (const id of ids) for (const it of bestChanges(s, id)) if (wear(s, id, it.id)) k++;
     n += k; if (!k) break;
   }
   return n;

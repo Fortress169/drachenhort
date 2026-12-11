@@ -22,7 +22,7 @@ export function makeItem({ rarity, tier = 1, level, slot, hero, heroIds = Object
   add(TAC_ITEMS.main[slot], k);
   const extras = [...TAC_ITEMS.extras].sort(() => Math.random() - 0.5).slice(0, R.extras);
   for (const e of extras) add(e, k * 0.8);
-  const item = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), slot, rarity, tier, level, stats };
+  const item = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), slot, rarity, tier, level, stats, isNew: true };
   if (slot === 'waffe') { item.hero = hero || pick(heroIds); item.name = TAC_ITEMS.weapons[item.hero][rarity >= 2 ? 1 : 0]; }
   else item.name = TAC_ITEMS.names[slot][Math.min(TAC_ITEMS.names[slot].length - 1, Math.max(0, rarity - 1))];
   return item;

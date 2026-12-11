@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS, TAC_HARD } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS, TAC_HARD, TAC_ITEMS } from '../config/tactics.js';
 import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -22,7 +22,7 @@ import { avatar, HERO_COLORS } from './widgets.js';
 import { ruleChip } from './rule-ui.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
-import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName } from './ico.js';
+import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
@@ -616,9 +616,20 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
     }
     else if (res.auto) out.push(h('div', { class: 'tac-xp' }, h('small', {}, '🤖 Auto-Kampf: keine Erfahrung, nur Gold und Beute')));
-    if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))));
+    if (res.item) out.push(revealCards([res.item], 'Gefunden!'));
     if (res.material) { const m = WD.materialDef(res.material); out.push(h('div', { class: 'tac-find mat' }, h('small', {}, '🌟 Selten!'), h('b', {}, `${m.icon} ${m.name}`), h('small', {}, 'für die Entwicklung deiner Helden'))); }
     return out;
+  }
+  // Beute-Enthüllung: Karten drehen sich nacheinander auf und leuchten in der Farbe ihrer Seltenheit
+  function revealCards(items, title = '') {
+    if (!items?.length) return null;
+    return h('div', { class: 'reveal-box' }, title ? h('small', { class: 'reveal-title' }, '✨ ' + title) : null,
+      h('div', { class: 'reveal-row' }, items.map((it, i) => {
+        const R = TAC_ITEMS.rarities[it.rarity];
+        return h('div', { class: 'reveal r' + it.rarity, style: `--rc:${R.color};--d:${0.35 + i * 0.3}s` },
+          h('div', { class: 'reveal-back' }, '?'),
+          h('div', { class: 'reveal-front' }, h('span', { class: 'reveal-ico' }, itemIco(it, TAC_ITEMS.slots[it.slot].icon)), h('b', {}, it.name), h('small', {}, R.name)));
+      })));
   }
   const lootLine = (r) => {
     const n = r.loot.items?.length || 0;
@@ -792,13 +803,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
         picCard(icoOr('erfolg', '👑', 'pic-ico'), 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
-        lootLine(r), firstLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun), againBtn(r)));
+        lootLine(r), revealCards(r.loot.items, 'Eure Beute'), firstLine(r), ...gains(r, { ...(r.result || {}), item: null }), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun), againBtn(r)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
         picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),
         injLine(r), summary, speaker(r, TAC_LINES.lost), btns(big('Heimkehren', finishRun), againBtn(r)));
       return h('div', { class: 'tac-panel' },
         picCard('↩', 'Umgekehrt', 'Die Gruppe kehrt mit allem Gesammelten heim.', 'retreat'),
-        lootLine(r), injLine(r), summary, btns(big('Heimkehren', finishRun), againBtn(r)));
+        lootLine(r), revealCards(r.loot.items, 'Eure Beute'), injLine(r), summary, btns(big('Heimkehren', finishRun), againBtn(r)));
     }
     return h('div');
   }
@@ -1046,6 +1057,16 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       }
     }
 
+    // Ausrüstungs-Glanz am Boden (grün/blau/lila nach Seltenheit der angelegten Teile)
+    for (const ref of refs) if (ref.s === 'h') {
+      const lv = auraOf(ref.id), x = pos.get(key(ref)); if (!lv || x == null) continue;
+      const col = AURA_COL[lv], w = gap() * (0.38 + lv * 0.05), p = lv === 3 ? 0.75 + Math.sin(t * 3 + x) * 0.25 : 1;
+      const g = ctx.createRadialGradient(x, G, 0, x, G, w); g.addColorStop(0, `rgba(${col},${0.85 * p})`); g.addColorStop(0.55, `rgba(${col},${0.45 * p})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, G, w, 11 + lv * 2, 0, 0, Math.PI * 2); ctx.fill();
+      if (lv === 3) for (let i = 0; i < 3; i++) { const k2 = (t * 0.5 + i / 3 + x * 0.01) % 1; ctx.fillStyle = `rgba(214,190,250,${1 - k2})`;
+        ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * w * 0.6, G - k2 * 60, 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
     // Markierungen am Boden: wer ist dran, was kann getroffen werden
     for (const ref of refs) {
       const k = key(ref), x = pos.get(k);
@@ -1220,6 +1241,13 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const G = gy();
     // Mittellinie zwischen den Seiten
     if (!isPrep()) { ctx.strokeStyle = 'rgba(251,243,224,.12)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); { const sx = split(); ctx.moveTo(sx, G - 6); ctx.lineTo(sx, H); } ctx.stroke(); ctx.setLineDash([]); }
+  }
+  const AURA_COL = { 1: '94,158,74', 2: '61,124,201', 3: '160,110,220' };
+  let auraCache = { t: 0, v: {} };
+  function auraOf(id) { // alle 2 s neu berechnen (Ausrüstung ändert sich selten)
+    const now = performance.now();
+    if (now - auraCache.t > 2000) auraCache = { t: now, v: {} };
+    return (auraCache.v[id] ??= HS.gearAura(getState(), id));
   }
   function groundRing(x, G, color, a) {
     ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = color; ctx.lineWidth = 3;

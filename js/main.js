@@ -52,7 +52,9 @@ tabbar.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (b) show(b.dataset.tab);
 });
-function show(name) { if (name !== tab || name === 'helden') heroUI.reset(); if (name !== tab || name === 'dorf') villageUI.reset(); tab = name; render(); }
+function show(name) { if (tab === 'tasche' && name !== 'tasche' && HS.newCount(state)) { for (const it of state.items) delete it.isNew; persist(); } // gesehen
+  showTab(name); }
+function showTab(name) { if (name !== tab || name === 'helden') heroUI.reset(); if (name !== tab || name === 'dorf') villageUI.reset(); tab = name; render(); }
 function render(keepScroll = false) {
   const top = panel.scrollTop;
   for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === tab);
@@ -68,6 +70,7 @@ function updateBadges() {
   const set = (k, n) => { const b = tabbar.querySelector(`[data-tab=${k}]`); if (n) b.dataset.count = n; else delete b.dataset.count; };
   const td = VL.todo(state);
   set('helden', HS.levelReady(state).length);
+  set('tasche', HS.newCount(state));
   set('dorf', td.missions + (VL.chestContent(state).full ? 1 : 0) + (VL.canAdvance(state) || VL.freePlots(state) > 0 ? 1 : 0));
 }
 

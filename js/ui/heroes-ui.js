@@ -41,7 +41,7 @@ function figure(id, size, { down = false, form } = {}) {
 const EMPTY_ICO = { waffe: 'i-kurzschwert', helm: 'i-lederkappe', ruestung: 'i-lederwams', amulett: 'i-amulett' };
 export function itemChip(it, { onClick, small = false, up = false } = {}) {
   const R = TAC_ITEMS.rarities[it.rarity];
-  return h('button', { class: 'item-chip' + (small ? ' small' : ''), style: `--rc:${R.color}`, onClick }, up ? h('i', { class: 'item-up' }, '⬆') : null,
+  return h('button', { class: 'item-chip' + (small ? ' small' : '') + (it.isNew ? ' is-new' : ''), style: `--rc:${R.color}`, onClick }, up ? h('i', { class: 'item-up' }, '⬆') : null, it.isNew ? h('i', { class: 'item-new' }, 'NEU') : null,
     h('span', { class: 'item-ico' }, itemIco(it, TAC_ITEMS.slots[it.slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, it.name), h('small', {}, `${R.name} · St. ${reqLevel(it)}`)));
 }
 
@@ -81,9 +81,8 @@ export function createHeroUI({ getState, persist, rerender }) {
       h('div', { class: 'hp-top' },
         h('button', { class: 'btn btn-secondary hp-back', onClick: () => { open = null; rerender(); } }, '‹ Helden'),
         h('div', { class: 'hp-nav' }, h('button', { class: 'hp-arrow', onClick: () => go(-1) }, '‹'), h('button', { class: 'hp-arrow', onClick: () => go(1) }, '›'))),
-      h('div', { class: 'hp-stage', style: `--hc:${HERO_COLORS[id]}` }, figure(id, 150),
-        h('div', { class: 'hp-name' }, h('b', {}, HEROES[id].name), H.title(s, id) ? h('em', { class: 'hp-title' }, H.title(s, id)) : null, h('small', {}, ROLE[id]),
-          h('span', { class: 'hp-level' }, `Stufe ${x.level}`, H.form(s, id) > 1 ? h('span', { class: 'hp-form' }, ` · ✦ Form ${H.form(s, id)}`) : null))),
+      doll(id),
+      bagStrip(id),
       h('div', { class: 'card' },
         h('div', { class: 'xp-line' }, h('span', {}, max ? 'Höchststufe' : `Erfahrung ${x.xp} / ${need}`),
           h('div', { class: 'xp-bar big' }, h('i', { style: `width:${max ? 100 : Math.min(100, Math.round(100 * x.xp / need))}%` }))),
@@ -95,17 +94,85 @@ export function createHeroUI({ getState, persist, rerender }) {
       h('div', { class: 'card stat-grid' },
         stat('lp', 'Lebenspunkte', String(st.maxHp)), stat('schaden', 'Schaden', pct(st.dmg)), stat('krit', 'Krit-Chance', pct(TAC.crit + st.crit)),
         stat('schutz', 'Schutz', pct(st.armor)), stat('tempo', 'Tempo', String(st.speed))),
-      h('div', { class: 'card' }, h('h3', { class: 'eq-head' }, 'Ausrüstung', H.bestChanges(s, id).length ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [id]); toast(`✨ ${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, '✨ Bestes anlegen') : null), h('div', { class: 'eq-grid' }, TAC_ITEMS.slotOrder.map((slot, k) => {
-        const it = H.equipped(s, id)[k];
-        return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }))
-          : h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name),
-            h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, icoOr(EMPTY_ICO[slot], TAC_ITEMS.slots[slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
-      }))),
       h('div', { class: 'card trait-card' }, h('h3', {}, icoOr(id === 'linde' ? 'a-baer' : 't-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         H.actions(s, id).map((a) => skillRow(id, a))),
     ];
     return kids;
+  }
+  // ---------- Charakter-Ansicht: Held in der Mitte, Ausrüstung drumherum ----------
+  const DOLL = { left: ['helm', 'waffe'], right: ['ruestung', 'amulett'] };
+  function doll(id) {
+    const s = getState(), x = s.heroes[id], eq = H.equipped(s, id), better = new Set(H.bestChanges(s, id).map((it) => it.slot));
+    const slotEl = (slot) => {
+      const it = eq[TAC_ITEMS.slotOrder.indexOf(slot)], R = it && TAC_ITEMS.rarities[it.rarity];
+      return h('button', { class: 'doll-slot' + (it ? ' r' + it.rarity : ' empty') + (better.has(slot) ? ' better' : ''), 'data-slot': slot, style: R ? `--rc:${R.color}` : '', onClick: () => pickItem(id, slot) },
+        h('span', { class: 'doll-ico' }, it ? itemIco(it, TAC_ITEMS.slots[slot].icon) : icoOr(EMPTY_ICO[slot], TAC_ITEMS.slots[slot].icon)),
+        h('small', {}, it ? it.name : TAC_ITEMS.slots[slot].name),
+        it ? h('i', { class: 'doll-lvl' }, String(reqLevel(it))) : null,
+        better.has(slot) ? h('i', { class: 'doll-up' }, '⬆') : null);
+    };
+    const best = better.size ? h('button', { class: 'btn btn-primary btn-small doll-best', onClick: () => { const n = H.equipBest(s, [id]); toast(`✨ ${n} ${n > 1 ? 'Teile' : 'Teil'} angelegt`); done(); } }, '✨ Bestes anlegen') : null;
+    return h('div', { class: 'doll', style: `--hc:${HERO_COLORS[id]}` },
+      h('div', { class: 'doll-name' }, h('b', {}, HEROES[id].name), H.title(s, id) ? h('em', { class: 'hp-title' }, H.title(s, id)) : null,
+        h('small', {}, ROLE[id], ' · ', h('span', { class: 'hp-level' }, `Stufe ${x.level}`), H.form(s, id) > 1 ? h('span', { class: 'hp-form' }, ` ✦ Form ${H.form(s, id)}`) : null)),
+      h('div', { class: 'doll-row' },
+        h('div', { class: 'doll-col' }, DOLL.left.map(slotEl)),
+        h('div', { class: 'doll-fig aura' + H.gearAura(s, id) }, figure(id, 132), h('span', { class: 'doll-pow' }, ico('staerke', 'in-text'), ' ', String(H.power(s, id)))),
+        h('div', { class: 'doll-col' }, DOLL.right.map(slotEl))),
+      best);
+  }
+  // Passende Teile aus der Tasche: antippen = anlegen, oder auf den Platz ziehen
+  function bagStrip(id) {
+    const s = getState();
+    const all = s.items.filter((it) => fits(it, id) && !H.wearer(s, it.id));
+    if (!all.length) return h('div', { class: 'card doll-bag' }, h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ' Tasche'), h('p', { class: 'muted small' }, `Nichts Passendes für ${HEROES[id].name} in der Tasche.`));
+    const ok = all.filter((it) => H.canWear(s, id, it)).map((it) => ({ it, g: gain(s, id, it) })).sort((a, b) => b.g - a.g || b.it.rarity - a.it.rarity);
+    const later = all.filter((it) => !H.canWear(s, id, it));
+    const cell = ({ it, g }) => {
+      const el = h('div', { class: 'bag-cell drag' + (g > 0 ? ' good' : '') }, itemChip(it, { small: true, onClick: () => wearIt(id, it) }), gainTag(g));
+      draggable(el, it, id);
+      return el;
+    };
+    return h('div', { class: 'card doll-bag' },
+      h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ` Passt zu ${HEROES[id].name}`, h('small', { class: 'muted doll-hint' }, 'antippen oder auf einen Platz ziehen')),
+      h('div', { class: 'bag-grid' }, ok.map(cell)),
+      later.length ? h('p', { class: 'small muted' }, `🔒 ${later.length} ${later.length > 1 ? 'Teile' : 'Teil'} noch zu hoch (ab Stufe ${Math.min(...later.map(reqLevel))})`) : null);
+  }
+  function wearIt(id, it) {
+    const s = getState(), g = gain(s, id, it);
+    if (!H.wear(s, id, it.id)) return;
+    toast(`${HEROES[id].name}: ${it.name} angelegt${g ? ` · 💪 ${g > 0 ? '+' : ''}${g}` : ''}`);
+    done();
+  }
+  // Ziehen mit dem Finger: Geister-Kopie folgt, passender Platz leuchtet, Loslassen über dem Platz legt an
+  function draggable(el, it, id) {
+    let sx = null, sy = 0, ghost = null, over = null;
+    const slots = () => [...document.querySelectorAll('.doll-slot')];
+    const end = () => { ghost?.remove(); ghost = null; sx = null; for (const d of slots()) d.classList.remove('target', 'hover'); document.body.classList.remove('dragging'); };
+    el.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    el.addEventListener('pointermove', (e) => {
+      if (sx == null) return;
+      if (!ghost) {
+        if (Math.hypot(e.clientX - sx, e.clientY - sy) < 10) return;
+        el.setPointerCapture?.(e.pointerId);
+        ghost = el.querySelector('.item-ico').cloneNode(true); ghost.className = 'drag-ghost'; ghost.style.setProperty('--rc', TAC_ITEMS.rarities[it.rarity].color);
+        document.body.append(ghost); document.body.classList.add('dragging');
+        for (const d of slots()) if (d.dataset.slot === it.slot) d.classList.add('target');
+      }
+      ghost.style.transform = `translate(${e.clientX - 28}px, ${e.clientY - 28}px)`;
+      over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.doll-slot');
+      for (const d of slots()) d.classList.toggle('hover', d === over && d.dataset.slot === it.slot);
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (!ghost) { sx = null; return; }
+      const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.doll-slot');
+      end();
+      // der folgende Klick soll nicht noch einmal anlegen
+      el.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
+      if (t && t.dataset.slot === it.slot) wearIt(id, it); else if (t) toast('Passt nicht auf diesen Platz');
+    });
+    el.addEventListener('pointercancel', end);
   }
   const stat = (name, label, v) => h('div', { class: 'stat' }, ico(name), h('small', {}, label), h('b', {}, v));
   const powerOf = (id, st) => heroPower(id, st.maxHp, st);
@@ -259,7 +326,7 @@ export function createHeroUI({ getState, persist, rerender }) {
         cur ? h('div', { class: 'pick-cur' }, h('small', {}, 'Angelegt:'), itemChip(cur), h('p', { class: 'small' }, statText(cur.stats))) : null,
         list.length ? list.map((it) => {
           const w = H.wearer(s, it.id), diff = gain(s, id, it);
-          return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => { H.equip(s, id, it.id); m.close(); done(); } }),
+          return h('div', { class: 'pick-row' }, itemChip(it, { onClick: () => { H.wear(s, id, it.id); m.close(); done(); } }),
             h('small', {}, statText(it.stats) + (w ? ` · trägt ${HEROES[w].name}` : '')),
             gainTag(diff));
         }) : later.length ? null : h('p', { class: 'muted small' }, cur ? 'Kein anderes passendes Teil in der Tasche.' : slot === 'waffe' ? `Noch keine Waffe für ${HEROES[id].name}. Waffen findest du in Läufen – Elite-Gegner geben immer ein Teil.` : 'Noch nichts Passendes. Teile findest du in Läufen – Elite-Gegner geben immer eins.'),
@@ -302,6 +369,7 @@ export function createHeroUI({ getState, persist, rerender }) {
   }
   function itemInfo(it) {
     const s = getState(), w = H.wearer(s, it.id), R = TAC_ITEMS.rarities[it.rarity];
+    if (it.isNew) { delete it.isNew; persist(); }
     const defensive = !!(it.stats.hp || it.stats.armor);
     const rows = H.roster(getState()).filter((id) => fits(it, id))
       .map((id) => ({ id, g: H.canWear(s, id, it) ? gain(s, id, it) : -9999, lock: !H.canWear(s, id, it), cur: H.equipped(s, id)[TAC_ITEMS.slotOrder.indexOf(it.slot)] }))
@@ -320,7 +388,7 @@ export function createHeroUI({ getState, persist, rerender }) {
           if (lock) return h('button', { class: 'gain-row worse', disabled: true }, avatar(id, 40),
             h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name), h('small', {}, `Stufe ${H.gearLevel(s, id)} – zu niedrig`)), h('span', { class: 'gain lock' }, `🔒 St. ${reqLevel(it)}`));
           return h('button', { class: 'gain-row' + (best ? ' best' : '') + (wears ? ' wears' : '') + (g < 0 ? ' worse' : ''), disabled: wears,
-            onClick: () => { H.equip(s, id, it.id); m.close(); toast(`${HEROES[id].name} trägt jetzt ${it.name}`); done(); } },
+            onClick: () => { H.wear(s, id, it.id); m.close(); toast(`${HEROES[id].name} trägt jetzt ${it.name}`); done(); } },
             avatar(id, 40),
             h('span', { class: 'gain-who' }, h('b', {}, HEROES[id].name + (inParty ? '' : ' ·  Reserve')),
               front && !wears ? h('small', { class: 'gain-hint' }, `🛡️ vorne auf Platz ${s.party.indexOf(id) + 1}`) : null,

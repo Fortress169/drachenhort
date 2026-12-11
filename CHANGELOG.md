@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.47.0
+- Charakter-Ansicht: Held groß in der Mitte, Helm/Waffe links, Rüstung/Amulett rechts, Rahmen in Seltenheitsfarbe (episch pulsiert), ⬆ wenn ein besseres Teil da ist, Stärke unter dem Helden.
+- „Passt zu …“: passende Teile aus der Tasche mit Stärke-Gewinn – antippen oder auf den Platz ziehen.
+- NEU-Zeichen an frisch gefundenen Teilen, Zähler am Tasche-Tab.
+- Beute-Enthüllung: gefundene Teile drehen sich als Karten auf (episch mit Strahlen).
+- Ausrüstungs-Glanz unter den Helden im Kampf (grün/blau/lila).
+
 ## 0.46.0
 - Gebiets-Regeln: Höhlen Dunkelheit (hinten −15 %, Licht/Feuer erhellt), Friedhof Ruhelose Tote (stehen einmal auf, außer Feuer/Licht), Steppe Kriegstrommeln (Gegner ab Runde 3 +8 %/Runde, Pip übertönt), Frostgipfel Eisige Kälte (−4 % LP pro Runde, Feuer wärmt), Glutschlund Gluthitze (Heilung −30 %, Eis kühlt), Drachenhort Drachenfurcht (ein Held setzt aus, Theo/Pip machen Mut).
 - Regel als Knopf auf der Abenteuer-Seite und in der Vorbereitung (grün, wenn jemand aus der Gruppe hilft), Antippen erklärt sie.
