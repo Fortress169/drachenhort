@@ -16,6 +16,7 @@ import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
 import { drawHero, drawEnemy, heroArtId, INK } from './sprites.js';
 import { drawProp } from './event-props.js';
+import { createSpellFx, FX_STYLE, FX_TIME } from './spell-fx.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
@@ -85,6 +86,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   // Bild-Animation: Ausholen → Sprung nach vorn (Angriffs-Pose halten) → zurück; Treffer kommen beim Aufprall an (lag)
   const HIT_AT = 0.2;
   let lag = 0, sparks = [], quake = 0;
+  const spell = createSpellFx();
+  let actStyle = null, hitN = 0, prevHit = null;
   const artOf = (ref, r) => ref.s === 'h' ? heroArtId(ref.id, { bear: !!T.unitOf(r, ref)?.st?.bear }) : (hasArt(T.unitOf(r, ref)?.key) ? T.unitOf(r, ref).key : null);
   const ease = (p) => 1 - (1 - p) * (1 - p);
   function anim(f, dir) {
@@ -109,7 +112,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     prepIds = [...(getState().party || T.suggestedParty())].filter((id) => TAC_HEROES[id]); prepPick = -1; readyPick = -1;
     { const st = getState().stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)])); }
     root.hidden = false; open = true; selected = null; itemsOpen = false; info = tip = null; ctrlKey = '';
-    pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3; sparks = []; lag = 0;
+    pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3; sparks = []; lag = 0; spell.clear();
     resize();
     last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -176,8 +179,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'act': {
           if (ev.id?.startsWith('item:')) Q.track(getState(), 'supply');
           const f = fxOf(ev.ref); f.lunge = 1;
+          actStyle = FX_STYLE[ev.id] || null; hitN = 0; prevHit = null;
+          if (actStyle) lag = FX_TIME[actStyle];
           if (artOf(ev.ref, r)) {
-            f.act = 0; lag = HIT_AT;
+            f.act = 0; if (!actStyle) lag = HIT_AT;
             const tgt = events.find((e2) => (e2.t === 'hit' || e2.t === 'miss') && e2.ref && e2.ref.s !== ev.ref.s);
             const dist = tgt ? Math.abs(xOf(r, tgt.ref) - x) : 0;
             f.dash = tgt && isMelee(ev.id) ? Math.max(10, Math.min(dist * 0.55, dist - gap() * 0.7)) : 10;
@@ -207,12 +212,17 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
             floatText(x - 14, headY(ev.ref, r) - 30, ice ? '🧊 Eis halbiert – Feuer nutzen!' : '🛡️ Panzer', ice ? '#BFE6F5' : '#C9D1D9', ice ? 12 : 11, ice ? 1.3 : 0.9);
           }
           if (poison) dur = Math.max(dur, 0.4);
-          if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId), wait: lag && isMelee(actId) ? lag - 0.04 : 0, big: !!lag, dir: actor.s === 'h' ? 1 : -1 });
+          if (actStyle && actor && actor.s !== ev.ref.s && (!poison || actStyle === 'spores')) {
+            const dir = actor.s === 'h' ? 1 : -1;
+            spell.spawn(actStyle, { x0: xOf(r, actor) + dir * 14, y0: gy() - 40, x1: x, y1: gy() - 34, gy: gy(), impact: lag, first: hitN === 0, prev: prevHit, dir,
+              color: ev.element && ev.element !== 'phys' ? elColor(ev.element) : actStyle === 'breath' ? '#DFF4FF' : null, crit: ev.crit });
+            hitN++; prevHit = [x, gy() - 34];
+          } else if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId), wait: lag && isMelee(actId) ? lag - 0.04 : 0, big: !!lag, dir: actor.s === 'h' ? 1 : -1 });
           break;
         }
         case 'miss': floatText(x, headY(ev.ref, r) - 6, 'verfehlt', '#C9D1D9', 15, 0.9); break;
         case 'heal': if (ev.amount > 0) floatText(x, headY(ev.ref, r) - 6, '+' + ev.amount, '#8BD17A', 19, 0.9);
-          rings.push({ x, y: gy() - 30, r: 6, max: 30, life: 0.5, maxLife: 0.5, color: '#8BD17A' }); break;
+          spell.heal(x, gy(), lag); break;
         case 'revive': floatText(x, headY(ev.ref, r) - 30, 'Wieder auf den Beinen!', '#8BD17A', 12, 1.2); break;
         case 'kill': dying.push({ key: ev.key, x, life: 0.7, max: 0.7, scale: 0.8, wait: lag ? lag + 0.3 : 0 }); pos.delete(key(ev.ref)); dur = Math.max(dur, 0.7);
           T.noteKill(bestiary(), ev.key); if (ev.key) Q.track(getState(), 'kill'); break;
@@ -224,6 +234,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           banner = { text: `⚡ Kombo: ${ev.name}!`, life: 1.3, max: 1.3, color: '#F2C14E' };
           rings.push({ x, y: gy() - 40, r: 8, max: 60, life: 0.6, maxLife: 0.6, color: '#F2C14E' }); dur = Math.max(dur, 0.6); break;
         case 'status': floatText(x, headY(ev.ref, r) - 28, ev.text, '#D8CCF0', 12, 1.0);
+          if (ev.ref?.s === 'h') spell.glimmer(x, gy(), /Schild|Wall|geschützt|🔆/.test(ev.text) ? '#BFE6F5' : '#F2C14E');
           if (/Eispanzer schmilzt/.test(ev.text)) { banner = { text: '🔥 Eispanzer geschmolzen!', life: 1.6, max: 1.6, color: '#F39237' }; dur = Math.max(dur, 0.9); }
           break;
         case 'stunned': floatText(x, headY(ev.ref, r) - 20, '💫 setzt aus', '#F2C14E', 14, 1.1); dur = Math.max(dur, 0.7); break;
@@ -277,7 +288,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     return true;
   }
   let actor = null, actId = null;
-  const isMelee = (id) => ['hieb', 'schildstoss', 'wirbelhieb', 'kolben', 'keule', 'felsschlag', 'klatsch', 'biss'].includes(id);
+  const isMelee = (id) => !!id && !FX_STYLE[id];
   function floatText(x, y, text, color, size, life, still = false) {
     texts.push({ x, y, text, color, size, life, max: life, vy: still ? -12 : -48, wait: still ? 0 : lag });
   }
@@ -565,7 +576,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (prepIds.length < 4) { finishRun(); return; }
     const st = s.stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)]));
     s.tactics = T.newRun(area, hard); persist();
-    texts = []; bolts = []; dying = []; rings = []; flyers = []; debris = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = [];
+    texts = []; bolts = []; dying = []; rings = []; flyers = []; debris = []; banner = null; ctrlKey = ''; headKey = ''; autoLog = []; spell.clear();
     beginFromPrep(s.tactics);
   }
   const againBtn = (r) => (AU.autoAllowed(getState(), r) ? h('button', { class: 'btn btn-secondary', onClick: () => againRun(r) }, '🔁 Nochmal') : null);
@@ -1018,10 +1029,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const k = 1 - bl.life / bl.max;
       if (bl.melee && bl.big) { // breiter Hieb-Bogen
         ctx.save(); ctx.translate(bl.x1, bl.y1 - 6); ctx.scale(bl.dir, 1);
-        ctx.strokeStyle = `rgba(255,248,225,${1 - k})`; ctx.lineWidth = 7 * (1 - k) + 2; ctx.lineCap = 'round';
+        ctx.strokeStyle = bl.color && bl.color !== ELEMENTS.phys.color ? bl.color : '#FFF8E1'; ctx.globalAlpha = 1 - k; ctx.lineWidth = 7 * (1 - k) + 2; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(-14, 0, 26 + k * 10, -1.4 + k * 0.6, 0.9 + k * 0.6); ctx.stroke();
         ctx.strokeStyle = `rgba(255,214,120,${0.7 * (1 - k)})`; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(-14, 0, 20 + k * 10, -1.2 + k * 0.6, 0.7 + k * 0.6); ctx.stroke(); ctx.restore(); continue;
+        ctx.beginPath(); ctx.arc(-14, 0, 20 + k * 10, -1.2 + k * 0.6, 0.7 + k * 0.6); ctx.stroke(); ctx.globalAlpha = 1; ctx.restore(); continue;
       }
       if (bl.melee) { ctx.strokeStyle = 'rgba(251,243,224,' + (1 - k) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bl.x1, bl.y1, 16 + k * 8, -1.2, 0.8); ctx.stroke(); continue; }
       const x = bl.x0 + (bl.x1 - bl.x0) * k, y = bl.y0 + (bl.y1 - bl.y0) * k - Math.sin(k * Math.PI) * 18;
@@ -1036,6 +1047,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = rg.color; ctx.lineWidth = 4 * (1 - k) + 1;
       ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r + (rg.max - rg.r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     }
+    spell.draw(ctx, dt, ad);
     // Vor dem Kampf: Gegner stehen schon da
     if (r.phase === 'ready') T.roomDef(r).enemies.forEach((k, i) => {
       const elite = T.roomDef(r).type === 'elite' && i === T.roomDef(r).elite, e = { key: k, elite };

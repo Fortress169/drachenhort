@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0
+- Neue Zauber- und Fernkampf-Effekte (js/ui/spell-fx.js): Feuerball mit Glutschweif und Explosion, Meteor von oben, zuckende Blitze (Kettenblitz springt von Ziel zu Ziel), Eiszacken aus dem Boden, Eissplitter, Lichtsäule, Schattenhieb mit Rauch, Pfeile, Steine, Pfeil- und Funkenregen, Ranken, Sporen, Noten, Brüll-Wellen, Geisterlichter, Rauchwolken, Frost-/Aschehauch, Lavawelle, Knochensturm, Schneeball.
+- Treffer kommen genau beim Einschlag an; Heilen mit grüner Lichtsäule, Stärkungen mit Schimmer; Nahkampf-Hiebe in Elementfarbe.
+- Alle Angriffe, die kein Zauber/Fernkampf sind, springen jetzt zum Ziel (auch Gegner).
+
 ## 0.31.3
 - Popup-Fenster im Lauf: Erklärungen (lange drücken, Gegner/Helden antippen) und Ergebnisse (Sieg, Niederlage, Umkehr, Ereignis-Ausgang) erscheinen über der Szene; Knöpfe bleiben im Fenster immer sichtbar.
 - Info-Zeile im Kampf hat eine feste Höhe (Titel + max. 2 Zeilen), kürzere Warn-/Eispanzer-Texte; die Aktions-Knöpfe werden nicht mehr gequetscht.
