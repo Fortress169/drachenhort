@@ -174,6 +174,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.36.1 Klapperskelett-Aufstehen sichtbar (Ereignis 'rise', f.rise in tactics-ui: Pose boden, LP-Leiste 0 → grün, riseLabel; Plakette 'bones' in icons.js solange !st.risen).
 - v0.37.0 Entwicklung Form 2 für Nyx/Theo/Linde/Pip (Meister: schattentanz, gottesurteil, wildwuchs, heldenballade). Simulation Glutschlund L10 selten R3: Theo+Pip+Nyx+Sela F1 0 % / F2 86 %, Theo+Nyx+Linde+Pip 0/21 %.
 - v0.38.0 Gebiet 6 Drachenhort (TAC_AREAS[6] scale 8.5/8, TAC_MAX_AREA 6, Boss hortdrache 360 LP shieldBy koboldWaechter + feuersturm, Material glutschuppe, Ereignisse drachenei/goldwagen/gefangener/drachenspiegel/schlafwache/goldkristall). Gegner-Bilder fehlen noch: art.js ALIAS leiht glutsalamander/goblinKrieger/orkRaufbold/truhe (entfällt automatisch, sobald sprites.py die echten baut). Simulation R4: L20 F1 selten 66 %, episch 98 %; L16 F2 selten 45 %, episch 97 %; L20 F2 selten 92 %.
+- v0.38.1 Auto-Kampf ohne Erfahrung (Wunsch): run.autoFight (startFight setzt false, autoStep setzt true), winBattle xp = 0, result.auto → Hinweis.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).

@@ -146,6 +146,7 @@ export function claimChest(run) {
 // Kampf beginnen (nach „Vor dem Kampf“)
 export function startFight(run) {
   if (run.phase !== 'ready') return [];
+  run.autoFight = false; // wird gesetzt, sobald der Auto-Kampf einen Zug macht
   return startBattle(run, roomDef(run));
 }
 // Aufstellung ändern (nur außerhalb des Kampfes): ids = neue Reihenfolge, Platz 1 zuerst
@@ -362,7 +363,8 @@ function winBattle(run) {
   run.phase = boss ? 'won' : 'map';
   const gold = roll(goldRange(run, type));
   run.loot.gold += gold;
-  const xp = Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp);
+  // Auto-Kampf gibt keine Erfahrung (nur Gold und Beute)
+  const xp = run.autoFight ? 0 : Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp);
   const ev = [{ t: 'win', boss, xp, type }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
@@ -371,7 +373,7 @@ function winBattle(run) {
   // Entwicklungs-Material: selten vom Boss (nicht im Heldenmodus)
   const mk = boss && !run.hard && areaDef(run).material, material = mk && Math.random() < TAC_MATERIALS[mk].chance ? mk : null;
   if (material) (run.loot.materials ||= {})[material] = (run.loot.materials[material] || 0) + 1;
-  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, item, material };
+  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, auto: !!run.autoFight, item, material };
   return ev;
 }
 

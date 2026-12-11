@@ -42,7 +42,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const backBtn = h('button', { class: 'tac-back', onClick: () => close() }, '‹ Zurück');
   const speedBtn = h('button', { class: 'tac-speed', onClick: () => { const s = getState().settings; s.tacSpeed = (s.tacSpeed || 1) >= 3 ? 1 : (s.tacSpeed || 1) + 1; setText(speedBtn, s.tacSpeed + '×'); persist(); } }, '1×');
   // Auto-Kampf (nur in befreiten Gebieten): die Helden spielen selbst, bis der Lauf endet
-  const autoBtn = h('button', { class: 'tac-speed tac-auto', hidden: true, onClick: () => { const s = getState().settings; s.auto = !s.auto; persist(); ctrlKey = ''; toast(s.auto ? '🤖 Auto-Kampf an – die Helden spielen selbst' : '🤖 Auto-Kampf aus – du spielst'); } }, '🤖');
+  const autoBtn = h('button', { class: 'tac-speed tac-auto', hidden: true, onClick: () => { const s = getState().settings; s.auto = !s.auto; persist(); ctrlKey = ''; toast(s.auto ? '🤖 Auto-Kampf an – nur Gold und Beute, keine Erfahrung' : '🤖 Auto-Kampf aus – du spielst'); } }, '🤖');
   const roomsEl = h('div', { class: 'tac-rooms' });
   const titleEl = h('b', {}, '');
   const orderEl = h('div', { class: 'tac-order' });
@@ -443,7 +443,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (info) ({ title, text } = info);
     else if (r.phase === 'battle' && cur) {
       if (cur.key) { title = `${ENEMIES[cur.key].name} ist am Zug …`; const m = T.moveOf(cur); text = m ? `${m.icon} ${m.name}` : ''; }
-      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = autoOn() ? '🤖 Auto-Kampf – oben 🤖 antippen, um selbst zu spielen.' : chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Figuren antippen erklärt ihre Symbole.'); warn = !!(chargeWarn(r) || iceTip(r)); }
+      else { title = `${HEROES[cur.id].name} ist am Zug (Platz ${T.heroSlot(r, cur.id)})`; text = autoOn() ? '🤖 Auto-Kampf (keine Erfahrung) – oben 🤖 antippen, um selbst zu spielen.' : chargeWarn(r) || iceTip(r) || hint(getState(), 'Wähle eine Aktion. Lange drücken erklärt sie. Figuren antippen erklärt ihre Symbole.'); warn = !!(chargeWarn(r) || iceTip(r)); }
     }
     infoEl.replaceChildren(h('b', {}, title), h('span', { class: warn ? 'tac-warn' : '' }, text));
     infoEl.hidden = r.phase !== 'battle' && !title;
@@ -550,6 +550,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       out.push(h('div', { class: 'tac-xp' }, h('b', {}, `+${res.xp} EP`), h('small', {}, 'für jeden in der Gruppe'),
         ups.length ? h('span', { class: 'tac-up' }, `⬆ ${ups.join(', ')} ${ups.length > 1 ? 'können' : 'kann'} aufsteigen!`) : null));
     }
+    else if (res.auto) out.push(h('div', { class: 'tac-xp' }, h('small', {}, '🤖 Auto-Kampf: keine Erfahrung, nur Gold und Beute')));
     if (res.item) out.push(h('div', { class: 'tac-find' }, h('small', {}, '✨ Gefunden:'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))));
     if (res.material) { const m = WD.materialDef(res.material); out.push(h('div', { class: 'tac-find mat' }, h('small', {}, '🌟 Selten!'), h('b', {}, `${m.icon} ${m.name}`), h('small', {}, 'für die Entwicklung deiner Helden'))); }
     return out;
@@ -617,7 +618,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const logAuto = (icon, text) => { autoLog = [...autoLog, { icon, text }].slice(-4); };
   function autoStep(r) {
     selected = null; itemsOpen = false; info = tip = null; ctrlKey = '';
-    if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } return; }
+    if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { r.autoFight = true; const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } return; }
     if (r.phase === 'map' && r.result) {
       const res = r.result;
       if (res.kind === 'win' || res.kind === 'boss') logAuto('⚔️', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · ✨ Fund' : '') + (res.material ? ' · 🌟' : ''));
