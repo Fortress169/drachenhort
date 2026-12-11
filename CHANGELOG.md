@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.35.0
+- Dorf als gemaltes Bild: eigener Hintergrund für Dorf, Stadt und Burg, alle 6 Gebäude als Bilder mit 4 Ausbaustufen, Bauplätze (gesperrt/frei) und Aushang am Weg.
+- Gebäude-Ansicht zeigt das Gebäude auf seinem Platz im Dorf, Epochen-Ansicht den Ortsrand (Zaun, Mauer, Burg).
+- Weltkarte als gemaltes Bild mit Weg von den Höhlen bis zum Drachenberg; Medaillons kleiner.
+
 ## 0.34.1
 - Abenteuer: Truhe, Steckbriefe und Aufgaben sitzen jetzt unter dem Gebietsnamen statt über den Helden.
 - Heldenseite: aufgeklappte Entwicklung lässt sich über ihren Kopf wieder zuklappen.

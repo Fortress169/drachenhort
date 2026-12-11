@@ -15,7 +15,8 @@ function load(id) {
 }
 // weiße Silhouette für den Treffer-Blitz
 function whiteCopy(im) {
-  if (!ART_SPRITES[im.src.split('/').pop().replace('.png', '')]) return null;
+  const m = ART_SPRITES[im.src.split('/').pop().replace('.png', '')];
+  if (!m || !m.poses.includes('getroffen')) return null;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   g.globalCompositeOperation = 'source-in'; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
@@ -81,4 +82,11 @@ export function drawBackArt(ctx, id, W, H, G) {
 export function backGroundY(id, W, H, G) {
   const m = ART_BACKS[id];
   return m ? backFit(m, W, H, G).ground : null;
+}
+// Hintergrundbild frei platziert (Dorf, Weltkarte). Gibt false zurück, solange es lädt.
+export function drawImageArt(ctx, id, x, y, w, h) {
+  const im = ART_BACKS[id] && load(id);
+  if (!im) return false;
+  ctx.drawImage(im, x, y, w, h);
+  return true;
 }

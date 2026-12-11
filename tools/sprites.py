@@ -53,10 +53,19 @@ SHEETS = {
   'dinge-steppe': ('dinge-steppe.webp', 66, ['schlaefer', 'wagen', 'nest', 'trommel'], 'max'),
   'dinge-frost': ('dinge-frost.webp', 66, ['kristall', 'quelle', 'schneemann', 'eisloch'], 'max', 'spill'),
   'dinge-glut': ('dinge-glut.webp', 70, ['esse', 'salamander', 'spiegel', 'geysir'], 'max', 'spill'),
+  # Dorf-Gebäude: 4 Ausbaustufen je Blatt, gemeinsamer Maßstab (größte Stufe = Höhe)
+  'haus-truhe': ('haus-truhe.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine'),
+  'haus-taverne': ('haus-taverne.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine'),
+  'haus-tempel': ('haus-tempel.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine', 'green'),
+  'haus-kraeuter': ('haus-kraeuter.webp', 220, ['s1', 's2', 's3', 's4'], 'max', 'spill', 'fine'),
+  'haus-schmiede': ('haus-schmiede.webp', 220, ['bau', 's1', 's2', 's3'], 'max', 'spill', 'fine', 'green'),
+  'haus-turm': ('haus-turm.webp', 250, ['bau', 's1', 's2', 's3'], 'max', 'spill', 'fine', 'green'),
+  'bauplatz': ('bauplatz.webp', 160, ['gesperrt', 'frei', 'brunnen', 'aushang'], 'max', 'spill', 'fine'),
 }
 # Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
 BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84), 'friedhof': ('bg-friedhof.webp', 0.89), 'steppe': ('bg-steppe.webp', 0.86),
-         'frostgipfel': ('bg-frost.webp', 0.85), 'glutschlund': ('bg-glut.webp', 0.86), 'drachenhort': ('bg-hort.webp', 0.86)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
+         'frostgipfel': ('bg-frost.webp', 0.85), 'glutschlund': ('bg-glut.webp', 0.86), 'drachenhort': ('bg-hort.webp', 0.86),
+         'dorf1': ('bg-dorf1.webp', 0), 'dorf2': ('bg-dorf2.webp', 0), 'dorf3': ('bg-dorf3.webp', 0), 'weltkarte': ('bg-weltkarte.webp', 0)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
 
 
 def comps(mask):
@@ -87,6 +96,9 @@ def sheet(path, height, fit='first'):
   if 'spill' in fit:  # Glanz/Funken in Hintergrundfarbe getönt (z. B. rosa Funkeln bei Magenta) mit wegnehmen
     r, g, b = src[..., 0], src[..., 1], src[..., 2]
     key |= ((r > g + 35) & (b > g + 35)) if bg[1] < bg[0] else ((g > 190) & (g > r + 35) & (g > b + 35))  # nur helles Grün-Leuchten, dunkles Moos bleibt
+  if 'green' in fit:  # grün getönter Rauch/Schein vor grünem Hintergrund (Gebäude ohne eigenes Grün)
+    r, g, b = src[..., 0], src[..., 1], src[..., 2]
+    key |= (g > r + 22) & (g > b + 22)
   key = grow(key, 2)                       # Farbsaum weg
   H0, W0 = key.shape
   D = 4
@@ -145,7 +157,7 @@ def main():
     p = os.path.join(RAW, fn)
     if not os.path.exists(p): continue
     strip, m = sheet(p, h, ' '.join(fit))
-    strip.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, sid + '.png'), optimize=True)
+    strip.quantize(colors=256 if 'fine' in fit else 128, method=Image.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, sid + '.png'), optimize=True)
     m['poses'] = poses; m['scale'] = 1 / ST
     meta[sid] = m
     print(sid, strip.size)

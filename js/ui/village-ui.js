@@ -6,7 +6,7 @@ import * as VL from '../game/village.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
-import { drawBuilding, drawVillageGround, SPOTS, HORIZON } from './village-scene.js';
+import { drawVillage, drawVillageBanner, spotXY } from './village-scene.js';
 import { openModal, toast } from './modal.js';
 
 export const fmtTime = (ms) => {
@@ -253,15 +253,17 @@ export function createVillageUI({ getState, persist, rerender }) {
   // Bauplatz i → Gebäude darauf (oder null)
   const onPlot = (s, k) => (k.startsWith('plot') ? (s.village.built || [])[+k[4]] || null : k);
   const canvas = h('canvas', { class: 'vl-canvas' });
-  const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', style: `left:${SPOTS[k].x * 100}%;top:${SPOTS[k].y * 100}%`, onClick: () => openBuilding(onPlot(getState(), k) || k) },
+  const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', onClick: () => openBuilding(onPlot(getState(), k) || k) },
     h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
   const epochPlate = h('button', { class: 'vl-plate vl-epoch', onClick: () => openBuilding('epoch') }, h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }));
   const sceneEl = h('div', { class: 'vl-scene' }, canvas, epochPlate, ...Object.values(plates));
   const banner = h('canvas', { class: 'vl-banner' });
+  let lay = null; // Abbildung Bild → Bildschirm der letzten Zeichnung
   canvas.addEventListener('click', (ev) => {
-    const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
-    let best = null, bd = 0.2;
-    for (const k of ORDER) { if (plates[k].hidden) continue; const sp = SPOTS[k], d = Math.hypot(px - sp.x, (py - (sp.y - 0.1)) * 0.8); if (d < bd) { bd = d; best = k; } }
+    if (!lay) return;
+    const r = canvas.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+    let best = null, bd = r.width * 0.22;
+    for (const k of ORDER) { if (plates[k].hidden) continue; const [x, y] = spotXY(lay, k), d = Math.hypot(px - x, (py - (y - r.width * 0.12)) * 0.8); if (d < bd) { bd = d; best = k; } }
     if (best) openBuilding(onPlot(getState(), best) || best);
   });
   function openBuilding(k) { view = k; rerender(); }
@@ -293,35 +295,40 @@ export function createVillageUI({ getState, persist, rerender }) {
     if (view) {
       const [W, Hh, dpr] = sizeCanvas(banner); if (!W) return;
       const ctx = banner.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (view === 'epoch') { drawVillageGround(ctx, W, Hh / (HORIZON + 0.08), t, ep); return; }
-      drawVillageGround(ctx, W, Hh * 2.2, t, ep);
-      const plot = view.startsWith('plot'), k = plot ? 'plot' : view;
-      drawBuilding(ctx, k, VL.level(s, view), W / 2 - (view === 'truhe' ? 18 : 0), Hh * 0.9, Math.min(1.7, Hh / 110) * (view === 'turm' ? 0.8 : 1), t,
+      if (view === 'epoch') { drawVillageBanner(ctx, W, Hh, t, ep); return; }
+      const plot = view.startsWith('plot'), spot = plot ? view : ORDER.find((k) => onPlot(s, k) === view) || view;
+      drawVillageBanner(ctx, W, Hh, t, ep, spot, plot ? 'plot' : view, VL.level(s, view),
         plot ? { locked: +view[4] >= VL.plots(s), ready: +view[4] < VL.plots(s) } : looks(s, view, now));
       return;
     }
     const [W, Hh, dpr] = sizeCanvas(canvas); if (!W) return;
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawVillageGround(ctx, W, Hh, t, ep);
-    const sc = Math.min(W / 345, Hh / 600);
+    const items = [];
     for (const k of ORDER) {
-      const sp = SPOTS[k], b = onPlot(s, k), p = plates[k];
+      const b = onPlot(s, k), p = plates[k];
       if (!b) { // leerer Bauplatz (gesperrte erst zeigen, wenn die nächste Epoche sie freigibt)
         const i = +k[4], locked = i >= VL.plots(s), hide = locked && i >= (VL.nextEpoch(s)?.plots ?? 0);
         p.hidden = hide; if (hide) continue;
-        drawBuilding(ctx, 'plot', 0, W * sp.x, Hh * sp.y, sc * sp.s, t, { locked, ready: !locked });
+        items.push({ spot: k, k: 'plot', lvl: 0, o: { locked, ready: !locked } });
         setText(p.querySelector('b'), locked ? '🔒 Bauplatz' : '🏗️ Bauplatz');
         setText(p.querySelector('small'), locked ? `ab der ${TAC_EPOCHS.find((e) => e.plots > i).name}` : 'frei');
         setText(p.querySelector('i'), locked ? '' : '!'); p.classList.toggle('alert', !locked); p.classList.remove('canup'); p.classList.toggle('locked', locked);
         continue;
       }
       p.classList.remove('locked'); p.hidden = false;
-      drawBuilding(ctx, b, VL.level(s, b), W * sp.x, Hh * sp.y, sc * sp.s * (b === 'turm' ? 0.85 : 1), t + sp.x * 3, looks(s, b, now));
+      items.push({ spot: k, k: b, lvl: VL.level(s, b), o: looks(s, b, now) });
       const [, badge] = status(s, b, now);
       setText(p.querySelector('b'), `${B(b).icon} ${B(b).name}`);
       setText(p.querySelector('small'), `Stufe ${VL.level(s, b)}`);
       const c = VL.upgradeCost(s, b), canUp = c != null && s.gold >= c;
       setText(p.querySelector('i'), badge || (canUp ? '⬆' : '')); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);
+    }
+    lay = drawVillage(ctx, W, Hh, t, ep, items);
+    // Schilder unter die Gebäude (Bildpunkte, da das Bild die Fläche füllt und beschnitten sein kann)
+    for (const k of ORDER) {
+      const [x, y] = spotXY(lay, k), st = plates[k].style, l = `${Math.round(x)}px`, tp = `${Math.round(Math.min(y, Hh - 50))}px`;
+      if (st.left !== l) st.left = l;
+      if (st.top !== tp) st.top = tp;
     }
     const cur = VL.epochDef(s), next = VL.nextEpoch(s), ready = VL.canAdvance(s);
     setText(epochPlate.querySelector('b'), `${cur.icon} ${cur.name}`);

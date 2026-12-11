@@ -6,10 +6,14 @@ import * as T from '../game/tactics.js';
 import * as WD from '../game/world.js';
 import { drawAreaBackdrop } from './area-bg.js';
 import { drawEnemy, drawHero, INK, circle, ellipse } from './sprites.js';
+import { drawImageArt } from './art.js';
+import { ART_BACKS } from '../config/art.js';
 import { h, setText } from './dom.js';
 
 // Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
 const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 } };
+// Mit Weltkarten-Bild: Lage im Bild (Anteil von Bildbreite/-höhe); SPOTS wird daraus je Bildgröße berechnet
+const IMG_SPOTS = { 1: { x: 0.4, y: 0.8 }, 2: { x: 0.7, y: 0.675 }, 3: { x: 0.3, y: 0.555 }, 4: { x: 0.7, y: 0.425 }, 5: { x: 0.3, y: 0.29 } };
 const SOON = {};
 const IDS = [1, 2, 3, 4, 5];
 
@@ -32,7 +36,7 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     if (!canTravel(n)) return;
     walk = { from: cur, to: n, segs: route(cur, n), p: 0 };
   }
-  const rad = (w, hh) => Math.min(w * 0.17, hh * 0.085);
+  const rad = (w, hh) => Math.min(w * 0.13, hh * 0.066);
   const name = (n) => (TAC_AREAS[n]?.name || AREAS[n].name);
   const bossOf = (n) => (TAC_AREAS[n] ? T.bossKey(n) : AREAS[n].boss);
   const level = (n) => TAC_AREAS[n]?.level || SOON[n]?.level || '?';
@@ -188,8 +192,12 @@ export function createWorldMap({ getState, canTravel, travel, enter }) {
     const s = getState(), ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ground(ctx);
-    road(ctx, s);
+    // gemalte Weltkarte (füllt die Fläche); solange sie lädt, die gezeichnete
+    const m = ART_BACKS.weltkarte;
+    const sc = m ? Math.max(W / m.w, Hh / m.h) : 0, ox = m ? (W - m.w * sc) / 2 : 0, oy = m ? (Hh - m.h * sc) / 2 : 0;
+    if (m && drawImageArt(ctx, 'weltkarte', ox, oy, m.w * sc, m.h * sc)) {
+      for (const n of IDS) { SPOTS[n].x = (ox + IMG_SPOTS[n].x * m.w * sc) / W; SPOTS[n].y = (oy + IMG_SPOTS[n].y * m.h * sc) / Hh; }
+    } else { ground(ctx); road(ctx, s); }
     for (const n of IDS) medallion(ctx, s, n);
     traveller(ctx, s, dt);
     updatePlates(s);
