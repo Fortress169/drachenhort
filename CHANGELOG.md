@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.4
+- „Vor dem Kampf“, Truhe, Rast und Ereignis als Fenster über der Szene (unten angedockt, leicht abgedunkelt).
+- „Vor dem Kampf“ kompakt: Stärke in einer Zeile, Gegner in 3 Spalten, alles ohne Scrollen sichtbar.
+
 ## 0.32.3
 - Raum-Karte („Vor dem Kampf“, Truhe, Rast, Ereignis) sitzt jetzt fest im Bereich unter dem Kampfbild (war auf dem iPhone nach unten verrutscht).
 - Vorbereitet: Truhe und Lagerfeuer als KI-Bilder (truhe.jpg: zu/öffnet/voll/leer, lagerfeuer.jpg: 4 Flammen-Bilder als Animation). Bis die Bilder da sind, bleibt die gezeichnete Version.

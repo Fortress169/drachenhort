@@ -440,16 +440,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Popup: Ergebnis-Fenster (Sieg/Niederlage/Umkehr/Ereignis-Ausgang) oder Erklärung
     const sheet = ['won', 'lost', 'retreat'].includes(r.phase);
     const card = !sheet && (['ready', 'chest', 'rest', 'event'].includes(r.phase) || (r.phase === 'map' && !!r.result));
-    ctrlEl.classList.toggle('as-card', card);
-    if (card) {
-      // Karte liegt im Platz unter dem Kampfbild (normaler Fluss, keine Rechnung): Figuren bleiben sichtbar
-      popEl.hidden = true;
-      ctrlEl.replaceChildren(h('div', { class: 'tac-pop-card tac-room-card' }, phasePanel(r)));
-      return;
-    }
-    if (sheet) {
+    if (sheet || card) {
+      // Fenster über der Szene (unten angedockt, Hintergrund abgedunkelt)
       const sheetPanel = phasePanel(r);
-      popEl.className = 'tac-pop sheet';
+      popEl.className = 'tac-pop sheet' + (card ? ' room' : '');
       popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, sheetPanel));
       popEl.hidden = !sheetPanel.childNodes.length;
       ctrlEl.replaceChildren();
