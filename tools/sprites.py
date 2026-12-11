@@ -71,7 +71,8 @@ SHEETS = {
 # Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
 BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84), 'friedhof': ('bg-friedhof.webp', 0.89), 'steppe': ('bg-steppe.webp', 0.86),
          'frostgipfel': ('bg-frost.webp', 0.85), 'glutschlund': ('bg-glut.webp', 0.86), 'drachenhort': ('bg-hort.webp', 0.86),
-         'dorf1': ('bg-dorf1.webp', 0), 'dorf2': ('bg-dorf2.webp', 0), 'dorf3': ('bg-dorf3.webp', 0), 'weltkarte': ('bg-weltkarte.webp', 0)}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
+         'dorf1': ('bg-dorf1.webp', 0), 'dorf2': ('bg-dorf2.webp', 0), 'dorf3': ('bg-dorf3.webp', 0), 'weltkarte': ('bg-weltkarte.webp', 0),
+         **{f'innen-{b}': (f'bg-innen-{b}.webp', 0) for b in ('schmiede', 'turm', 'tempel', 'kraeuter', 'taverne', 'truhe')}}  # Bodenlinie mitten auf der Bodenfläche, nicht an der Felskante
 
 # Symbole: 3×3-Raster je Blatt → assets/icons/<name>.png (quadratisch, ICON_PX)
 ICONS = {
@@ -99,6 +100,11 @@ ICONS = {
   'sym-edelsteine2': ['gem-smaragd-1', 'gem-smaragd-2', 'gem-smaragd-3', 'gem-smaragd-4', 'gem-topas-1', 'gem-topas-2', 'gem-topas-3', 'gem-topas-4', 'schleifstein'],
   'sym-gebiet1': ['i-grubenhelm', 'i-flickwams', 'i-kristallzahn', 'i-knochenhelm', 'i-totengraebermantel', 'i-seelenstein', 'i-orkhelm', 'i-fellpanzer', 'i-wolfszahnkette'],
   'sym-gebiet2': ['i-eiskristallhelm', 'i-frostpanzer', 'i-schneeflocke', 'i-lavahelm', 'i-obsidianpanzer', 'i-feueropal', 'i-drachenhelm', 'i-drachenschuppen', 'i-drachenauge'],
+  'sym-schmiede': ['erz', 'zerlegen', 'schmieden', 'siegel-1', 'siegel-2', 'siegel-3', 'siegel-4', 'siegel-5', 'siegel-6'],
+  'sym-turm': ['rune-feuer', 'rune-eis', 'rune-blitz', 'rune-licht', 'rune-schatten', 'forschung', 'sanduhr', 'verzaubern', 'forschung-fertig'],
+  'sym-tempel': ['segen-lebenskraft', 'segen-schutzengel', 'segen-reinheit', 'segen-glueck', 'segen-kampfgeist', 'segen-weisheit', 'altar', 'gebet', 'weihwasser'],
+  'sym-traenke': ['s-feuerflasche', 's-gegengift', 's-phoenixfeder', 's-steinhaut', 's-kraftelixier', 's-schattentinktur', 'rezeptbuch', 'kessel', 'kraeuterbeet'],
+  'sym-taverne2': ['kopfgeld', 'steckbrief', 'kopfgeld-erfuellt', 'haendler', 'angebot', 'expedition', 'lagerplatz', 'tagesgeschenk', 'schatzkarte'],
   'sym-legende': ['i-drachentoeter', 'i-sturmbogen', 'i-sternenstab', 'i-sonnenzepter', 'i-mondsicheln', 'i-himmelshammer', 'i-weltenbaumstab', 'i-goldharfe', 'set-bonus'],
 }
 # Söldner-Porträts: ein Blatt je Talent, 9 Gesichter → merc-<talent>-1 … -9
@@ -106,6 +112,7 @@ for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
   ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
 NO_SPILL = {'t-nyx', 'a-schattentanz', 'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck', 'unbekannt', 'i-sternenstab'}
+GLOW = {'altar', 'gebet'}  # heller rosa Schein um das Symbol
 DARK_CROP = {'gem-rubin-4', 'gem-saphir-4', 'gem-smaragd-4', 'gem-topas-4'}  # Lichtschein weg: nur die Ellipse um den dunklen Umriss bleibt  # eigenes Grün auf grünem Blatt
 
 
@@ -120,6 +127,7 @@ def icons(path, names, out):
   H0, W0 = key.shape
   for i, name in enumerate(names):
     kk = plain if name in NO_SPILL else key
+    if name in GLOW: kk = kk | grow((r > 238) & (g - b < 30) & (g < 200) & (b > 125), 1)
     y0, x0 = (i // 3) * H0 // 3, (i % 3) * W0 // 3
     cell = ~kk[y0:y0 + H0 // 3, x0:x0 + W0 // 3]
     D = 4; small = cell[::D, ::D]; lab, sz = comps(small)
