@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.51.2 – Dorf: schmale Namensschilder
+- Schilder als schmale Pille (Symbol, Name, Stufe als kleine Zahl) mittig auf dem Fuß des Gebäudes; Gebäude bleiben fast ganz sichtbar. Trefferfläche weiterhin groß genug.
+
 ## 0.51.1 – Dorf: Schilder überdecken keine Gebäude mehr
 - Gebäude in der Dorfszene etwas kleiner, Namensschild sitzt am Fuß des eigenen Gebäudes, Schmiede-Bauplatz etwas tiefer.
 

@@ -1659,6 +1659,12 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .set-card-head div { display: flex; flex-direction: column; }
 .set-card-head small { font-size: 12px; color: #85727A; }
 .set-list { display: flex; flex-direction: column; gap: 8px; }
-/* Schilder sitzen auf dem Fuß des eigenen Gebäudes statt darunter (überdeckten sonst das nächste Gebäude) */
-.vl-scene .vl-plate:not(.vl-epoch) { transform: translate(-50%, -38%); }
-.vl-scene .vl-plate:not(.vl-epoch):active { transform: translate(-50%, calc(-38% + 2px)); }
+/* v0.51.2 Dorf: schmale Namens-Pille mittig auf dem Fuß des Gebäudes; Stufe als kleine Zahl. Trefferfläche bleibt 44 pt. */
+.vl-scene .vl-plate:not(.vl-epoch) { flex-direction: row; gap: 5px; min-height: 0; padding: 2px 4px 2px 7px; border-radius: 999px; box-shadow: 0 2px 0 var(--ink); transform: translate(-50%, -50%); background: rgba(255, 248, 232, .94); }
+.vl-scene .vl-plate:not(.vl-epoch)::before { content: ''; position: absolute; inset: -10px -4px; }
+.vl-scene .vl-plate:not(.vl-epoch):active { transform: translate(-50%, calc(-50% + 2px)); box-shadow: 0 0 0 var(--ink); }
+.vl-scene .vl-plate:not(.vl-epoch) b { font-size: 12.5px; line-height: 1.1; display: inline-flex; align-items: center; }
+.vl-scene .vl-plate:not(.vl-epoch) .vl-pico { width: 17px; height: 17px; margin-right: 3px; vertical-align: 0; }
+.vl-scene .vl-plate:not(.vl-epoch) small { font-size: 11px; line-height: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E9DCC0; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; }
+.vl-scene .vl-plate.locked:not(.vl-epoch) small, .vl-scene .vl-plate.alert:not(.vl-epoch) small { background: none; font-weight: 700; color: #85727A; padding: 0 4px 0 0; }
+.vl-scene .vl-plate:not(.vl-epoch) .vl-badge { top: -9px; right: -9px; min-width: 18px; height: 18px; font-size: 11px; }

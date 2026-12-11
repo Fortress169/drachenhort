@@ -531,7 +531,7 @@ export function createVillageUI({ getState, persist, rerender }) {
       items.push({ spot: k, k: b, lvl: VL.level(s, b), o: looks(s, b, now) });
       const [, badge] = status(s, b, now);
       plateTitle(p, B(b).icon, B(b).name, b);
-      setText(p.querySelector('small'), `Stufe ${VL.level(s, b)}`);
+      setText(p.querySelector('small'), String(VL.level(s, b)));
       const c = VL.upgradeCost(s, b), canUp = c != null && s.gold >= c;
       setText(p.querySelector('i'), badge || ''); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);
     }
