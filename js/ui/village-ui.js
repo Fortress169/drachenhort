@@ -148,7 +148,7 @@ export function createVillageUI({ getState, persist, rerender }) {
         !mmax ? h('p', { class: 'muted small' }, 'Baue die Taverne aus, um Söldner anzuwerben.') : null],
       markt: [h('p', { class: 'sub' }, 'Heute in der Taverne'),
         market.length ? h('div', { class: 'merc-grid' }, market) : h('p', { class: 'muted small' }, 'Heute kommt niemand mehr. Morgen gibt es neue Gesichter.'),
-        h('button', { class: 'btn btn-secondary tav-reroll', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, `🔄 Neue Gesichter · ${MR.reroll} Gold`),
+        h('button', { class: 'btn btn-secondary tav-reroll', disabled: s.gold < MR.reroll, onClick: () => { if (VL.rerollMarket(s)) done(); } }, icoOr('neue-gesichter', '🔄', 'in-text'), ` Neue Gesichter · ${MR.reroll} Gold`),
         h('p', { class: 'muted small' }, `Söldner lernen auf Missionen dazu – bis Stufe ${cap} (Taverne Stufe ${VL.level(s, 'taverne')}).`)],
       helden: [recruits],
     };

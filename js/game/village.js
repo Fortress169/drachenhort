@@ -193,18 +193,21 @@ function mercGainXp(s, mc, hours) {
   return mc.level > before ? mc.level : null;
 }
 const today = (now) => new Date(now).toDateString();
-// Gesicht 1–9 je Talent (Porträt merc-<talent>-<face>), möglichst noch nicht vergeben
-function pickFace(s, talent, also = []) {
+// Gesicht 1–9 je Talent (Porträt merc-<talent>-<face>), möglichst noch nicht vergeben; sex = 'f'/'m' für den Namen
+const faceSex = (talent, f) => MR.faces[talent]?.[f - 1] || 'm';
+const nameSex = (name) => (MR.names.f.includes(name) ? 'f' : MR.names.m.includes(name) ? 'm' : null);
+function pickFace(s, talent, also = [], sex = null) {
   const used = [...s.village.mercs, ...(s.village.mercMarket?.offers || []), ...also].filter((m) => m.talent === talent).map((m) => m.face);
-  const free = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((f) => !used.includes(f));
-  return pick(free.length ? free : [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((f) => !sex || faceSex(talent, f) === sex);
+  const free = all.filter((f) => !used.includes(f));
+  return pick(free.length ? free : all);
 }
 function makeMercOffer(s, taken, also = []) {
   const top = Math.max(1, Math.ceil(mercCap(s) / 2)), lvl = rnd(Math.max(1, top - 2), top);
-  const name = pick(MR.names.filter((n) => !taken.includes(n))) || pick(MR.names);
+  const talent = pick(Object.keys(MR.talents)), face = pickFace(s, talent, also), list = MR.names[faceSex(talent, face)];
+  const name = pick(list.filter((n) => !taken.includes(n))) || pick(list);
   taken.push(name);
-  const talent = pick(Object.keys(MR.talents));
-  return { id: 'merc' + Math.random().toString(36).slice(2, 9), name, level: lvl, xp: 0, talent, face: pickFace(s, talent, also), pic: rnd(0, MR.pics.length - 1) };
+  return { id: 'merc' + Math.random().toString(36).slice(2, 9), name, level: lvl, xp: 0, talent, face, pic: rnd(0, MR.pics.length - 1) };
 }
 // Markt: jeden Tag 3 neue Gesichter
 export function mercMarket(s, now = Date.now(), force = false) {
@@ -237,8 +240,8 @@ export function dismissMerc(s, id) {
 // Alte Spielstände: Söldner ohne Stufe/Talent, Missionen ohne Gebiet
 export function normalize(s) {
   const v = s.village;
-  for (const m of v.mercs) { m.level ||= 1; m.xp ||= 0; if (!MR.talents[m.talent]) m.talent = pick(Object.keys(MR.talents)); if (m.pic == null) m.pic = rnd(0, MR.pics.length - 1); if (!m.face) m.face = pickFace(s, m.talent); }
-  for (const o of v.mercMarket?.offers || []) if (!o.face) o.face = pickFace(s, o.talent);
+  for (const m of v.mercs) { m.level ||= 1; m.xp ||= 0; if (!MR.talents[m.talent]) m.talent = pick(Object.keys(MR.talents)); if (m.pic == null) m.pic = rnd(0, MR.pics.length - 1); if (!m.face || (nameSex(m.name) && faceSex(m.talent, m.face) !== nameSex(m.name))) m.face = pickFace(s, m.talent, [], nameSex(m.name)); }
+  if (v.mercMarket?.offers?.some((o) => !o.face || (nameSex(o.name) && faceSex(o.talent, o.face) !== nameSex(o.name)))) v.mercMarket = null; // alter Markt: neu würfeln
   v.missions.offers = v.missions.offers.filter((o) => o.area); // alte Aushänge ohne Gebiet: neu würfeln
   for (const o of v.missions.active) o.area ||= 1;
 }

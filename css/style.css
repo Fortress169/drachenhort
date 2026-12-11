@@ -1406,3 +1406,4 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .tac-small .ico.in-text { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
 .item-chip.empty .item-ico .ico { opacity: .35; filter: grayscale(1); }
 .trait-card h3 .ico.in-text { margin-right: 6px; }
+.tav-reroll .ico.in-text { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }

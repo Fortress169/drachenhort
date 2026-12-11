@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0
+- 45 Söldner-Porträts (9 je Talent) und Talent-Symbole sind da.
+- Namen passen zum Gesicht (Namenslisten f/m, TAC_VILLAGE.mercs.faces). Alte Söldner behalten ihren Namen und bekommen ein passendes Gesicht.
+- „Neue Gesichter“ mit Symbol.
+
 ## 0.40.0
 - 81 gemalte Symbole: Vorräte, Ausrüstung (jedes Teil eigenes Bild), alle Fähigkeiten von Bruno bis Pip, Meisterfähigkeiten-Teil, Eigenheiten, Missionsarten.
 - Neues App-Symbol (Drache auf dem Goldhort).

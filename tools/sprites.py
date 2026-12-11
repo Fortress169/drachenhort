@@ -87,7 +87,7 @@ ICONS = {
 for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
   ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
-NO_SPILL = {'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge'}  # eigenes Grün auf grünem Blatt
+NO_SPILL = {'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge', 'merc-feilscher-5', 'tal-kraeuter', 'tal-glueck'}  # eigenes Grün auf grünem Blatt
 
 
 def icons(path, names, out):
@@ -114,7 +114,8 @@ def icons(path, names, out):
     rgb[~a] = [38, 28, 40]                                   # Rand färbt beim Verkleinern dunkel statt bunt
     im = Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).astype(np.uint8), 'RGBA')
     side = max(im.size); sq = Image.new('RGBA', (side, side), (38, 28, 40, 0)); sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
-    sq.resize((ICON_PX, ICON_PX), Image.LANCZOS).save(os.path.join(out, name + '.png'), optimize=True)
+    px = 192 if name.startswith('merc-') else ICON_PX  # Porträts größer
+    sq.resize((px, px), Image.LANCZOS).save(os.path.join(out, name + '.png'), optimize=True)
     print('  icon', name)
 
 

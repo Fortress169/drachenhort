@@ -1226,7 +1226,10 @@ export const TAC_VILLAGE = {
   // Söldner: Markt mit 3 Angeboten (jeden Tag neu, Neu würfeln kostet Gold), Stufe bis 2 × Taverne (max 10),
   // Markt bietet Stufe 1 bis halbe Obergrenze an. Erfahrung = Stunden auf Mission (Stufe n → n+1 braucht xpPerLevel × n Stunden), ein Talent je Söldner.
   mercs: { max: [0, 1, 2, 3, 4, 5], offers: 3, reroll: 15, cost: { base: 40, perLevel: 35 }, maxLevel: 10, levelPerTavern: 2, xpPerLevel: 3,
-    names: ['Hagen', 'Ida', 'Bertel', 'Runa', 'Matz', 'Elske', 'Torf', 'Wilma', 'Kuno', 'Frieda', 'Jost', 'Lene', 'Ole', 'Gesa', 'Bodo', 'Mira'],
+    names: { f: ['Ida', 'Runa', 'Elske', 'Wilma', 'Frieda', 'Lene', 'Gesa', 'Mira', 'Hanne', 'Tilda', 'Mette', 'Liska', 'Greta', 'Alma'],
+             m: ['Hagen', 'Bertel', 'Matz', 'Torf', 'Kuno', 'Jost', 'Ole', 'Bodo', 'Henning', 'Fiete', 'Lorenz', 'Anselm', 'Wendel', 'Rolf'] },
+    // Gesicht 1–9 je Talent-Blatt: f = Frau, m = Mann (Name passt zum Bild)
+    faces: { kraeuter: 'fmfffmmfm', feilscher: 'mfmmmfmmf', spuren: 'fmfmmfmfm', flink: 'fmmfmfmfm', glueck: 'fmmmfmfmf' },
     talents: {
       kraeuter: { name: 'Kräuterkundig', icon: '🌿', herbs: 0.5, text: '+50 % Kräuter' },
       feilscher: { name: 'Feilscher', icon: '💰', gold: 0.3, text: '+30 % Gold' },
