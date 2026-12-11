@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.0
+- Abenteuer-Seite: Truhe entfernt (steht im Dorf), Kopf = Steckbriefe | Titel | Aufgaben; Normal/Heldenmodus mit gemalten Symbolen.
+- Vorbereitung: Reserve als 4er-Raster (nichts läuft mehr aus dem Bild), Kacheln Duos/Kombos, Rucksack, Gegner mit gemalten Symbolen, Szene höher (46 %).
+
 ## 0.41.1
 - Kampf: Heldenreihe nutzt die linke Hälfte ganz aus (hgap), entwickelte Helden (Form 2) etwas kleiner gezeichnet (×0,88) – weniger Gedränge.
 

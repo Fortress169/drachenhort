@@ -1407,3 +1407,14 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .item-chip.empty .item-ico .ico { opacity: .35; filter: grayscale(1); }
 .trait-card h3 .ico.in-text { margin-right: 6px; }
 .tav-reroll .ico.in-text { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+/* v0.42: Abenteuer-Kopf ohne Truhe – Steckbriefe | Titel | Aufgaben in einer Reihe */
+.home-head { flex-wrap: nowrap; justify-content: space-between; }
+.home-head .home-title { order: 0; flex: 1 1 auto; }
+/* Vorbereitung: Reserve als festes 4er-Raster, nichts läuft aus dem Bild */
+.tac-prep .tac-reserve { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+.tac-prep .tac-reserve > small { grid-column: 1 / -1; margin: 0; }
+.tac-prep .tac-res { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 14px; font-size: 13px; min-width: 0; }
+.tac-prep .tac-res span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tac-mini .ico.in-text { width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
+.tac-mini small .ico.in-text { width: 1.5em; height: 1.5em; }
+.home-mode-btn .ico.in-text { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }

@@ -11,7 +11,7 @@ import { drawAreaBackdrop } from './area-bg.js';
 import { drawHero, drawEnemy, INK } from './sprites.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
-import { ico, drawIco, ROOM_ICO } from './ico.js';
+import { ico, drawIco, ROOM_ICO, icoOr } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ENDED = ['won', 'lost', 'retreat'];
@@ -28,7 +28,6 @@ export function rewardText(type, area = 1, first = false) {
 
 export function createHome({ getState, persist, openRun, collectChest, openQuests, openBestiary }) {
   const canvas = h('canvas', { class: 'home-canvas' });
-  const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, ico('truhe'), h('b', {}, '0'), h('i'));
   const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, ico('aufgaben'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
   const bookBtn = h('button', { class: 'home-chest home-book', 'aria-label': 'Steckbriefe', onClick: () => openBestiary() }, ico('steckbrief'));
   const sceneEl = h('div', { class: 'home-scene' }, canvas);
@@ -96,13 +95,13 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       ? `Beute: ${r.loot.gold} Gold${r.loot.items?.length ? ` + ${r.loot.items.length} ${r.loot.items.length > 1 ? 'Teile' : 'Teil'}` : ''}`
       : won ? `${area.name} ${won}× befreit` : `Besiege ${ENEMIES[T.bossKey(r)].name} auf Stufe ${stageName(r.map.length - 1)}.`;
     infoEl.replaceChildren(...[
-      // Truhe links, Steckbriefe und Aufgaben rechts – neben dem Titel statt über den Helden
-      h('div', { class: 'home-head' }, chestBtn,
+      // Steckbriefe links, Aufgaben rechts, Titel in der Mitte (die Truhe steht im Dorf)
+      h('div', { class: 'home-head' }, bookBtn,
         h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2)),
-        h('div', { class: 'home-tools' }, bookBtn, questBtn)),
+        questBtn),
       WD.hardOpen(s) && WD.hardArea(r.area) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
-        h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, '⚔️ Normal'),
-        h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, `🔥 ${TAC_HARD.name}`)) : null,
+        h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, icoOr('kampf', '⚔️', 'in-text'), ' Normal'),
+        h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, icoOr('heldenmodus', '🔥', 'in-text'), ` ${TAC_HARD.name}`)) : null,
       WD.hardOpen(s) && r.phase === 'prep' && r.hard ? modeInfo(r) : null,
       party,
       h('button', { class: 'home-start' + (waiting ? ' waiting' : ''), onClick: start }, h('b', {}, label), h('small', {}, sub), reward ? h('small', { class: 'home-reward' }, reward) : null),
@@ -127,10 +126,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
     });
   }
   function updateChest() {
-    const s = getState(), c = VL.chestContent(s);
-    setText(chestBtn.querySelector('b'), c.gold ? `${c.gold}` : '…');
-    chestBtn.querySelector('i').style.width = Math.round(100 * c.hours / VL.chestCapHours(s)) + '%';
-    chestBtn.classList.toggle('full', c.full);
+    const s = getState();
     const q = Q.daily(s), done = q.tasks.filter((x) => x.claimed).length, n = Q.claimable(s);
     setText(questBtn.querySelector('b'), `${done}/${q.tasks.length}`);
     setText(questBtn.querySelector('em'), n ? String(n) : ''); questBtn.classList.toggle('ready', n > 0);

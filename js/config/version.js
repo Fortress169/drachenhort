@@ -1,2 +1,2 @@
 // Muss zur VERSION in sw.js passen (tools/check.mjs prüft das).
-export const VERSION = '0.41.1';
+export const VERSION = '0.42.0';

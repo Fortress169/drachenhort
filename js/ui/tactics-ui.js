@@ -126,7 +126,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function close() { open = false; root.hidden = true; cancelAnimationFrame(raf); persist(); onClose(); }
   addEventListener('resize', () => open && resize());
   // In der Vorbereitung ist die Szene etwas niedriger, damit Gruppe, Rucksack und Los ohne Scrollen passen
-  const sceneH = () => run()?.phase === 'prep' ? Math.round(Math.max(200, Math.min(360, root.clientHeight * 0.34))) : Math.round(Math.max(230, Math.min(420, root.clientHeight * 0.42)));
+  const sceneH = () => run()?.phase === 'prep' ? Math.round(Math.max(200, Math.min(420, root.clientHeight * 0.46))) : Math.round(Math.max(230, Math.min(420, root.clientHeight * 0.42)));
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 3);
     // Szene hat eine feste Höhe (unabhängig von Info-Text und Knöpfen), damit das Bild nicht springt
@@ -399,7 +399,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       body: h('div', {}, h('p', { class: 'small muted' }, 'Duos wirken, wenn beide nebeneinander stehen. Antippen erklärt.'),
         h('div', { class: 'tac-syns' }, ...act.map((d) => duoChip(d, true)), ...could.map((d) => duoChip(d, false)), ...combos.map(comboChip))),
       buttons: [{ label: 'Schließen' }] });
-    return h('button', { class: 'tac-mini', onClick: list }, h('b', {}, `🔗 ${act.length} · ⚡ ${combos.length}`), h('small', {}, 'Duos · Kombos'));
+    return h('button', { class: 'tac-mini', onClick: list }, h('b', {}, icoOr('duo', '🔗', 'in-text'), ` ${act.length} · `, icoOr('kombo', '⚡', 'in-text'), ` ${combos.length}`), h('small', {}, 'Duos · Kombos'));
   }
   function actionInfo(a, reason) {
     const where = a.from && a.from.length < 4 ? `Von Platz ${slots(a.from)}` : 'Von jedem Platz';
@@ -812,10 +812,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
     const bagSum = h('button', { class: 'tac-mini' + (bagOpen ? ' on' : ''), onClick: () => { bagOpen = !bagOpen; ctrlKey = ''; } },
-      h('b', {}, `🎒 ${used}/${TAC.supplySlots}`), h('small', {}, Object.entries(prepSup).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'Rucksack'));
+      h('b', {}, icoOr('tasche', '🎒', 'in-text'), ` ${used}/${TAC.supplySlots}`), h('small', {}, ...(Object.entries(prepSup).filter(([, n]) => n > 0).flatMap(([k, n]) => [icoOr(supIco(k), TAC_SUPPLIES[k].icon, 'in-text'), `${n} `])), used ? '' : 'Rucksack'));
     const foesSum = h('button', { class: 'tac-mini', onClick: () => { const m = openModal({ title: `👁 Gegner in ${T.areaDef(r).name || 'diesem Gebiet'}`,
       body: h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => { m.close(); openLore(k); } }, enemyMini(k), h('span', {}, ENEMIES[k].name)))),
-      buttons: [{ label: 'Schließen' }] }); } }, h('b', {}, `👁 ${areaFoes().length}`), h('small', {}, 'Gegner'));
+      buttons: [{ label: 'Schließen' }] }); } }, h('b', {}, icoOr('steckbrief', '👁', 'in-text'), ` ${areaFoes().length}`), h('small', {}, 'Gegner'));
     return h('div', { class: 'tac-panel tac-prep' },
       slotsRow, resRow,
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
