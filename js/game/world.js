@@ -2,6 +2,8 @@
 import { TAC_AREAS, TAC_MAX_AREA, TAC_FIRST_CLEAR, TAC_HARD, TAC_MATERIALS } from '../config/tactics.js';
 import { makeItem } from './items.js';
 import * as T from './tactics.js';
+import * as FG from './forge.js';
+import * as RS from './research.js';
 
 export const AREA_IDS = Object.keys(TAC_AREAS).map(Number).filter((n) => n <= TAC_MAX_AREA);
 export const isOpen = (s, a) => a <= Math.min(s.progress.unlocked || 1, TAC_MAX_AREA);
@@ -17,6 +19,7 @@ export function normalize(s) {
   p.unlocked = Math.min(TAC_MAX_AREA, Math.max(p.unlocked || 1, top + 1));
   s.materials ||= {};
   s.gems ||= {};
+  FG.normalize(s); RS.normalize(s);
   // v0.50: Edelsteine kommen dazu – vorhandene epische und legendäre Teile bekommen einmalig ihre Sockel
   if (!s.gemsInit) { s.gemsInit = 1; for (const it of s.items || []) if (it.rarity >= 3 && !it.sockets) { it.sockets = it.rarity >= 4 ? 2 : 1; it.gems = []; } }
 }

@@ -1,4 +1,5 @@
 // Helden-Tab (Porträt-Raster → Heldenseite) und Tasche (Ausrüstung). Nur Darstellung, Logik in game/heroes.js und game/items.js.
+import * as FG from '../game/forge.js';
 import { TAC_HEROES, TAC_ACTIONS, TAC_ROSTER, TAC_ITEMS, TAC_GROWTH, TAC, TAC_TRAITS, TAC_MATERIALS, TAC_EVOLVE } from '../config/tactics.js';
 import { HEROES } from '../config/content.js';
 import * as H from '../game/heroes.js';
@@ -376,6 +377,7 @@ export function createHeroUI({ getState, persist, rerender }) {
       ),
     ];
   }
+  const smithy = (s) => (s.village?.built || []).includes('schmiede');
   function sellJunk(list) {
     const s = getState(), g = list.reduce((a, it) => a + sellValue(it), 0), ep = list.filter((it) => it.rarity >= 3).length;
     openModal({
@@ -383,7 +385,9 @@ export function createHeroUI({ getState, persist, rerender }) {
       body: h('div', {}, h('p', {}, `${list.length} ${list.length === 1 ? 'Teil bringt' : 'Teile bringen'} keinem deiner Helden etwas – alle tragen schon Besseres.`),
         ep ? h('p', { class: 'small' }, `Darunter ${ep} epische${ep === 1 ? 's Teil' : ' Teile'}.`) : null,
         h('p', {}, h('b', {}, `+${g} Gold`))),
-      buttons: [{ label: 'Abbrechen' }, { label: `Verkaufen · +${g} Gold`, primary: true, onClick: () => { H.sellMany(s, list); toast(`+${g} Gold`); done(); } }],
+      buttons: [{ label: 'Abbrechen' },
+        ...(smithy(s) ? [{ label: `Zerlegen · +${list.reduce((n, it) => n + FG.oreOf(it), 0)} Erz`, onClick: () => { const n = FG.salvageMany(s, list); toast(`+${n} Erz`); done(); } }] : []),
+        { label: `Verkaufen · +${g} Gold`, primary: true, onClick: () => { H.sellMany(s, list); toast(`+${g} Gold`); done(); } }],
     });
   }
   function itemInfo(it) {
@@ -413,7 +417,8 @@ export function createHeroUI({ getState, persist, rerender }) {
             best ? h('i', { class: 'gain-best' }, ico('beste', 'in-text'), ' am meisten') : null);
         })),
         w ? h('p', { class: 'muted small' }, `Wenn du es jemand anderem gibst, legt ${HEROES[w].name} es ab.`) : null),
-      buttons: [...sockBtn(s, it), ...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],
+      buttons: [...sockBtn(s, it), ...(w || !smithy(s) || it.legend ? [] : [{ label: `Zerlegen · +${FG.oreOf(it)} Erz`, onClick: () => { const n = FG.salvage(s, it.id); toast(`+${n} Erz`); done(); } }]),
+        ...(w ? [] : [{ label: `Verkaufen · +${sellValue(it)} Gold`, onClick: () => { const g = H.sell(s, it.id); toast(`+${g} Gold`); done(); } }]), { label: 'Schließen' }],
     });
   }
 

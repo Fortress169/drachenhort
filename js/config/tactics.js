@@ -1356,13 +1356,42 @@ export const TAC_SPECIAL = {
   maxLevel: 3,
   upgradeCost: [0, 400, 800],
   buildings: {
-    schmiede: { name: 'Schmiede', icon: '⚒️', desc: 'Schmiedet Ausrüstung nach: +1, +2 … macht jedes Teil stärker.',
-      pick: 'Stärkere Ausrüstung. Gut, wenn ihr schon schöne Teile habt.' },
-    turm: { name: 'Magierturm', icon: '🔮', desc: 'Mehr Erfahrung aus Läufen und der Truhe, Fähigkeiten neu verteilen.',
-      pick: 'Schneller aufsteigen und Fähigkeits-Punkte frei umverteilen.' },
+    schmiede: { name: 'Schmiede', icon: '⚒️', desc: 'Teile verbessern, Altes zu Erz zerlegen und daraus gezielt neue Teile schmieden.',
+      pick: 'Ausrüstung verbessern und gezielt schmieden. Gut, wenn ihr schon schöne Teile habt.' },
+    turm: { name: 'Magierturm', icon: '🔮', desc: 'Forschung für dauerhafte Boni, Waffen mit Runen verzaubern, mehr Erfahrung.',
+      pick: 'Dauerhafte Boni erforschen und Waffen verzaubern.' },
   },
   forge: { step: 0.08, maxPlus: [0, 2, 4, 6], cost: 25 },   // Kosten: cost × (Seltenheit+1) × Gebiet × (Plus+1)
   tower: { xp: [0, 0.1, 0.2, 0.3], respec: [0, 50, 0, 0] }, // Neu verteilen: Stufe 1 kostet 50 Gold, ab Stufe 2 frei
+};
+
+// Schmiede-Werkstatt: Teile zu Erz zerlegen, gezielt schmieden, Set-Teile aus Boss-Siegeln
+export const TAC_FORGE = {
+  ore: [1, 2, 4, 10],              // Erz je Seltenheit beim Zerlegen (+1 je Plus)
+  maxRarity: [0, 2, 3, 3],         // höchste schmiedbare Seltenheit je Schmiede-Stufe (2 = selten, 3 = episch)
+  craft: { 1: { ore: 6, gold: 20 }, 2: { ore: 16, gold: 40 }, 3: { ore: 45, gold: 80 } }, // Gold × Gebiet
+  socketAt: 3,                     // ab dieser Stufe hat jedes geschmiedete Teil (selten/episch) einen Sockel
+  set: { level: 2, seals: 3, ore: 25, gold: 100 },   // Set-Teil: Stufe, Siegel des Gebiets, Erz, Gold × Gebiet
+  seals: { boss: 1, hard: 2 },     // Siegel je Boss-Sieg
+};
+// Magierturm: Forschung (eine zur Zeit, mit Wartezeit) und Runen
+export const TAC_RESEARCH = {
+  maxRank: [0, 2, 4, 5],           // höchster Rang je Turm-Stufe
+  hours: [1, 2, 4, 8, 12],         // Dauer je Rang
+  gold: [60, 200, 450, 900, 1600], // Kosten je Rang
+  topics: {
+    kraft:    { name: 'Waffenkunde', ico: 'schmieden', stat: 'dmg', v: 0.03, text: '+{v} Schaden für alle Helden' },
+    leben:    { name: 'Lebenskraft', ico: 'segen-lebenskraft', stat: 'hpPct', v: 0.04, text: '+{v} Lebenspunkte für alle Helden' },
+    zauber:   { name: 'Elementlehre', ico: 'verzaubern', stat: 'elAll', v: 0.04, text: '+{v} Schaden mit Feuer, Eis, Blitz, Licht und Schatten' },
+    gold:     { name: 'Schatzkunde', ico: 'goldsack', stat: 'gold', v: 0.05, text: '+{v} Gold aus Läufen' },
+    weisheit: { name: 'Weisheit', ico: 'segen-weisheit', stat: 'xp', v: 0.04, text: '+{v} Erfahrung aus Läufen und der Truhe' },
+  },
+};
+export const TAC_RUNES = {
+  elements: ['feuer', 'eis', 'blitz', 'licht', 'schatten'],
+  drops: { elite: 0.12, boss: 0.35, hard: 1.5 },   // Chance je Sieg (Heldenmodus × hard)
+  v: [0, 0.1, 0.14, 0.18],         // Zusatz-Schaden je Turm-Stufe beim Verzaubern (gegen anfällige Gegner × Element-Faktor)
+  gold: 40,                        // × Gebiet des Teils
 };
 
 // Tagesaufgaben: jeden Tag 3 aus diesem Pool (nur solche, die gerade machbar sind). {n} = Anzahl, {hero}/{area} werden eingesetzt.

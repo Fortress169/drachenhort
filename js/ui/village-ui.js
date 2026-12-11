@@ -3,13 +3,19 @@ import { TAC_VILLAGE as V, TAC_SUPPLIES, TAC_RECRUIT, TAC_EPOCHS, TAC_SPECIAL as
 import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
-import { ART_ICONS } from '../config/art.js';
+import { ART_ICONS, ART_BACKS } from '../config/art.js';
 import { ico, icoOr, hasIco, itemIco } from './ico.js';
 import { slotIco } from './item-card.js';
 import { gemIco, openGem } from './gem-ui.js';
 import * as GM from '../game/gems.js';
 import { statText } from '../game/items.js';
-import { TAC_GEMS } from '../config/tactics.js';
+import { TAC_GEMS, TAC_SETS, TAC_RESEARCH, TAC_RUNES } from '../config/tactics.js';
+import { ELEMENTS } from '../config/content.js';
+import * as FG from '../game/forge.js';
+import * as RS from '../game/research.js';
+import * as WD from '../game/world.js';
+import { levelRange } from '../game/items.js';
+import { itemCard } from './item-card.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -287,42 +293,161 @@ export function createVillageUI({ getState, persist, rerender }) {
       bag.length ? h('div', { class: 'gem-grid' }, bag.map(([k, n]) => h('button', { class: 'gem-chip big' + (GM.canCut(s, k) ? ' ready' : ''), onClick: () => openGem(s, k, done) }, gemIco(k, 'gem-chip-ico'), h('small', {}, `×${n}`))))
         : h('p', { class: 'muted small' }, `Noch keine ${TAC_GEMS.combine} gleichen Steine.`));
   }
+  // Reiter innerhalb eines Gebäudes
+  const segOf = (cur, tabs, set) => h('div', { class: 'seg tav-seg' }, tabs.map(([k, label, dot]) => h('button', { class: (cur === k ? 'active' : '') + (dot ? ' badge' : ''), onClick: () => { set(k); rerender(); } }, label)));
+  const chip = (on, label, onClick, extra = {}) => h('button', { class: 'pick-chip' + (on ? ' on' : ''), onClick, ...extra }, label);
+  let forgeTab = 'werk', fRar = 2, fArea = 0, fSlot = 'waffe', fHero = null;
   function forgeCard() {
-    const s = getState(), max = VL.forgeMax(s);
-    const worn = new Map();
+    const s = getState();
+    const tabs = [['werk', 'Werkstatt'], ['up', 'Verbessern'], ['stein', 'Edelsteine']];
+    const pages = { werk: () => workshop(s), up: () => upgradeList(s), stein: () => [gemForge(s)] };
+    const lv = VL.level(s, 'schmiede');
+    const note = lv === 1 ? `bis +${SP.forge.maxPlus[2]} je Teil, epische Teile und Set-Teile schmieden` : `bis +${SP.forge.maxPlus[3]} je Teil, geschmiedete Teile mit Sockel`;
+    return building('schmiede', [segOf(forgeTab, tabs, (k) => { forgeTab = k; }), ...pages[forgeTab]()], note);
+  }
+  const resRow = (items) => h('div', { class: 'res-row' }, items.filter(Boolean).map(([icon, n, label]) => h('span', { class: 'res-chip' }, ico(icon, 'res-ico'), h('b', {}, String(n)), label ? h('small', {}, label) : null)));
+  function workshop(s) {
+    const lv = VL.level(s, 'schmiede'), maxR = FG.maxRarity(s), R = TAC_ITEMS.rarities;
+    const areas = WD.AREA_IDS.filter((a) => a === 1 || WD.cleared(s, a - 1) > 0 || WD.cleared(s, a) > 0);
+    if (!areas.includes(fArea)) fArea = areas[areas.length - 1];
+    if (fRar > maxR) fRar = maxR;
+    const roster = H.roster(s); if (!roster.includes(fHero)) fHero = roster[0];
+    const cost = FG.craftCost(fRar, fArea), ok = FG.canCraft(s, fRar, fArea);
+    const sealAreas = WD.AREA_IDS.filter((a) => TAC_SETS[a] && (FG.seals(s, a) > 0 || WD.cleared(s, a) > 0));
+    const junk = H.sellable(s), junkOre = junk.reduce((n, it) => n + FG.oreOf(it), 0);
+    const bag = s.items.filter((it) => FG.canSalvage(s, it)).sort((a, b) => a.rarity - b.rarity || (a.tier || 1) - (b.tier || 1));
+    return [
+      resRow([['erz', s.ore || 0, 'Erz'], ...sealAreas.map((a) => [`siegel-${a}`, FG.seals(s, a), null])]),
+      // Schmieden
+      h('h3', { class: 'bld-h3' }, ico('schmieden', 'h3-ico'), ' Schmieden'),
+      h('div', { class: 'fpick' }, [1, 2, 3].map((r) => chip(fRar === r, h('span', { class: 'rar-' + r }, R[r].name), () => { fRar = r; rerender(); }, { disabled: r > maxR }))),
+      r_lock(maxR < 3, 'Episch ab Schmiede Stufe 2'),
+      h('div', { class: 'fpick' }, areas.map((a) => chip(fArea === a, ico('g-' + a, 'pick-ico'), () => { fArea = a; rerender(); }, { title: TAC_AREAS[a].name }))),
+      h('div', { class: 'fpick' }, TAC_ITEMS.slotOrder.map((sl) => chip(fSlot === sl, slotIco(sl, 'pick-ico'), () => { fSlot = sl; rerender(); }))),
+      fSlot === 'waffe' ? h('div', { class: 'fpick' }, roster.map((id) => chip(fHero === id, avatar(id, 30), () => { fHero = id; rerender(); }))) : null,
+      h('p', { class: 'muted small' }, `${R[fRar].name}: ${fSlot === 'waffe' ? `Waffe für ${HEROES[fHero].name}` : TAC_ITEMS.slots[fSlot].name} · ${TAC_AREAS[fArea].name} (Stufe ${levelRange(fArea).join('–')})`),
+      h('button', { class: 'btn btn-primary', disabled: !ok, onClick: () => {
+        const it = FG.craft(getState(), { rarity: fRar, area: fArea, slot: fSlot, hero: fSlot === 'waffe' ? fHero : undefined });
+        if (it) { persist(); showNew(it, 'Geschmiedet!'); }
+      } }, h('span', {}, `Schmieden · `, ico('erz', 'in-btn'), ` ${cost.ore} · `, h('span', { class: 'coin' }), ` ${cost.gold}`)),
+      // Set-Teile
+      sealAreas.length ? h('h3', { class: 'bld-h3' }, ico('set-bonus', 'h3-ico'), ' Set-Teile aus Siegeln') : null,
+      sealAreas.length ? h('p', { class: 'muted small' }, FG.setOpen(s) ? `Jeder Boss-Sieg bringt ein Siegel seines Gebiets. ${FG.setCost(1).seals} Siegel + ${FG.setCost(1).ore} Erz + Gold = ein Set-Teil nach Wahl.` : 'Set-Teile schmieden ab Schmiede Stufe 2. Siegel sammeln sich schon.') : null,
+      sealAreas.length ? h('div', { class: 'set-list' }, sealAreas.map((a) => {
+        const S = TAC_SETS[a], c = FG.setCost(a), can = FG.canCraftSet(s, a);
+        return h('div', { class: 'set-card' }, h('div', { class: 'set-card-head' }, ico(`siegel-${a}`),
+            h('div', {}, h('b', {}, `${S.name} · ${FG.seals(s, a)}/${c.seals} Siegel`), h('small', {}, `${TAC_AREAS[a].name} · ${c.ore} Erz · ${c.gold} Gold`))),
+          h('div', { class: 'fpick' }, Object.entries(S.items).map(([sl, name]) => h('button', { class: 'btn btn-secondary set-btn', disabled: !can, onClick: () => {
+            const it = FG.craftSet(getState(), a, sl); if (it) { persist(); showNew(it, 'Set-Teil geschmiedet!'); }
+          } }, slotIco(sl, 'in-btn'), ` ${name}`))));
+      })) : null,
+      // Zerlegen
+      h('h3', { class: 'bld-h3' }, ico('zerlegen', 'h3-ico'), ' Zerlegen'),
+      h('p', { class: 'muted small' }, 'Teile aus der Tasche werden zu Erz. Edelsteine kommen zurück.'),
+      h('button', { class: 'btn btn-secondary', disabled: !junk.length, onClick: () => {
+        const n = FG.salvageMany(getState(), junk); toast(`+${n} Erz`); done();
+      } }, junk.length ? h('span', {}, `Schlechtere zerlegen (${junk.length}) · +${junkOre} `, ico('erz', 'in-btn')) : 'Nichts Schlechteres in der Tasche'),
+      bag.length ? h('div', { class: 'mis-list salv-list' }, bag.map((it) => h('div', { class: 'mis-row' }, h('span', { class: 'mis-ico' }, itemIco(it, slotIco(it.slot))),
+        h('div', {}, h('b', { class: 'rar-' + it.rarity }, it.name), h('small', {}, `${R[it.rarity].name} · Stufe ${it.level || 1}${it.set ? ' · Set' : ''}`)),
+        h('button', { class: 'btn btn-secondary mis-btn', onClick: () => salvageOne(it) }, h('span', {}, `+${FG.oreOf(it)} `, ico('erz', 'in-btn')))))) : null,
+    ];
+  }
+  const r_lock = (on, text) => (on ? h('p', { class: 'muted small lock-note' }, ico('gesperrt', 'in-text'), ' ', text) : null);
+  function salvageOne(it) {
+    const go = () => { const n = FG.salvage(getState(), it.id); if (n) { toast(`${it.name} → +${n} Erz`); done(); } };
+    if (it.rarity < 3) return go();
+    openModal({ title: `${it.name} zerlegen?`, body: h('p', {}, `Wird zu ${FG.oreOf(it)} Erz. Das Teil ist dann weg.`), buttons: [{ label: 'Behalten' }, { label: 'Zerlegen', onClick: go }] });
+  }
+  function showNew(it, title) {
+    openModal({ title, body: itemCard(getState(), it), buttons: [{ label: 'Prima', primary: true, onClick: () => rerender() }] });
+    rerender();
+  }
+  function upgradeList(s) {
+    const max = VL.forgeMax(s), worn = new Map();
     for (const id of H.roster(s)) for (const it of H.equipped(s, id)) if (it) worn.set(it.id, id);
     const list = [...s.items].filter((it) => worn.has(it.id) || it.rarity >= 1)
       .sort((a, b) => (worn.has(b.id) - worn.has(a.id)) || b.rarity - a.rarity);
     const R = TAC_ITEMS.rarities;
-    return building('schmiede', [
-      h('p', { class: 'small' }, `Jede Verbesserung: +${Math.round(SP.forge.step * 100)} % auf alle Werte des Teils. Höchstens +${max} auf dieser Stufe. Getragene Teile stehen oben; gewöhnliche Teile in der Tasche sind ausgeblendet.`),
+    return [
+      h('p', { class: 'small' }, `Jede Verbesserung: +${Math.round(SP.forge.step * 100)} % auf alle Werte des Teils, höchstens +${max} auf dieser Stufe. Getragene Teile stehen oben.`),
       list.length ? h('div', { class: 'mis-list' }, list.map((it) => {
         const c = VL.forgeCost(it), can = VL.canForge(s, it), who = worn.get(it.id);
         return h('div', { class: 'mis-row' }, who ? avatar(who, 30) : h('span', { class: 'mis-ico' }, itemIco(it, slotIco(it.slot))),
           h('div', {}, h('b', { class: 'rar-' + it.rarity }, it.name), h('small', {}, `${R[it.rarity].name} · ${statTxt(it)}`)),
-          h('button', { class: 'btn btn-primary mis-btn', disabled: !can || s.gold < c, onClick: () => { if (VL.forge(getState(), it.id)) { toast(`⚒️ ${it.name}`); done(); } } },
+          h('button', { class: 'btn btn-primary mis-btn', disabled: !can || s.gold < c, onClick: () => { if (VL.forge(getState(), it.id)) { toast(it.name); done(); } } },
             can ? `+1 · ${c} G` : (it.plus || 0) >= SP.forge.maxPlus[SP.maxLevel] ? 'fertig' : 'Ausbau nötig'));
       })) : h('p', { class: 'muted small' }, 'Noch keine Ausrüstung da.'),
-      gemForge(s),
-    ], `bis +${SP.forge.maxPlus[VL.level(s, 'schmiede') + 1] || max} je Teil`);
+    ];
   }
   const statTxt = (it) => statText(it.stats);
 
   // ---------- Magierturm ----------
+  let towerTab = 'forsch';
   function towerCard() {
-    const s = getState(), c = VL.respecCost(s);
-    return building('turm', [
-      h('p', { class: 'small' }, `✨ +${Math.round(VL.xpBonus(s) * 100)} % Erfahrung aus Läufen und der Schatztruhe.`),
-      h('p', { class: 'sub' }, 'Fähigkeiten neu verteilen'),
-      h('p', { class: 'muted small' }, `Alle Ränge eines Helden zurück auf 1, die Punkte bekommt er zurück. ${c ? `Kostet ${c} Gold (ab Stufe 2 kostenlos).` : 'Kostenlos.'}`),
+    const s = getState(), done1 = RS.resolve(s);
+    if (done1) { persist(); toast(`${TAC_RESEARCH.topics[done1].name} erforscht!`, { duration: 3000 }); }
+    const a = RS.active(s);
+    const tabs = [['forsch', 'Forschung', false], ['rune', 'Verzaubern', TAC_RUNES.elements.some((el) => RS.runeCount(s, el) > 0)], ['respec', 'Neu verteilen', false]];
+    const pages = { forsch: () => research(s, a), rune: () => runes(s), respec: () => respecList(s) };
+    const lv = VL.level(s, 'turm');
+    return building('turm', [h('p', { class: 'small' }, ico('erfahrung', 'in-text'), ` +${Math.round((VL.xpBonus(s) + RS.bonus(s, 'xp')) * 100)} % Erfahrung aus Läufen und der Truhe.`),
+      segOf(towerTab, tabs, (k) => { towerTab = k; }), ...pages[towerTab]()],
+      `+${Math.round(((SP.tower.xp[lv + 1] || 0) - VL.xpBonus(s)) * 100)} % Erfahrung, Forschung bis Rang ${TAC_RESEARCH.maxRank[lv + 1] || ''}, stärkere Runen`);
+  }
+  const pct = (v) => `${Math.round(v * 100)} %`;
+  function research(s, a) {
+    const now = Date.now(), busy = a && now < a.end, cap = RS.maxRank(s);
+    const cur = busy ? h('div', { class: 'res-active' }, ico('sanduhr', 'res-big'),
+      h('div', {}, h('b', {}, `${TAC_RESEARCH.topics[a.k].name} · Rang ${RS.rank(s, a.k) + 1}`), h('small', {}, `fertig in ${fmtTime(a.end - now)}`),
+        h('div', { class: 'mis-bar' }, h('i', { style: `width:${Math.round(100 * (now - a.start) / (a.end - a.start))}%` }))),
+      h('button', { class: 'btn btn-secondary mis-btn', onClick: () => openModal({ title: 'Forschung abbrechen?', body: h('p', {}, 'Das Gold bekommst du zurück, die Zeit ist verloren.'),
+        buttons: [{ label: 'Weiterforschen' }, { label: 'Abbrechen', onClick: () => { RS.cancel(getState()); done(); } }] }) }, 'Abbrechen'))
+      : h('p', { class: 'muted small' }, 'Immer nur eine Forschung zur Zeit. Sie läuft weiter, auch wenn das Spiel zu ist.');
+    return [cur, h('div', { class: 'mis-list' }, Object.entries(TAC_RESEARCH.topics).map(([k, T]) => {
+      const r = RS.rank(s, k), next = r + 1, full = r >= RS.topicMax(), locked = !full && next > cap;
+      const txt = T.text.replace('{v}', pct(T.v * r)), nxt = T.text.replace('{v}', pct(T.v * next));
+      return h('div', { class: 'mis-row research' + (a?.k === k && busy ? ' busy' : '') }, h('span', { class: 'mis-ico' }, icoOr(T.ico, '')),
+        h('div', {}, h('b', {}, `${T.name} · Rang ${r}/${RS.topicMax()}`), h('small', {}, r ? txt : nxt.replace(/^\+/, 'Rang 1: +'))),
+        full ? h('span', { class: 'res-done' }, ico('forschung-fertig', 'in-text'))
+          : h('button', { class: 'btn btn-primary mis-btn', disabled: busy || locked || s.gold < RS.cost(next), onClick: () => { if (RS.start(getState(), k)) { toast(`${T.name} wird erforscht`); done(); } } },
+            locked ? `Turm Stufe ${TAC_RESEARCH.maxRank.findIndex((m) => m >= next)}` : h('span', {}, h('b', {}, `${RS.cost(next)} G`), h('small', {}, ` · ${RS.hours(next)} Std.`))));
+    }))];
+  }
+  function runes(s) {
+    const worn = new Map();
+    for (const id of H.roster(s)) { const w = H.equipped(s, id)[0]; if (w) worn.set(w.id, id); }
+    const weapons = s.items.filter((it) => it.slot === 'waffe' && (worn.has(it.id) || it.rarity >= 2)).sort((a, b) => worn.has(b.id) - worn.has(a.id) || b.rarity - a.rarity);
+    return [
+      resRow(TAC_RUNES.elements.map((el) => [`rune-${el}`, RS.runeCount(s, el), null])),
+      h('p', { class: 'muted small' }, `Runen findet ihr selten bei Elite-Gegnern und Bossen. Eine Rune gibt der Waffe +${pct(RS.runePower(s))} Schaden im Element – gegen anfällige Gegner mehr. Eine neue Rune ersetzt die alte.`),
+      weapons.length ? h('div', { class: 'mis-list' }, weapons.map((it) => {
+        const who = worn.get(it.id);
+        return h('div', { class: 'mis-row' }, who ? avatar(who, 30) : h('span', { class: 'mis-ico' }, itemIco(it, slotIco('waffe'))),
+          h('div', {}, h('b', { class: 'rar-' + it.rarity }, it.name), it.rune ? h('small', {}, icoOr('rune-' + it.rune.el, '', 'in-text'), ` ${ELEMENTS[it.rune.el].name} +${pct(it.rune.v)}`) : h('small', { class: 'muted' }, 'nicht verzaubert')),
+          h('button', { class: 'btn btn-secondary mis-btn', disabled: !TAC_RUNES.elements.some((el) => RS.runeCount(s, el) > 0), onClick: () => pickRune(it) }, h('span', {}, ico('verzaubern', 'in-btn'), ' Verzaubern')));
+      })) : h('p', { class: 'muted small' }, 'Noch keine Waffe da.'),
+    ];
+  }
+  function pickRune(it) {
+    const s = getState(), c = RS.enchantCost(it);
+    const m = openModal({ title: `${it.name} verzaubern`,
+      body: h('div', {}, h('p', { class: 'small' }, `Kostet 1 Rune + ${c} Gold.${it.rune ? ` Die ${ELEMENTS[it.rune.el].name}-Rune wird ersetzt.` : ''}`),
+        h('div', { class: 'rank-pick' }, TAC_RUNES.elements.map((el) => h('button', { class: 'btn btn-secondary who-btn', disabled: !RS.canEnchant(s, it, el), onClick: () => {
+          if (RS.enchant(getState(), it.id, el)) { m.close(); toast(`${it.name}: ${ELEMENTS[el].name}-Rune`); done(); }
+        } }, ico('rune-' + el, 'face'), h('span', {}, h('b', {}, `${ELEMENTS[el].name} · ${RS.runeCount(s, el)} da`), h('small', {}, ELEM_HINT[el])))))),
+      buttons: [{ label: 'Abbrechen' }] });
+  }
+  const ELEM_HINT = { feuer: 'stark gegen Natur, Frost und Untote', eis: 'stark gegen Feuerwesen', blitz: 'stark gegen Gepanzerte', licht: 'stark gegen Untote', schatten: 'stark gegen Humanoide' };
+  function respecList(s) {
+    const c = VL.respecCost(s);
+    return [h('p', { class: 'muted small' }, `Alle Ränge eines Helden zurück auf 1, die Punkte bekommt er zurück. ${c ? `Kostet ${c} Gold (ab Stufe 2 kostenlos).` : 'Kostenlos.'}`),
       h('div', { class: 'mis-list' }, H.roster(s).map((id) => {
         const n = VL.spentPoints(s, id);
         return h('div', { class: 'mis-row' }, avatar(id, 30), h('div', {}, h('b', {}, HEROES[id].name), h('small', {}, n ? `${n} Punkte verteilt` : 'nichts verteilt')),
           h('button', { class: 'btn btn-secondary mis-btn', disabled: !n || s.gold < c, onClick: () => {
-            if (VL.respec(getState(), id)) { toast(`🔮 ${HEROES[id].name} hat ${n} Punkte zum Verteilen`, { duration: 3000 }); done(); }
+            if (VL.respec(getState(), id)) { toast(`${HEROES[id].name} hat ${n} Punkte zum Verteilen`, { duration: 3000 }); done(); }
           } }, 'Neu verteilen'));
-      })),
-    ], `+${Math.round(((SP.tower.xp[VL.level(s, 'turm') + 1] || 0) - VL.xpBonus(s)) * 100)} % Erfahrung${c ? ', Neu verteilen kostenlos' : ''}`);
+      }))];
   }
 
   // ---------- Dorfszene: Gebäude antippen → Innenansicht ----------
@@ -356,8 +481,8 @@ export function createVillageUI({ getState, persist, rerender }) {
   function back() { view = null; rerender(); }
   // Hinweise an den Schildern: was gerade zu tun ist
   function status(s, k, now) {
-    if (k === 'schmiede') return [`bis +${VL.forgeMax(s)} je Teil`, ''];
-    if (k === 'turm') return [`+${Math.round(VL.xpBonus(s) * 100)} % Erfahrung`, ''];
+    if (k === 'schmiede') return [`${s.ore || 0} Erz`, ''];
+    if (k === 'turm') { const a = RS.active(s); return a ? (now >= a.end ? ['Forschung fertig!', '!'] : [`forscht · ${fmtTime(a.end - now)}`, '']) : ['Forschung frei', '']; }
     if (k === 'truhe') { const c = VL.chestContent(s, now); return [c.full ? 'voll!' : `${Math.round(100 * c.hours / VL.chestCapHours(s))} % gefüllt`, c.full ? '!' : '']; }
     if (k === 'taverne') { const m = s.village.missions.active, d = m.filter((a) => VL.missionDone(a, now)).length; return [m.length ? `${m.length} unterwegs` : 'Aushang lesen', d ? String(d) : '']; }
     if (k === 'tempel') { const n = H.roster(s).filter((id) => H.injured(s, id, now)).length; return [n ? `${n} angeschlagen` : 'alle fit', n && VL.freeHealReady(s) ? '+' : '']; }
@@ -379,6 +504,7 @@ export function createVillageUI({ getState, persist, rerender }) {
     const s = getState(), now = Date.now();
     const ep = VL.epoch(s);
     if (view) {
+      if (ART_BACKS['innen-' + view]) return;
       const [W, Hh, dpr] = sizeCanvas(banner); if (!W) return;
       const ctx = banner.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (view === 'epoch') { drawVillageBanner(ctx, W, Hh, t, ep); return; }
@@ -425,8 +551,9 @@ export function createVillageUI({ getState, persist, rerender }) {
     if (!view) return [sceneEl];
     const s = getState(), cur = VL.epochDef(s);
     const title = view === 'epoch' ? `${cur.icon} ${cur.name}` : view.startsWith('plot') ? '🏗️ Bauplatz' : `${B(view).icon} ${B(view).name}`;
+    const inner = ART_BACKS['innen-' + view] ? h('div', { class: 'vl-innen', style: `background-image:url(./assets/bg/innen-${view}.jpg)` }) : banner;
     return [h('div', { class: 'vl-top' }, h('button', { class: 'btn btn-secondary vl-back', onClick: back }, `‹ ${cur.name}`), h('b', {}, title)),
-      banner, CARDS[view]()];
+      inner, CARDS[view]()];
   }
 
   return { tab, collect, draw, openBuilding, reset: () => { view = null; }, isScene: () => !view, sceneEl };

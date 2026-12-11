@@ -2,6 +2,7 @@
 import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROES, TAC_RECRUIT, TAC_SPECIAL, TAC_EVOLVE, TAC_ACTIONS, TAC_MATERIALS, TAC_LEGENDARY, heroActionIds, formMult } from '../config/tactics.js';
 import { fits, sellValue, reqLevel, setBonus, gemStats } from './items.js';
 import { returnGems } from './gems.js';
+import * as RS from './research.js';
 import { heroPower, heroMods } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -50,7 +51,10 @@ export function stats(s, id, now = Date.now()) {
   const d = TAC_HEROES[id], h = s.heroes[id], L = h.level;
   const st = { hp: 0, dmg: 0, crit: 0, armor: 0, speed: 0, leech: 0, heal: 0 }, el = {};
   const eq = equipped(s, id), sb = setBonus(eq), sp = {};
-  let hpPct = sb.stats.hpPct || 0;
+  let hpPct = (sb.stats.hpPct || 0) + RS.bonus(s, 'hpPct', now);
+  st.dmg += RS.bonus(s, 'dmg', now);
+  const elAll = RS.bonus(s, 'elAll', now); if (elAll) sp.elAll = elAll;
+  const rune = eq[0]?.rune || null;
   for (const it of eq) if (it) {
     for (const [k, v] of Object.entries(it.stats)) { if (k in st) st[k] += v; else el[k] = (el[k] || 0) + v; }
     for (const [k, v] of Object.entries(gemStats(it))) { if (k === 'hpPct') hpPct += v; else st[k] += v; }
@@ -66,7 +70,7 @@ export function stats(s, id, now = Date.now()) {
     maxHp, hp: inj ? Math.round(maxHp * G.injuryHp) : maxHp,
     dmg: G.base * fm.dmg * (1 + G.dmgPerLevel * lo + G.dmgPerLevel2 * hi) * (1 + st.dmg),
     crit: st.crit, armor: Math.min(0.5, st.armor), speed: d.speed + st.speed, speedBonus: st.speed,
-    leech: Math.min(0.4, st.leech), heal: st.heal, el, sp, wards: sb.wards, sets: sb.sets,
+    leech: Math.min(0.4, st.leech), heal: st.heal, el, sp, rune, wards: sb.wards, sets: sb.sets,
     ranks: { ...(h.ranks || {}) }, injured: inj, form: f,
   };
 }
@@ -81,6 +85,7 @@ export function syncRun(s, now = Date.now()) {
     if (st.maxHp !== x.maxHp) { x.maxHp = st.maxHp; if (!x.down) x.hp = Math.max(1, st.maxHp - lost); }
     x.mods = heroMods(st);
   }
+  r.goldBonus = RS.bonus(s, 'gold', now);
 }
 // Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
 export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; capPoints(s, id); }
@@ -90,7 +95,7 @@ export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) re
 export const towerXp = (s) => ((s.village?.built || []).includes('turm') ? TAC_SPECIAL.tower.xp[s.village.levels.turm || 1] || 0 : 0);
 export function grantXp(s, ids, amount, area = s.progress.area) {
   const cap = G.areaCap[area] ?? TAC.maxLevel;
-  amount *= 1 + towerXp(s);
+  amount *= 1 + towerXp(s) + RS.bonus(s, 'xp');
   return ids.map((id) => {
     const h = s.heroes[id];
     if (isMax(s, id)) return { id, xp: 0 };

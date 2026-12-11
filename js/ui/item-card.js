@@ -1,4 +1,5 @@
 // Detail-Karte eines Ausrüstungsteils (wie ein Tooltip in Rollenspielen): Name in Seltenheitsfarbe, Werte mit Vergleich, Herkunft.
+import { ELEMENTS } from '../config/content.js';
 import { TAC_ITEMS, TAC_AREAS, TAC_SETS } from '../config/tactics.js';
 import { HEROES, ENEMIES } from '../config/content.js';
 import * as H from '../game/heroes.js';
@@ -25,11 +26,15 @@ export function originText(it) {
     case 'first': return `Belohnung für den ersten Sieg · ${area}${hard}`;
     case 'mission': return `Von einer Mission mitgebracht · ${area}`;
     case 'daily': return 'Belohnung für die Tagesaufgaben';
+    case 'forge': return `In der Schmiede geschmiedet · ${area}`;
     case 'fight': return `Nach einem Kampf gefunden · ${area}${hard}`;
     default: return area ? `Herkunft: ${area}` : '';
   }
 }
 
+// Verzauberung (Magierturm)
+export const runeText = (r) => `${ELEMENTS[r.el].name}-Rune: +${Math.round(r.v * 100)} % Schaden, gegen anfällige Gegner mehr`;
+export const runeBox = (r) => h('div', { class: 'icard-legend rune' }, icoOr('rune-' + r.el, '', 'icard-sico'), h('span', {}, runeText(r)));
 // Set-Kasten: Teile (grün = angelegt beim Helden) und Boni ab 2/3 Teilen (aktiv = hell)
 export function setBox(s, area, who) {
   const S = TAC_SETS[area]; if (!S) return null;
@@ -65,6 +70,7 @@ export function itemCard(s, it, { hero = null, gain = null } = {}) {
     h('div', { class: 'icard-req' + (tooLow ? ' bad' : '') }, `Benötigt Stufe ${req}`),
     h('div', { class: 'icard-stats' }, rows, socketRows(it)),
     legendText(it) ? h('div', { class: 'icard-legend' }, icoOr('set-bonus', '', 'icard-sico'), h('span', {}, legendText(it))) : null,
+    it.rune ? runeBox(it.rune) : null,
     it.set ? setBox(s, it.set, H.wearer(s, it.id) || hero) : null,
     cmp ? h('div', { class: 'icard-vs' }, 'verglichen mit ', h('b', { style: `color:${TAC_ITEMS.rarities[cmp.rarity].color}` }, cmp.name)) : null,
     gain != null && !tooLow ? h('div', { class: 'icard-pow ' + (gain > 0 ? 'up' : gain < 0 ? 'down' : '') }, ico('staerke', 'icard-sico'), h('span', {}, 'Stärke'), h('b', {}, signed(gain))) : null,

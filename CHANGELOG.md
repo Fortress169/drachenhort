@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0 – Schmiede und Magierturm ausgebaut
+- Innenansicht als Bild in jedem Gebäude (Schmiede, Turm, Tempel, Kräuterhütte, Taverne, Truhe).
+- Schmiede mit Reitern: Werkstatt, Verbessern, Edelsteine.
+  - Zerlegen: Teile werden zu Erz (auch „Schlechtere zerlegen“ und im Teil-Fenster).
+  - Schmieden: Seltenheit, Gebiet, Platz und bei Waffen den Helden selbst wählen. Episch ab Stufe 2; ab Stufe 3 haben geschmiedete Teile einen Sockel.
+  - Boss-Siegel: jeder Boss-Sieg gibt ein Siegel des Gebiets (Heldenmodus 2). 3 Siegel + Erz + Gold = Set-Teil nach Wahl (ab Stufe 2).
+- Magierturm mit Reitern: Forschung, Verzaubern, Neu verteilen.
+  - Forschung mit echter Wartezeit (1–12 Std., eine zur Zeit): Waffenkunde, Lebenskraft, Elementlehre, Schatzkunde, Weisheit. Höchster Rang je Turm-Stufe 2/4/5.
+  - Runen (Feuer, Eis, Blitz, Licht, Schatten) fallen selten bei Elite-Gegnern und Bossen. Eine Rune verzaubert eine Waffe: Zusatz-Schaden im Element, gegen anfällige Gegner mehr.
+- Debug: „Erz, Siegel, Runen“ und „Forschung fertig“.
+
 ## 0.50.0
 - Edelsteine: Rubin (Schaden), Saphir (Schutz), Smaragd (Lebenspunkte), Topas (Krit) in 4 Güten. Fallen in Läufen (Kämpfe, Truhen, Elite, Boss), ab Gebiet 4 und im Heldenmodus öfter bessere.
 - Sockel: seltene Teile manchmal einer, epische und Set-Teile einer, legendäre zwei. Vorhandene epische/legendäre Teile bekommen ihre Sockel nachträglich.

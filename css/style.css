@@ -1625,3 +1625,37 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .gem-cut-ico.big { width: 54px; height: 54px; }
 .gem-forge { margin-top: 14px; }
 .gem-forge h3 { display: flex; align-items: center; gap: 6px; }
+
+/* Innenansicht der Gebäude */
+.vl-innen { width: 100%; aspect-ratio: 16 / 9; max-height: 220px; background: center / cover no-repeat; border: 2px solid var(--ink); border-radius: var(--radius); }
+/* Schmiede-Werkstatt + Magierturm */
+.bld-h3 { display: flex; align-items: center; gap: 6px; margin: 16px 0 6px; }
+.res-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.res-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 4px; border: 2px solid var(--ink); border-radius: 999px; background: #FFF6E2; }
+.res-chip .res-ico { width: 28px; height: 28px; }
+.res-chip small { color: var(--ink-soft, #6b5a4a); }
+.fpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.pick-chip { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 12px; background: #FFF6E2; font: inherit; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.pick-chip.on { background: #FFE08A; box-shadow: 0 0 0 2px #E0892B inset; }
+.pick-chip:disabled { opacity: .4; }
+.pick-chip .pick-ico { width: 32px; height: 32px; }
+.pick-chip .avatar, .pick-chip canvas { pointer-events: none; }
+.lock-note { margin: 0 0 4px; }
+.set-forge .fpick { margin-top: 6px; }
+.set-btn { min-height: 40px; padding: 4px 10px; font-size: 13px; }
+.set-btn .in-btn { width: 22px; height: 22px; vertical-align: -6px; margin-right: 2px; }
+.salv-list { max-height: 360px; overflow-y: auto; }
+.res-active { display: flex; align-items: center; gap: 10px; padding: 10px; margin: 8px 0; border: 2px solid var(--ink); border-radius: var(--radius); background: #EFE3FF; }
+.res-active > div { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.res-active .res-big { width: 44px; height: 44px; }
+.mis-row.research.busy { background: #EFE3FF; }
+.res-done .ico { width: 30px; height: 30px; }
+.mis-btn small { font-weight: 400; }
+.icard-legend.rune { background: rgba(155, 127, 209, .12); }
+
+.set-card { border: 2px solid var(--ink); border-radius: 12px; background: #FFFBF0; padding: 8px 10px; }
+.set-card-head { display: flex; align-items: center; gap: 8px; }
+.set-card-head .ico { width: 36px; height: 36px; }
+.set-card-head div { display: flex; flex-direction: column; }
+.set-card-head small { font-size: 12px; color: #85727A; }
+.set-list { display: flex; flex-direction: column; gap: 8px; }

@@ -25,6 +25,8 @@ import { h, setText } from './dom.js';
 import { ico, drawIco, hasIco, ROOM_ICO, actIco, icoOr, supIco, itemIcoName, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 import * as GM from '../game/gems.js';
+import * as FG from '../game/forge.js';
+import * as RS from '../game/research.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
 // Emojis am Anfang von Szenen-Texten weglassen (die Szene nutzt gezeichnete Symbole)
@@ -603,6 +605,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (res.gold) tiles.push(h('div', { class: 'tac-tile gold' }, supplyIcon('gold', 40), h('b', {}, `+${res.gold}`), h('small', {}, 'Gold')));
     for (const [k, n] of Object.entries(res.supplies || {})) if (n) tiles.push(h('div', { class: 'tac-tile' }, supplyIcon(k, 40), h('b', {}, `+${n}`), h('small', {}, TAC_SUPPLIES[k].name)));
     for (const g of res.gems || []) tiles.push(h('div', { class: 'tac-tile gem' }, ico('gem-' + g, 'tac-gem'), h('b', {}, '+1'), h('small', {}, GM.gemName(g))));
+    if (res.seals) tiles.push(h('div', { class: 'tac-tile gem' }, ico('siegel-' + (getState().tactics?.area || 1), 'tac-gem'), h('b', {}, `+${res.seals}`), h('small', {}, 'Siegel')));
+    if (res.rune) tiles.push(h('div', { class: 'tac-tile gem' }, ico('rune-' + res.rune, 'tac-gem'), h('b', {}, '+1'), h('small', {}, `${ELEMENTS[res.rune].name}-Rune`)));
     const items = res.item ? h('div', { class: 'tac-tile-item' }, h('small', {}, '✨ Fundstück'), itemChip(res.item, { small: true }), h('small', {}, statText(res.item.stats))) : null;
     const sup = Object.entries(res.supplies || {}).filter(([, n]) => n).map(([k]) => h('li', {}, h('b', {}, TAC_SUPPLIES[k].name + ': '), TAC_SUPPLIES[k].desc));
     return h('div', { class: 'tac-loot' }, h('div', { class: 'tac-tiles' }, tiles), items, sup.length ? h('ul', { class: 'tac-sup-help' }, sup) : null);
@@ -634,8 +638,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       })));
   }
   const lootLine = (r) => {
-    const n = r.loot.items?.length || 0, g = Object.values(r.loot.gems || {}).reduce((a, x) => a + x, 0);
-    return h('div', { class: 'tac-gold sack' }, icoOr('goldsack', h('span', { class: 'coin' }), 'sack-ico'), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}${g ? ` + ${g} ${g > 1 ? 'Edelsteine' : 'Edelstein'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
+    const n = r.loot.items?.length || 0, sum = (o) => Object.values(o || {}).reduce((a, x) => a + x, 0), g = sum(r.loot.gems), ru = sum(r.loot.runes), se = sum(r.loot.seals);
+    return h('div', { class: 'tac-gold sack' }, icoOr('goldsack', h('span', { class: 'coin' }), 'sack-ico'), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}${g ? ` + ${g} ${g > 1 ? 'Edelsteine' : 'Edelstein'}` : ''}${ru ? ` + ${ru} ${ru > 1 ? 'Runen' : 'Rune'}` : ''}${se ? ` + ${se} Siegel` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
   const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
     h('b', {}, ico('erfolg', 'in-text'), ` Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, `und ein episches Teil${r.firstClear.material ? ` + ${WD.materialDef(r.firstClear.material).icon} ${WD.materialDef(r.firstClear.material).name}` : ''} – liegt schon in der Tasche`), itemChip(r.firstClear.item)) : null);
@@ -662,7 +666,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     s.gold += gold; s.stats.goldEarned += gold;
     s.items.push(...res.items);
     for (const [k, n] of Object.entries(res.materials || {})) WD.addMaterial(s, k, n);
-    GM.addGems(s, res.gems);
+    GM.addGems(s, res.gems); FG.addSeals(s, res.seals); RS.addRunes(s, res.runes);
     for (const it of res.items) s.stats.bestRarity = Math.max(s.stats.bestRarity || 0, it.rarity);
     HS.injure(s, res.down, Date.now(), VL.injuryHours(s));
     if (r.phase !== 'lost') VL.returnSupplies(s, r.supplies);
@@ -700,7 +704,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'battle') { const cur = T.current(r); if (cur && !cur.key) { r.autoFight = true; const [id, ref] = AU.autoAction(r); play(T.heroAct(r, id, ref)); } return; }
     if (r.phase === 'map' && r.result) {
       const res = r.result;
-      if (res.kind === 'win' || res.kind === 'boss') logAuto('kampf', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · Fund' : '') + (res.gems?.length ? ' · Edelstein' : '') + (res.material ? ' · Glutschuppe' : ''));
+      if (res.kind === 'win' || res.kind === 'boss') logAuto('kampf', `${stage(r)} geschafft · +${res.gold || 0} Gold` + (res.item ? ' · Fund' : '') + (res.gems?.length ? ' · Edelstein' : '') + (res.rune ? ' · Rune' : '') + (res.seals ? ' · Siegel' : '') + (res.material ? ' · Glutschuppe' : ''));
       r.result = null;
     }
     if (r.phase === 'map') {

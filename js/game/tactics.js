@@ -6,6 +6,8 @@ import { TAC_MATERIALS, heroActionIds } from '../config/tactics.js';
 import { TAC, TAC_HEROES, TAC_PARTY, TAC_ACTIONS, TAC_SUPPLIES, TAC_START_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_AREAS, TAC_EVENTS, TAC_BOSS_LORE, TAC_GROWTH, TAC_RANKS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS as TR, TAC_HARD, TAC_ITEMS, TAC_RULES } from '../config/tactics.js';
 import { rollDrop, specialDrop } from './items.js';
 import { rollGem } from './gems.js';
+import { rollRune } from './research.js';
+import { sealDrop } from './forge.js';
 import { elementMult } from '../config/content.js';
 
 export const RUN_VERSION = 5;
@@ -37,7 +39,7 @@ export const areaDef = (x) => {
 const lootTier = (run) => areaNo(run) + (run?.hard ? TAC_HARD.tierBonus : 0);
 const dropTable = (run) => (run?.hard ? TAC_HARD.drops : TAC_ITEMS.drops);
 // Beute-Gold je Raum in diesem Gebiet
-export const goldRange = (x, type) => { const g = TAC_RUN.gold[type], k = areaDef(x).reward; return g ? [Math.round(g[0] * k), Math.round(g[1] * k)] : null; };
+export const goldRange = (x, type) => { const g = TAC_RUN.gold[type], k = areaDef(x).reward * (1 + (x?.goldBonus || 0)); return g ? [Math.round(g[0] * k), Math.round(g[1] * k)] : null; };
 function makeNode(type, used, R) {
   const node = { type, name: pick(R.names[type]), links: [] };
   if (type === 'fight') node.enemies = [...pick(R.fights)];
@@ -169,7 +171,7 @@ export function settle(run) {
   if (run.settled || !['won', 'retreat', 'lost'].includes(run.phase)) return null;
   run.settled = true;
   const lost = run.phase === 'lost';
-  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], materials: lost ? {} : run.loot.materials || {}, gems: lost ? {} : run.loot.gems || {}, down: run.heroes.filter((h) => h.down).map((h) => h.id) };
+  return { gold: lost ? 0 : run.loot.gold, items: lost ? [] : run.loot.items || [], materials: lost ? {} : run.loot.materials || {}, gems: lost ? {} : run.loot.gems || {}, seals: lost ? {} : run.loot.seals || {}, runes: lost ? {} : run.loot.runes || {}, down: run.heroes.filter((h) => h.down).map((h) => h.id) };
 }
 // Grobe Stärke zum Vergleichen (LP + Schaden je Runde)
 const avg = (r) => (r[0] + r[1]) / 2;
@@ -180,7 +182,7 @@ export function heroPower(id, hp, mods) {
   const tough = (hp ?? d.hp) * (1 + (mods?.armor || 0)) * (1 + (mods?.leech || 0) * 0.8);
   const hit = best * 6 * (1 + (mods?.crit || 0) * (TAC.critMult - 1)) * (1 + (mods?.leech || 0) * 0.3);
   const SPW = { boss: 0.5, critX: 0.25, elAll: 0.7, healAll: 0.4, execute: 0.45, partyArmor: 3, regen: 4, partyDmg: 3 };
-  const sp = Object.entries(mods?.sp || {}).reduce((a, [k, v]) => a + (SPW[k] || 0) * v, 0);
+  const sp = Object.entries(mods?.sp || {}).reduce((a, [k, v]) => a + (SPW[k] || 0) * v, 0) + (mods?.rune ? mods.rune.v * 0.8 : 0);
   return Math.round((tough + hit) * (1 + (mods?.speed || 0) * 0.04) * (healer ? 1 + (mods?.heal || 0) * 0.5 : 1) * (1 + sp));
 }
 export function enemyPower(key, elite = false, area = 1) {
@@ -407,7 +409,11 @@ function winBattle(run) {
   if (material) (run.loot.materials ||= {})[material] = (run.loot.materials[material] || 0) + 1;
   const gems = [rollGem(type, areaNo(run), !!run.hard), boss ? rollGem(type, areaNo(run), !!run.hard) : null].filter(Boolean);
   for (const g of gems) (run.loot.gems ||= {})[g] = (run.loot.gems[g] || 0) + 1;
-  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, auto: !!run.autoFight, item, material, gems };
+  // Schmiede-Siegel vom Boss, Runen von Elite und Boss
+  const seals = sealDrop(boss, !!run.hard), rune = rollRune(type, !!run.hard);
+  if (seals) (run.loot.seals ||= {})[areaNo(run)] = (run.loot.seals[areaNo(run)] || 0) + seals;
+  if (rune) (run.loot.runes ||= {})[rune] = (run.loot.runes[rune] || 0) + 1;
+  run.result = { kind: boss ? 'boss' : 'win', gold, supplies, kills: run.stats.kills, xp, auto: !!run.autoFight, item, material, gems, seals, rune };
   return ev;
 }
 
@@ -433,10 +439,12 @@ function ruleElement(run, element, ev) {
 
 // Kampf-Werte aus Ausrüstung/Stufe (game/heroes.js stats) → mods eines Helden im Lauf
 export const heroMods = (x) => ({ dmg: x.dmg ?? 1, crit: x.crit || 0, armor: x.armor || 0, ranks: x.ranks || {}, form: x.form || 1,
-  speed: x.speedBonus || 0, leech: x.leech || 0, heal: x.heal || 0, el: x.el || {}, sp: x.sp || {}, wards: x.wards || [] });
+  speed: x.speedBonus || 0, leech: x.leech || 0, heal: x.heal || 0, el: x.el || {}, sp: x.sp || {}, rune: x.rune || null, wards: x.wards || [] });
 const wardOf = (u, id) => !!u?.mods?.wards?.includes(id);
 // Gruppen-Wirkung legendärer Waffen (Theo, Pip): Summe der stehenden Helden
 const partySp = (run, k) => run.heroes.reduce((a, h) => a + (h.down ? 0 : h.mods?.sp?.[k] || 0), 0);
+// Verzauberte Waffe: Zusatz-Schaden im Element der Rune (gegen anfällige Gegner mehr, gegen widerstandsfähige weniger)
+export const runeBonus = (from, t) => from.mods.rune.v * elementMult(from.mods.rune.el, t.key);
 // ---------- Schaden ----------
 function damage(run, from, target, base, element = 'phys', sureCrit = false, pierce = false) {
   let m = 1 + (from?.st?.buff ? (from.st.buffV || 0) : 0);
@@ -449,6 +457,7 @@ function damage(run, from, target, base, element = 'phys', sureCrit = false, pie
     if (sp.elAll && element !== 'phys' && element !== 'poison') m *= 1 + sp.elAll;
     if (sp.boss && target.key && enemyDef(target).boss) m *= 1 + sp.boss;
     if (sp.execute && target.key && target.hp < target.maxHp / 2) m *= 1 + sp.execute;
+    if (from.mods?.rune && target.key) m *= 1 + runeBonus(from, target);
     const pd = partySp(run, 'partyDmg'); if (pd) m *= 1 + pd;
   }
   if (from?.key && !target.key) { const pa = partySp(run, 'partyArmor'); if (pa) m *= 1 - Math.min(0.3, pa); }
@@ -653,6 +662,7 @@ function damageNoCrit(run, from, t, base, element = 'phys', pierce = false) {
     if (sp.elAll && element !== 'phys' && element !== 'poison') m *= 1 + sp.elAll;
     if (sp.boss && t.key && enemyDef(t).boss) m *= 1 + sp.boss;
     if (sp.execute && t.key && t.hp < t.maxHp / 2) m *= 1 + sp.execute;
+    if (from.mods?.rune && t.key) m *= 1 + runeBonus(from, t);
     const pd = partySp(run, 'partyDmg'); if (pd) m *= 1 + pd;
   }
   if (t.st.mark) m *= TAC.markMult;
