@@ -7,7 +7,7 @@ import { statText, sellValue, fits, reqLevel } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
 import { drawHero, heroForms, heroArtId } from './sprites.js';
 import { artBox } from './art.js';
-import { effectText, rankDiff } from './skill-text.js';
+import { effectText, rankDiff, rankGain } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
 import { ico, icoOr, actIco, itemIco } from './ico.js';
@@ -223,12 +223,14 @@ export function createHeroUI({ getState, persist, rerender }) {
       className: 'levelup',
       body: h('div', {}, figure(id, 110),
         h('p', { class: 'center' }, `❤️ ${before.maxHp} → ${after.maxHp} · ⚔️ ${pct(before.dmg)} → ${pct(after.dmg)}`),
-        H.freePoints(s, id) > 0 ? h('p', { class: 'center' }, h('b', {}, 'Wähle eine Fähigkeit zum Verbessern:')) : h('p', { class: 'center muted' }, 'Alle Fähigkeiten sind schon auf vollem Rang.'),
-        H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick' }, H.actions(s, id).map((a) => {
+        H.freePoints(s, id) > 0 ? h('p', { class: 'center' }, h('b', {}, 'Was verbessern?')) : h('p', { class: 'center muted' }, 'Alles schon auf vollem Rang.'),
+        H.freePoints(s, id) <= 0 ? null : h('div', { class: 'rank-pick grid' }, H.actions(s, id).map((a) => {
           const r = H.rank(s, id, a), full = r >= H.maxRankOf(a);
-          return h('button', { class: 'btn btn-secondary rank-btn', disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
-            h('b', {}, `${TAC_ACTIONS[a].icon} ${TAC_ACTIONS[a].name} · Rang ${r}${full ? ' (voll)' : ` → ${r + 1}`}`),
-            full ? null : h('small', {}, diffText(id, a, r)));
+          return h('button', { class: 'rank-tile' + (full ? ' full' : ''), disabled: full, onClick: () => { H.rankUp(s, id, a); m.close(); done(); } },
+            actIco(a, TAC_ACTIONS[a].icon, 'rank-ico'),
+            h('b', {}, TAC_ACTIONS[a].name),
+            h('em', {}, full ? 'voll' : `Rang ${r} → ${r + 1}`),
+            full ? null : h('small', {}, rankGain(a, r, H.stats(s, id).dmg)));
         }))),
       buttons: [{ label: H.freePoints(s, id) > 0 ? 'Später entscheiden' : 'Weiter', onClick: () => { done(); } }],
     });

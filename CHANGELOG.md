@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.43.5
+- Aufstieg: Fähigkeiten als Kacheln mit gemaltem Symbol, Rang und kurzem Gewinn (z. B. „+2 Schaden“) statt langer Texte.
+
 ## 0.43.4
 - Truhen-Fenster kommt erst, wenn alles bei den Helden gelandet ist (auch bei 3×).
 

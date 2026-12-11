@@ -1429,3 +1429,14 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .wm-pow { margin-top: 2px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; }
 .wm-pow { display: inline-flex; align-items: center; gap: 3px; }
 .wm-pow .ico { width: 14px; height: 14px; }
+
+/* v0.43.5 Rang-Wahl als Kacheln */
+.rank-pick.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rank-tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; min-height: 104px; border: 2px solid var(--ink); border-radius: 14px; background: var(--parchment-2); box-shadow: 0 3px 0 var(--ink); font: inherit; color: var(--ink); }
+.rank-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.rank-tile .rank-ico { width: 40px; height: 40px; }
+.rank-tile b { font-size: 15px; line-height: 1.15; }
+.rank-tile em { font-style: normal; font-size: 12px; font-weight: 700; color: #85727A; }
+.rank-tile small { font-size: 13px; font-weight: 800; color: #4C8A3A; }
+.rank-tile.full { opacity: .5; }
+.rank-pick.grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }

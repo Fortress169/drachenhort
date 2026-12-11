@@ -34,3 +34,26 @@ export function rankDiff(id, rank, dmgMult = 1) {
   if (!out.length && (a.dmg || a.heal)) out.push({ from: '', to: `+${pc(TAC_GROWTH.rankBonus)} ${a.heal ? 'Heilung' : 'Schaden'}` });
   return out;
 }
+
+// Kurzform für die Rang-Wahl: höchstens 2 knappe Gewinne, z. B. „+3 Schaden · −1 Abklingzeit“
+export function rankGain(id, rank, dmgMult = 1) {
+  const a = actionAt(id, rank), b = actionAt(id, rank + 1);
+  const P = (r) => dmgMult * (1 + TAC_GROWTH.rankBonus * (r - 1));
+  const avg = (x, r, n = 1) => (x ? (x[0] + x[1]) / 2 * P(r) * n : 0);
+  const out = [], d = (k) => (b[k] || 0) - (a[k] || 0);
+  const dmg = Math.round(avg(b.dmg, rank + 1, b.hits || 1) - avg(a.dmg, rank, a.hits || 1));
+  if (dmg > 0) out.push(`+${dmg} Schaden`);
+  const heal = Math.round(avg(b.heal, rank + 1) - avg(a.heal, rank));
+  if (heal > 0) out.push(`+${heal} Heilung`);
+  if (d('guard') > 0) out.push(`+${Math.round(d('guard') * 100)} % Schutz`);
+  if (d('buff') > 0) out.push(`+${Math.round(d('buff') * 100)} % Stärkung`);
+  if (d('poison') > 0) out.push(`+${d('poison')} Gift`);
+  if (d('splash') > 0) out.push(`+${Math.round(d('splash') * 100)} % Nachbarn`);
+  if (d('chain') > 0) out.push(`+${d('chain')} Sprung`);
+  for (const k of ['stun', 'mark', 'slow', 'blind', 'bear', 'turns']) if (d(k) > 0) { out.push(`+${d(k)} Runde${d(k) > 1 ? 'n' : ''}`); break; }
+  if (d('cd') < 0) out.push(`${d('cd')} Abklingzeit`.replace('-', '−'));
+  if (b.pierce && !a.pierce) out.push('durch Panzer');
+  if (b.raise && !a.raise) out.push('weckt auf');
+  if (!out.length) out.push(`+${Math.round(TAC_GROWTH.rankBonus * 100)} % ${a.heal ? 'Heilung' : 'Wirkung'}`);
+  return out.slice(0, 2).join(' · ');
+}
