@@ -1668,3 +1668,15 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .vl-scene .vl-plate:not(.vl-epoch) small { font-size: 11px; line-height: 1; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #E9DCC0; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; }
 .vl-scene .vl-plate.locked:not(.vl-epoch) small, .vl-scene .vl-plate.alert:not(.vl-epoch) small { background: none; font-weight: 700; color: #85727A; padding: 0 4px 0 0; }
 .vl-scene .vl-plate:not(.vl-epoch) .vl-badge { top: -9px; right: -9px; min-width: 18px; height: 18px; font-size: 11px; }
+/* v0.52 Tempel-Segen + Rezepte */
+.tac-bless { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 2px 10px 2px 4px; border: 2px dashed #B9A88E; border-radius: 999px; background: rgba(255, 251, 240, .9); font: inherit; color: var(--ink); }
+.tac-bless.on { border: 2px solid #D9A93A; background: #FFF4D2; }
+.tac-bless.low { border-color: var(--rose); }
+.tac-bless .tac-bless-ico { width: 28px; height: 28px; }
+.tac-bless b { font-size: 13px; }
+.tac-bless small { font-size: 12px; color: #85727A; display: inline-flex; align-items: center; }
+.tac-rulerow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.mis-row.locked { opacity: .55; }
+.mis-row.bless.on { background: #FFF4D2; border-color: #D9A93A; }
+.bless-lock { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
+.who-btn.sel { box-shadow: 0 0 0 3px #E0892B inset; background: #FFF4D2; }

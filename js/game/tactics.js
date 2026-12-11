@@ -15,7 +15,7 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const roll = ([a, b]) => rnd(a, b);
 const pick = (list) => list[rnd(0, list.length - 1)];
 // Gebiets-Regel des Laufs (oder null)
-export const ruleOf = (run) => TAC_RULES[run?.area || 1] || null;
+export const ruleOf = (run) => (run?.noRule ? null : TAC_RULES[run?.area || 1] || null); // Tempel-Segen der Reinheit hebt die Regel auf
 const ruleIs = (run, id) => ruleOf(run)?.id === id;
 const alive = (run, id) => run.heroes.some((h) => h.id === id && !h.down);
 
@@ -137,7 +137,8 @@ function addSupply(run, k, n, gained) {
 }
 function randomSupplies(run, n) {
   const gained = {};
-  for (let i = 0; i < n; i++) addSupply(run, pick(Object.keys(TAC_SUPPLIES)), 1, gained);
+  const pool = Object.keys(TAC_SUPPLIES).filter((k) => !TAC_SUPPLIES[k].lvl); // Rezepte der Kräuterhütte gibt es nicht in Truhen
+  for (let i = 0; i < n; i++) addSupply(run, pick(pool), 1, gained);
   return gained;
 }
 export function claimChest(run) {
@@ -403,7 +404,7 @@ function winBattle(run) {
   const gold = roll(goldRange(run, type));
   run.loot.gold += gold;
   // Auto-Kampf gibt keine Erfahrung (nur Gold und Beute)
-  const xp = run.autoFight ? 0 : Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp);
+  const xp = run.autoFight ? 0 : Math.round((TAC_GROWTH.xp[type] || 0) * areaDef(run).xp * (1 + (run.xpBonus || 0)));
   const ev = [{ t: 'win', boss, xp, type }];
   let supplies = {};
   if (type === 'elite') { supplies = randomSupplies(run, TAC_RUN.eliteReward); ev.push({ t: 'chest', supplies }); }
@@ -536,6 +537,11 @@ function applyHit(run, target, d, ev, element) {
       run.stats.kills++;
       ev.push({ t: 'kill', ref, key: target.key });
     } else {
+      if (run.angel && !run.angelUsed) { // Tempel-Segen: der erste Fall wird aufgefangen
+        run.angelUsed = true; target.hp = Math.max(1, Math.round(target.maxHp * run.angel));
+        ev.push({ t: 'status', ref, text: 'Schutzengel!' }); ev.push({ t: 'heal', ref, amount: target.hp });
+        return;
+      }
       target.hp = 0; target.down = true; target.st = {};
       run.stats.falls++;
       ev.push({ t: 'down', ref });
@@ -587,7 +593,9 @@ export function comboFor(hero, id, target) {
 export function comboReady(run, hero, id) {
   return targetsFor(run, hero, id).some((ref) => comboFor(hero, id, unitOf(run, ref)));
 }
-const powerIn = (run, hero, id) => actionPower(hero, id) * traitMult(hero, id) * (id.startsWith('item:') ? 1 : 1 + duoMods(run, hero).dmg);
+// Vorräte wachsen mit dem Gebiet mit (sonst heilt ein Heiltrank im Glutschlund fast nichts mehr)
+export const itemPower = (run) => Math.pow(areaDef(run).scale.dmg, 0.6);
+const powerIn = (run, hero, id) => (id.startsWith('item:') ? itemPower(run) : actionPower(hero, id) * traitMult(hero, id) * (1 + duoMods(run, hero).dmg));
 
 // ---------- Helden-Aktionen ----------
 // Liste der Aktionen für den Helden am Zug, mit Grund, falls nicht nutzbar

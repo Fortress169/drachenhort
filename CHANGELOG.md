@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0 – Tempel-Segen und neue Rezepte
+- Tempel mit Reitern Segen / Heilen. Segen vor dem Lauf (in der Vorbereitung neben der Gebiets-Regel): Lebenskraft (+15 % LP), Glück (+25 % Gold), Kampfgeist (+12 % Schaden, ab Stufe 2), Weisheit (+25 % Erfahrung, ab 3), Reinheit (Gebiets-Regel aus, ab 4), Schutzengel (erster Fall wird aufgefangen, ab 5). Kostet Gold je nach Gebiet und bleibt gewählt.
+- Kräuterhütte: neue Rezepte je Stufe – Gegengift und Feuerflasche (2), Steinhaut und Kraftelixier (3), Schattentinktur (4), Phönixfeder (5).
+- Vorräte wirken in späteren Gebieten stärker (Heiltrank, Feuertrank usw. wachsen mit dem Gebiet).
+- Debug: „Neue Tränke“.
+
 ## 0.51.3 – Gegner-Stärke passt zur Gruppenstärke
 - „Vor dem Kampf“: Gegner-Stärke ist jetzt auf die Empfehlung des Gebiets geeicht (Boss = Empfehlung). Vorher war sie in späten Gebieten viel zu hoch (Glutmaul zeigte ~3000, nötig sind ~1850).
 - Drachenhort-Empfehlung 2500 → 3800 (laut Simulation nötig für ~75–80 % Sieg).

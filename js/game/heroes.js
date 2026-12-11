@@ -3,6 +3,9 @@ import { TAC_HEROES, TAC_GROWTH as G, TAC_ITEMS, TAC, TAC_ROSTER, TAC_BASE_HEROE
 import { fits, sellValue, reqLevel, setBonus, gemStats } from './items.js';
 import { returnGems } from './gems.js';
 import * as RS from './research.js';
+import { TAC_VILLAGE } from '../config/tactics.js';
+// Tempel-Segen des laufenden Laufs (wirkt nur, solange der Lauf läuft)
+export const runBlessing = (s) => { const r = s.tactics; return r?.blessing && !['won', 'lost', 'retreat'].includes(r.phase) ? TAC_VILLAGE.blessings[r.blessing] || null : null; };
 import { heroPower, heroMods } from './tactics.js';
 
 export const hero = (s, id) => s.heroes[id];
@@ -53,6 +56,7 @@ export function stats(s, id, now = Date.now()) {
   const eq = equipped(s, id), sb = setBonus(eq), sp = {};
   let hpPct = (sb.stats.hpPct || 0) + RS.bonus(s, 'hpPct', now);
   st.dmg += RS.bonus(s, 'dmg', now);
+  const bl = runBlessing(s); if (bl) { hpPct += bl.hpPct || 0; st.dmg += bl.dmg || 0; }
   const elAll = RS.bonus(s, 'elAll', now); if (elAll) sp.elAll = elAll;
   const rune = eq[0]?.rune || null;
   for (const it of eq) if (it) {
@@ -85,7 +89,7 @@ export function syncRun(s, now = Date.now()) {
     if (st.maxHp !== x.maxHp) { x.maxHp = st.maxHp; if (!x.down) x.hp = Math.max(1, st.maxHp - lost); }
     x.mods = heroMods(st);
   }
-  r.goldBonus = RS.bonus(s, 'gold', now);
+  r.goldBonus = RS.bonus(s, 'gold', now) + (runBlessing(s)?.gold2 || 0);
 }
 // Debug: ohne Kosten eine Stufe höher (mit Fähigkeits-Punkt)
 export function debugLevel(s, id) { const h = s.heroes[id]; if (isMax(s, id)) return; h.level++; h.xp = 0; h.points = (h.points || 0) + 1; capPoints(s, id); }

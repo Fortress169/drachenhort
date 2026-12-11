@@ -225,6 +225,13 @@ export const TAC_SUPPLIES = {
   feuertrank: { name: 'Feuertrank', icon: '💥', target: 'enemy', reach: ALL, dmg: [8, 11], element: 'feuer', desc: 'Feuer-Wurf auf einen beliebigen Gegner.' },
   frosttrank: { name: 'Frosttrank', icon: '🧊', target: 'enemy', reach: ALL, dmg: [8, 11], element: 'eis', desc: 'Eis-Wurf auf einen beliebigen Gegner. Stark gegen Feuerwesen.' },
   verband:    { name: 'Verband', icon: '🩹', target: 'ally', heal: [6, 8], cleanse: true, desc: 'Kleine Heilung, entfernt Gift und Verlangsamung. Weckt keine Gefallenen auf.' },
+  // Rezepte der Kräuterhütte (lvl = ab dieser Stufe brau-bar; kommen nicht aus Truhen)
+  gegengift:      { name: 'Gegengift', icon: '', lvl: 2, target: 'allies', heal: [3, 4], purify: true, desc: 'Ganze Gruppe: entfernt Gift und Verlangsamung, kleine Heilung.' },
+  feuerflasche:   { name: 'Feuerflasche', icon: '', lvl: 2, target: 'enemies', reach: ALL, dmg: [5, 7], element: 'feuer', desc: 'Feuer auf alle Gegner.' },
+  steinhaut:      { name: 'Steinhaut', icon: '', lvl: 3, target: 'allies', guard: 0.3, turns: 2, desc: 'Ganze Gruppe: 2 Runden 30 % weniger Schaden.' },
+  kraftelixier:   { name: 'Kraftelixier', icon: '', lvl: 3, target: 'allies', buff: 0.3, turns: 2, desc: 'Ganze Gruppe: 2 Runden +30 % Schaden.' },
+  schattentinktur:{ name: 'Schattentinktur', icon: '', lvl: 4, target: 'enemies', reach: ALL, blind: 2, desc: 'Blendet alle Gegner 2 Runden: sie richten weniger Schaden an.' },
+  phoenixfeder:   { name: 'Phönixfeder', icon: '', lvl: 5, target: 'allies', heal: [8, 10], raise: true, desc: 'Weckt alle Gefallenen auf und heilt die ganze Gruppe.' },
 };
 export const TAC_START_SUPPLIES = { heiltrank: 2, feuertrank: 1, verband: 1 };
 
@@ -1333,9 +1340,20 @@ export const TAC_VILLAGE = {
     },
     pics: ['🧑‍🌾', '🧔', '👩‍🦰', '🧕', '👨‍🦳', '👩', '🧑', '👨‍🦱'],
   },
-  temple: { injuryCut: 0.5, costCut: 0.15 }, // je Stufe über 1: −0,5 Std. Verletzung, −15 % Heilkosten
+  temple: { injuryCut: 0.5, costCut: 0.15 },
+  // Tempel-Segen: einer pro Lauf, vor dem Start gewählt. lvl = ab Tempel-Stufe, gold × Gebiets-Belohnung (TAC_AREAS[n].reward)
+  blessings: {
+    lebenskraft: { short: 'Lebenskraft', name: 'Segen der Lebenskraft', lvl: 1, gold: 30, hpPct: 0.15, text: '+15 % Lebenspunkte' },
+    glueck:      { short: 'Glück', name: 'Segen des Glücks', lvl: 1, gold: 30, gold2: 0.25, text: '+25 % Gold aus dem Lauf' },
+    kampfgeist:  { short: 'Kampfgeist', name: 'Segen des Kampfgeists', lvl: 2, gold: 40, dmg: 0.12, text: '+12 % Schaden' },
+    weisheit:    { short: 'Weisheit', name: 'Segen der Weisheit', lvl: 3, gold: 40, xp: 0.25, text: '+25 % Erfahrung aus dem Lauf' },
+    reinheit:    { short: 'Reinheit', name: 'Segen der Reinheit', lvl: 4, gold: 60, noRule: true, text: 'Die Regel des Gebiets gilt nicht' },
+    schutzengel: { short: 'Schutzengel', name: 'Segen des Schutzengels', lvl: 5, gold: 60, angel: 0.4, text: 'Der erste Held, der fällt, steht sofort mit 40 % LP wieder auf' },
+  }, // je Stufe über 1: −0,5 Std. Verletzung, −15 % Heilkosten
   // Kräuterhütte: Rezepte (Kräuter, Gold). Ab Stufe 3 kostet alles 1 Kraut weniger, ab Stufe 5 noch eins.
-  recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 }, frosttrank: { herbs: 3, gold: 15 } },
+  recipes: { heiltrank: { herbs: 4, gold: 0 }, verband: { herbs: 2, gold: 0 }, feuertrank: { herbs: 3, gold: 10 }, frosttrank: { herbs: 3, gold: 15 },
+    gegengift: { herbs: 4, gold: 20 }, feuerflasche: { herbs: 5, gold: 30 }, steinhaut: { herbs: 6, gold: 40 }, kraftelixier: { herbs: 6, gold: 40 },
+    schattentinktur: { herbs: 7, gold: 60 }, phoenixfeder: { herbs: 10, gold: 120 } },
   herbCut: [0, 0, 0, 1, 1, 2],
   startStock: { heiltrank: 3, feuertrank: 1, verband: 2 },
   startHerbs: 8,

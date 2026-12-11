@@ -4,7 +4,7 @@ import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import { ART_ICONS, ART_BACKS } from '../config/art.js';
-import { ico, icoOr, hasIco, itemIco } from './ico.js';
+import { ico, icoOr, hasIco, itemIco, supIco } from './ico.js';
 import { slotIco } from './item-card.js';
 import { gemIco, openGem } from './gem-ui.js';
 import * as GM from '../game/gems.js';
@@ -215,30 +215,47 @@ export function createVillageUI({ getState, persist, rerender }) {
   }
 
   // ---------- Tempel ----------
+  let templeTab = 'segen';
   function temple() {
     const s = getState(), inj = H.roster(s).filter((id) => H.injured(s, id)), freeOk = VL.freeHealReady(s);
-    return building('tempel', [
-      h('p', { class: 'small' }, `Angeschlagen heißt: ${VL.injuryHours(s)} Std. lang mit weniger LP in den Lauf. ${freeOk ? '✨ Heute ist eine Heilung kostenlos.' : 'Die kostenlose Heilung für heute ist verbraucht.'}`),
+    const tabs = [['segen', 'Segen', false], ['heil', 'Heilen', inj.length > 0]];
+    const heal = [
+      h('p', { class: 'small' }, `Angeschlagen heißt: ${VL.injuryHours(s)} Std. lang mit weniger LP in den Lauf. ${freeOk ? 'Heute ist eine Heilung kostenlos.' : 'Die kostenlose Heilung für heute ist verbraucht.'}`),
       inj.length ? h('div', { class: 'mis-list' }, inj.map((id) => h('div', { class: 'mis-row' }, avatar(id, 30),
         h('div', {}, h('b', {}, HEROES[id].name), h('small', {}, `noch ${fmtTime(s.heroes[id].injuredUntil - Date.now())}`)),
         h('button', { class: 'btn btn-primary mis-btn', disabled: !freeOk && s.gold < VL.templeHealCost(s, id), onClick: () => { if (VL.templeHeal(s, id)) { toast(`${HEROES[id].name} ist wieder fit.`); done(); } } },
-          freeOk ? 'Heilen · frei' : `Heilen · ${VL.templeHealCost(s, id)} G`)))) : h('p', { class: 'muted small' }, 'Alle sind fit.'),
-    ], `−${num(V.temple.injuryCut)} Std. Verletzung, −${Math.round(V.temple.costCut * 100)} % Heilkosten`);
+          freeOk ? 'Heilen · frei' : `Heilen · ${VL.templeHealCost(s, id)} G`)))) : h('p', { class: 'muted small' }, 'Alle sind fit.')];
+    const area = s.progress.area || 1, cur = VL.chosenBlessing(s);
+    const bless = [
+      h('p', { class: 'small' }, 'Ein Segen hilft einen ganzen Lauf lang. Er wird beim Start bezahlt und bleibt gewählt, bis du ihn änderst.'),
+      h('div', { class: 'mis-list' }, Object.entries(V.blessings).map(([k, b]) => {
+        const open = VL.blessingOpen(s, k), on = cur === k;
+        return h('div', { class: 'mis-row bless' + (on ? ' on' : '') + (open ? '' : ' locked') }, h('span', { class: 'mis-ico' }, ico('segen-' + k)),
+          h('div', {}, h('b', {}, b.name), h('small', {}, open ? `${b.text} · ${VL.blessingCost(k, area)} Gold` : `${b.text} · ab Stufe ${b.lvl}`)),
+          open ? h('button', { class: 'btn ' + (on ? 'btn-primary' : 'btn-secondary') + ' mis-btn', onClick: () => { VL.chooseBlessing(getState(), on ? null : k); done(); } }, on ? 'Gewählt' : 'Wählen')
+            : h('span', { class: 'bless-lock' }, ico('gesperrt', 'in-text')));
+      })),
+    ];
+    const lv = VL.level(s, 'tempel'), nextB = Object.values(V.blessings).find((b) => b.lvl === lv + 1);
+    return building('tempel', [segOf(templeTab, tabs, (k) => { templeTab = k; }), ...(templeTab === 'segen' ? bless : heal)],
+      `${nextB ? nextB.name + ', ' : ''}−${num(V.temple.injuryCut)} Std. Verletzung, −${Math.round(V.temple.costCut * 100)} % Heilkosten`);
   }
 
   // ---------- Kräuterhütte ----------
   function herbs() {
     const s = getState(), lvl = VL.level(s, 'kraeuter');
+    const nextR = Object.entries(TAC_SUPPLIES).filter(([, d]) => d.lvl === lvl + 1).map(([, d]) => d.name);
     return building('kraeuter', [
-      h('p', { class: 'small' }, ico('kraeuter', 'in-text'), ` ${s.herbs} Kräuter. Der Rucksack für jeden Lauf wird aus diesem Lager gepackt; was übrig bleibt, kommt bei Sieg oder Umkehren zurück.`),
-      h('div', { class: 'mis-list' }, Object.entries(V.recipes).map(([k]) => {
-        const d = TAC_SUPPLIES[k], c = VL.recipeCost(s, k), ok = s.herbs >= c.herbs && s.gold >= c.gold;
-        return h('div', { class: 'mis-row' }, h('span', { class: 'mis-ico' }, d.icon),
-          h('div', {}, h('b', {}, `${d.name} · im Lager ${s.stock[k] || 0}`), h('small', {}, d.desc)),
-          h('button', { class: 'btn ' + (ok ? 'btn-primary' : 'btn-secondary') + ' mis-btn', disabled: !ok, onClick: () => { if (VL.brew(s, k)) { toast(`+1 ${d.name}`); done(); } } },
-            `🌿${c.herbs}${c.gold ? ` +${c.gold}G` : ''}`));
+      h('p', { class: 'small' }, ico('kraeuter', 'in-text'), ` ${s.herbs} Kräuter. Gebraute Vorräte kommen ins Lager, daraus wird der Rucksack gepackt.`),
+      h('div', { class: 'mis-list' }, Object.keys(V.recipes).map((k) => {
+        const d = TAC_SUPPLIES[k], c = VL.recipeCost(s, k), open = VL.recipeOpen(s, k), ok = open && s.herbs >= c.herbs && s.gold >= c.gold;
+        return h('div', { class: 'mis-row' + (open ? '' : ' locked') }, h('span', { class: 'mis-ico' }, icoOr(supIco(k), d.icon)),
+          h('div', {}, h('b', {}, `${d.name}${open ? ` · im Lager ${s.stock[k] || 0}` : ''}`), h('small', {}, d.desc)),
+          open ? h('button', { class: 'btn ' + (ok ? 'btn-primary' : 'btn-secondary') + ' mis-btn', disabled: !ok, onClick: () => { if (VL.brew(s, k)) { toast(`+1 ${d.name}`); done(); } } },
+            h('span', {}, ico('kraeuter', 'in-btn'), `${c.herbs}`, c.gold ? h('span', {}, ' ', h('span', { class: 'coin' }), `${c.gold}`) : null))
+            : h('span', { class: 'bless-lock' }, ico('gesperrt', 'in-text'), h('small', {}, ` Stufe ${d.lvl}`)));
       })),
-    ], V.herbCut[lvl + 1] > V.herbCut[lvl] ? 'Rezepte brauchen 1 Kraut weniger' : 'nächste Stufe: noch günstiger (ab Stufe ' + (lvl + 2) + ')');
+    ], [nextR.length ? `Neues Rezept: ${nextR.join(', ')}` : '', V.herbCut[lvl + 1] > V.herbCut[lvl] ? 'alles 1 Kraut günstiger' : ''].filter(Boolean).join(', ') || 'günstigere Rezepte');
   }
 
   // ---------- Epochen: Dorf → Stadt → Burg ----------

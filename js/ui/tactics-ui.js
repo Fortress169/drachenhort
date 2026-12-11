@@ -1,6 +1,6 @@
 // Prototyp P2a: Vollbild-Ansicht für den rundenbasierten Dungeon-Lauf.
 // Bedienung mit einer Hand: unten Aktionen, oben die Szene. Ziel antippen = ausführen.
-import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS, TAC_HARD, TAC_ITEMS } from '../config/tactics.js';
+import { TAC_GROWTH, TAC, TAC_HEROES, TAC_ACTIONS, TAC_SUPPLIES, TAC_ENEMIES, TAC_RUN, TAC_ROOMS, TAC_ROSTER, TAC_BOSS_LORE, TAC_LINES, TAC_EVENTS, TAC_COMBOS, TAC_DUOS, TAC_TRAITS, TAC_HARD, TAC_ITEMS , TAC_VILLAGE } from '../config/tactics.js';
 import { ENEMIES, HEROES, ELEMENTS, elementMult } from '../config/content.js';
 import * as T from '../game/tactics.js';
 import * as HS from '../game/heroes.js';
@@ -682,6 +682,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     prepPick = -1; pos.clear();
     const s = getState(); s.party = [...prepIds]; s.progress.runs++;
     VL.takeSupplies(s, prepSup);
+    if (VL.chosenBlessing(s) && !VL.applyBlessing(s, r)) toast('Zu wenig Gold für den Segen – es geht ohne los.');
     const ev = T.beginRun(r, prepIds, prepSup, Object.fromEntries(prepIds.map((id) => [id, HS.stats(s, id)])));
     const ch = T.nextChoices(r); if (ch.length === 1) T.choosePath(r, ch[0].i); // Stufe 1 hat keine Gabelung
     play(ev); headKey = '';
@@ -888,7 +889,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const reserve = HS.roster(getState()).filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
     const resRow = reserve.length ? h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve'), reserve.map((id) =>
       h('button', { class: 'tac-res', onClick: () => prepReserve(id) }, avatar(id, 26), h('span', {}, HS.injured(getState(), id) ? ico('angeschlagen', 'in-text') : null, HEROES[id].name)))) : null;
-    const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
+    const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).filter(([k, d]) => !d.lvl || (getState().stock[k] || 0) > 0 || prepSup[k]).map(([k, d]) => {
       const n = prepSup[k] || 0, have = getState().stock[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
       return h('div', { class: 'tac-bagrow' }, h('span', {}, icoOr(supIco(k), d.icon, 'in-text'), ` ${d.name}`),
@@ -902,13 +903,35 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       buttons: [{ label: 'Schließen' }] }); } }, h('b', {}, icoOr('steckbrief', '👁', 'in-text'), ` ${areaFoes().length}`), h('small', {}, 'Gegner'));
     return h('div', { class: 'tac-panel tac-prep' },
       slotsRow, resRow,
-      T.ruleOf(r) ? h('div', { class: 'tac-rulerow' }, ruleChip(r.area || 1, prepIds)) : null,
+      T.ruleOf(r) || blessRow(r) ? h('div', { class: 'tac-rulerow' }, T.ruleOf(r) ? ruleChip(r.area || 1, prepIds) : null, blessRow(r)) : null,
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, ico('angeschlagen', 'in-text'), ` Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
       h('div', { class: 'tac-minis' }, teamBox(prepIds) || h('span'), bagSum, foesSum),
       bagOpen ? bag : null,
       h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => beginFromPrep(r))));
   }
 
+  // Tempel-Segen in der Vorbereitung: gewählter Segen (bleibt gewählt), Antippen öffnet die Auswahl
+  function blessRow(r) {
+    const s = getState(), k = VL.chosenBlessing(s), B = TAC_VILLAGE.blessings, area = r.area || 1;
+    const any = Object.keys(B).some((x) => VL.blessingOpen(s, x));
+    if (!any) return null;
+    const low = k && s.gold < VL.blessingCost(k, area);
+    return h('button', { class: 'tac-bless' + (k ? ' on' : '') + (low ? ' low' : ''), onClick: () => openBlessings(area, () => { ctrlKey = ''; }) },
+      k ? ico('segen-' + k, 'tac-bless-ico') : ico('altar', 'tac-bless-ico'),
+      h('b', {}, k ? B[k].short : 'Segen'), k ? h('small', {}, h('span', { class: 'coin' }), ` ${VL.blessingCost(k, area)}`) : null);
+  }
+  function openBlessings(area, after) {
+    const s = getState(), B = TAC_VILLAGE.blessings, cur = VL.chosenBlessing(s);
+    const pickIt = (k) => { VL.chooseBlessing(getState(), k); persist(); m.close(); after?.(); };
+    const m = openModal({ title: 'Segen für den Lauf',
+      body: h('div', {}, h('p', { class: 'small muted' }, 'Wird beim Start bezahlt und bleibt für die nächsten Läufe gewählt.'),
+        h('div', { class: 'rank-pick' }, Object.entries(B).map(([k, b]) => {
+          const open = VL.blessingOpen(s, k);
+          return h('button', { class: 'btn btn-secondary who-btn' + (cur === k ? ' sel' : ''), disabled: !open, onClick: () => pickIt(k) },
+            ico('segen-' + k, 'face'), h('span', {}, h('b', {}, b.name), h('small', {}, open ? `${b.text} · ${VL.blessingCost(k, area)} Gold` : `ab Tempel Stufe ${b.lvl}`)));
+        }), h('button', { class: 'btn btn-secondary who-btn' + (!cur ? ' sel' : ''), onClick: () => pickIt(null) }, ico('altar', 'face'), h('span', {}, h('b', {}, 'Kein Segen'), h('small', {}, 'kostet nichts'))))),
+      buttons: [{ label: 'Schließen' }] });
+  }
   // Alle Gegnerarten des Gebiets (Boss zuerst)
   function areaFoes() {
     const R = T.areaDef(run());

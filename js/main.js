@@ -177,6 +177,7 @@ function openDebug() {
       btn('Set des Gebiets', () => { const a = state.progress.area || 1; for (const sl of ['helm', 'ruestung', 'amulett']) state.items.push(makeSetItem(a, a, sl)); toast('3 Set-Teile in der Tasche'); }),
       btn('Erz, Siegel, Runen', () => { state.ore = (state.ore || 0) + 100; for (let a = 1; a <= 6; a++) state.seals[a] = (state.seals[a] || 0) + 3; for (const el of ['feuer', 'eis', 'blitz', 'licht', 'schatten']) state.runes[el] = (state.runes[el] || 0) + 1; toast('+100 Erz, Siegel, Runen'); }),
       btn('Forschung fertig', () => { const a = state.research?.active; if (a) { a.end = Date.now() - 1; toast('Forschung fertig'); } else toast('Keine Forschung aktiv'); }),
+      btn('Neue Tränke', () => { for (const k of ['gegengift', 'feuerflasche', 'steinhaut', 'kraftelixier', 'schattentinktur', 'phoenixfeder']) state.stock[k] = (state.stock[k] || 0) + 2; toast('Je 2 neue Tränke im Lager'); }),
       btn('Edelsteine', () => { for (const k of ['rubin', 'saphir', 'smaragd', 'topas']) for (const q of [1, 2]) state.gems[`${k}-${q}`] = (state.gems?.[`${k}-${q}`] || 0) + (q === 1 ? 4 : 1); toast('Edelsteine im Beutel'); }),
       btn('Legendäre Waffe', () => { const ids = HS.roster(state); state.items.push(makeLegendary(ids[Math.floor(Math.random() * ids.length)], 6)); toast('Legendäre Waffe in der Tasche'); })),
       h('p', { class: 'sub' }, 'Zeit'),

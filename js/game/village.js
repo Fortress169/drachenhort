@@ -1,6 +1,6 @@
 // Dorf: Schatztruhe (idle), Missionen mit freien Helden und Söldnern, Tempel, Kräuterhütte, Vorräte-Lager.
 // Reine Logik auf dem Spielstand; alle Zeiten in ms (Date.now()).
-import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS, TAC_MAX_AREA } from '../config/tactics.js';
+import { TAC_VILLAGE as V, TAC_GROWTH as G, TAC_SUPPLIES, TAC_HEROES, TAC_EPOCHS as E, TAC_SPECIAL as SP, TAC_ITEMS, TAC_MAX_AREA, TAC_AREAS } from '../config/tactics.js';
 import * as WD from './world.js';
 import * as H from './heroes.js';
 import { makeItem } from './items.js';
@@ -259,10 +259,11 @@ export function templeHeal(s, id, now = Date.now()) {
 }
 
 // ---------- Kräuterhütte / Lager ----------
+export const recipeOpen = (s, k) => level(s, 'kraeuter') >= (TAC_SUPPLIES[k]?.lvl || 1);
 export function recipeCost(s, k) { const r = V.recipes[k]; return { herbs: Math.max(1, r.herbs - V.herbCut[level(s, 'kraeuter')]), gold: r.gold }; }
 export function brew(s, k) {
   const c = recipeCost(s, k);
-  if (!TAC_SUPPLIES[k] || s.herbs < c.herbs || s.gold < c.gold) return false;
+  if (!TAC_SUPPLIES[k] || !recipeOpen(s, k) || s.herbs < c.herbs || s.gold < c.gold) return false;
   s.herbs -= c.herbs; s.gold -= c.gold; s.stock[k] = (s.stock[k] || 0) + 1;
   track(s, 'brew');
   return true;
@@ -284,4 +285,21 @@ export function skipTime(s, ms) {
   s.village.chestSince -= ms;
   for (const a of s.village.missions.active) { a.start -= ms; a.end -= ms; }
   for (const h of Object.values(s.heroes)) if (h.injuredUntil) h.injuredUntil -= ms;
+}
+
+// ---------- Tempel-Segen: vor dem Lauf gewählt, bleibt für die nächsten Läufe gewählt ----------
+export const blessingOpen = (s, k) => !!V.blessings[k] && level(s, 'tempel') >= V.blessings[k].lvl;
+export const blessingCost = (k, area = 1) => Math.round(V.blessings[k].gold * (TAC_AREAS[area]?.reward || 1));
+export const chosenBlessing = (s) => (blessingOpen(s, s.village.blessing) ? s.village.blessing : null);
+export function chooseBlessing(s, k) { s.village.blessing = k && blessingOpen(s, k) ? k : null; }
+// Beim Start eines Laufs: bezahlen und auf den Lauf legen. Gibt den Segen zurück oder null (kein Segen / zu wenig Gold).
+export function applyBlessing(s, run) {
+  const k = chosenBlessing(s); if (!k) return null;
+  const c = blessingCost(k, run.area || 1); if (s.gold < c) return null;
+  const B = V.blessings[k];
+  s.gold -= c; run.blessing = k;
+  if (B.noRule) run.noRule = true;
+  if (B.angel) run.angel = B.angel;
+  if (B.xp) run.xpBonus = B.xp;
+  return k;
 }
