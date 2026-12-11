@@ -37,10 +37,10 @@ SHEETS = {
   # Ereignis-Dinge: 4 verschiedene Dinge je Blatt, Größe nach dem höchsten (Posen = prop-Namen aus TAC_EVENTS)
   'dinge-hoehlen1': ('dinge-hoehlen1.jpg', 62, ['wand', 'gefesselt', 'pilze', 'lore'], 'max'),
   'dinge-hoehlen2': ('dinge-hoehlen2.jpg', 62, ['wuerfel', 'wasser', 'schrein', 'bruecke'], 'max'),
-  'dinge-friedhof': ('dinge-friedhof.jpg', 70, ['grabstein', 'gruft', 'geist', 'schaufel'], 'max'),
-  'dinge-steppe': ('dinge-steppe.jpg', 66, ['schlaefer', 'wagen', 'nest', 'trommel'], 'max'),
-  'dinge-frost': ('dinge-frost.jpg', 66, ['kristall', 'quelle', 'schneemann', 'eisloch'], 'max'),
-  'dinge-glut': ('dinge-glut.jpg', 70, ['esse', 'salamander', 'spiegel', 'geysir'], 'max'),
+  'dinge-friedhof': ('dinge-friedhof.webp', 70, ['grabstein', 'gruft', 'geist', 'schaufel'], 'max', 'spill'),
+  'dinge-steppe': ('dinge-steppe.webp', 66, ['schlaefer', 'wagen', 'nest', 'trommel'], 'max'),
+  'dinge-frost': ('dinge-frost.webp', 66, ['kristall', 'quelle', 'schneemann', 'eisloch'], 'max', 'spill'),
+  'dinge-glut': ('dinge-glut.webp', 70, ['esse', 'salamander', 'spiegel', 'geysir'], 'max', 'spill'),
 }
 # Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
 BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.84), 'friedhof': ('bg-friedhof.webp', 0.89), 'steppe': ('bg-steppe.webp', 0.86),
@@ -74,7 +74,7 @@ def sheet(path, height, fit='first'):
   key = np.sqrt(((src - bg) ** 2).sum(-1)) < 110
   if 'spill' in fit:  # Glanz/Funken in Hintergrundfarbe getönt (z. B. rosa Funkeln bei Magenta) mit wegnehmen
     r, g, b = src[..., 0], src[..., 1], src[..., 2]
-    key |= ((r > g + 35) & (b > g + 35)) if bg[1] < bg[0] else ((g > r + 35) & (g > b + 35))
+    key |= ((r > g + 35) & (b > g + 35)) if bg[1] < bg[0] else ((g > 190) & (g > r + 35) & (g > b + 35))  # nur helles Grün-Leuchten, dunkles Moos bleibt
   key = grow(key, 2)                       # Farbsaum weg
   H0, W0 = key.shape
   D = 4
@@ -132,7 +132,7 @@ def main():
   for sid, (fn, h, poses, *fit) in SHEETS.items():
     p = os.path.join(RAW, fn)
     if not os.path.exists(p): continue
-    strip, m = sheet(p, h, *fit)
+    strip, m = sheet(p, h, ' '.join(fit))
     strip.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, sid + '.png'), optimize=True)
     m['poses'] = poses; m['scale'] = 1 / ST
     meta[sid] = m

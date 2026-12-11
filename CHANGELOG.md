@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.33.5
+- Ereignis-Dinge als Bilder für Friedhof, Steppe, Frostgipfel und Glutschlund (16 Stück).
+
 ## 0.33.4
 - Neue Hintergründe: Nebelfriedhof, Ork-Steppe, Frostgipfel, Glutschlund (und Drachenhort für später).
 
