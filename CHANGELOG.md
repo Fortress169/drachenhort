@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.41.1
+- Kampf: Heldenreihe nutzt die linke Hälfte ganz aus (hgap), entwickelte Helden (Form 2) etwas kleiner gezeichnet (×0,88) – weniger Gedränge.
+
 ## 0.41.0
 - 45 Söldner-Porträts (9 je Talent) und Talent-Symbole sind da.
 - Namen passen zum Gesicht (Namenslisten f/m, TAC_VILLAGE.mercs.faces). Alte Söldner behalten ihren Namen und bekommen ein passendes Gesicht.

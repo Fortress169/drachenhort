@@ -141,7 +141,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   let groundY = null;
   const gy = () => groundY ?? H * 0.74;
   const gap = () => Math.min(48, W * 0.115);
-  const heroX = (slot) => W / 2 - gap() * 0.62 - (slot - 1) * gap();
+  // Heldenreihe nutzt die linke Hälfte ganz aus (entwickelte Helden sind breiter)
+  const hgap = () => Math.min(54, (W / 2 - 32) / 3.45);
+  const heroX = (slot) => W / 2 - hgap() * 0.45 - (slot - 1) * hgap();
   const enemyX = (slot) => W / 2 + gap() * 0.62 + (slot - 1) * gap();
   const heroScale = () => Math.min(0.85, gap() / 52);
   const enemyScale = (e) => (TAC_ENEMIES[e.key].boss ? 1.05 : 0.78) * Math.min(1, gap() / 46) * (e.elite ? 1.12 : 1);
@@ -1001,7 +1003,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
     // Helden
     heroes.forEach((hero, i) => {
-      const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale();
+      const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale() * (hero.mods?.form >= 2 ? 0.88 : 1);
       if (doomed.has(hero.id) && !hero.down) dangerZone(x, G, sc);
       const am = artOf(ref, r) ? anim(f, 1) : null;
       ctx.save(); ctx.translate(x + (am ? am.dx : 0), G); ctx.scale(sc, sc);
