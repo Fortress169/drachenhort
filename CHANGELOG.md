@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.1
+- Heldenmenü: Figuren mit neuer Grafik werden passend eingepasst (nicht mehr abgeschnitten).
+- Kampf-Animationen: Ausholen, Sprung zum Ziel, Pose halten, Treffer beim Aufprall, weißer Blitz, Funken in Elementfarbe, Hieb-Bogen, Staub, Bildschirm-Wackeln bei Krit/Boss.
+- Bosskämpfe: mehr Platz für den Boss, Gegnerreihe wird sauber verteilt.
+
 ## 0.31.0 – Grafik-Test mit Bild-Figuren
 - Neue Bild-Grafik (KI-Bilder, aufbereitet mit tools/sprites.py): Bruno, Sela (je Form 1 + 2), Fizzwick, Nyx, Linde, Bär, Pip, Goblin-Späher, Goblin-Krieger, Goblin-Schamane und alle 5 Bosse.
 - Posen im Kampf: Ruhe (atmet), Angriff, Getroffen (weißer Blitz), Am Boden; Bosse holen beim Aufladen sichtbar aus.

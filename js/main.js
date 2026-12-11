@@ -29,6 +29,7 @@ WD.normalize(state); HS.normalize(state);
 const syncForms = () => { for (const [id, x] of Object.entries(state.heroes)) heroForms[id] = x.form || 1; };
 syncForms();
 artSettings.on = !state.settings?.oldArt; preloadArt();
+addEventListener('art-ready', () => render(true));
 function persist() { HS.syncRun(state); syncForms(); Save.save(state); }
 
 const getState = () => state;

@@ -5,7 +5,8 @@ import * as H from '../game/heroes.js';
 import * as VL from '../game/village.js';
 import { statText, sellValue, fits, reqLevel } from '../game/items.js';
 import { heroPower } from '../game/tactics.js';
-import { drawHero, heroForms } from './sprites.js';
+import { drawHero, heroForms, heroArtId } from './sprites.js';
+import { artBox } from './art.js';
 import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
@@ -20,14 +21,18 @@ const restText = (min) => (min >= 60 ? `${Math.floor(min / 60)} Std. ${min % 60}
 // Ganze Figur als Bild (wird zwischengespeichert)
 const figCache = {};
 function figure(id, size, { down = false, form } = {}) {
-  const f = form ?? heroForms[id] ?? 1, dpr = Math.min(devicePixelRatio || 1, 3), w = size, ht = Math.round(size * 1.15), key = [id, size, dpr, down, f].join();
+  const f = form ?? heroForms[id] ?? 1, dpr = Math.min(devicePixelRatio || 1, 3), w = size, ht = Math.round(size * 1.15), aid = heroArtId(id, { form: f }), key = [id, size, dpr, down, f, aid].join();
   const c = h('canvas', { class: 'hero-fig', width: Math.round(w * dpr), height: Math.round(ht * dpr) });
   c.style.width = w + 'px'; c.style.height = ht + 'px';
   if (!figCache[key]) {
     const src = document.createElement('canvas'); src.width = c.width; src.height = c.height;
     const g = src.getContext('2d'), k = size / 70 * dpr;
     g.setTransform(k, 0, 0, k, 0, 0);
-    drawHero(g, id, 35, 78, { t: 0.4, down, form: f });
+    if (aid) { // Bild-Figur: so skalieren, dass sie ganz in den Rahmen passt
+      const b = artBox(aid, down ? 'boden' : 'ruhe'), s = Math.min(64 / (b.r - b.l), 74 / (b.b - b.t));
+      g.translate(35 - (b.l + b.r) / 2 * s, 78); g.scale(s, s);
+      drawHero(g, id, 0, 0, { t: 0.4, down, form: f, breathe: false });
+    } else drawHero(g, id, 35, 78, { t: 0.4, down, form: f });
     figCache[key] = src;
   }
   c.getContext('2d').drawImage(figCache[key], 0, 0);

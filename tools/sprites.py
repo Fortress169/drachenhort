@@ -99,9 +99,13 @@ def sheet(path, height):
   T = int(np.ceil(max(o['ay'] for o in out))); B = int(np.ceil(max(o['px'].shape[0] - o['ay'] for o in out)))
   cw, ch = L + R, T + B
   strip = Image.new('RGBA', (cw * len(out), ch), (0, 0, 0, 0))
+  boxes = []
+  for o in out:
+    ys, xs = np.nonzero(o['px'][..., 3])
+    boxes.append([round(xs.min() - o['ax']), round(ys.min() - o['ay']), round(xs.max() + 1 - o['ax']), round(ys.max() + 1 - o['ay'])])
   for i, o in enumerate(out):
     strip.alpha_composite(Image.fromarray(o['px']), (i * cw + int(round(L - o['ax'])), int(round(T - o['ay']))))
-  return strip, dict(cw=cw, ch=ch, ax=L, ay=T)
+  return strip, dict(cw=cw, ch=ch, ax=L, ay=T, box=boxes)
 
 
 def main():

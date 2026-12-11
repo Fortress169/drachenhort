@@ -9,12 +9,12 @@ import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import * as AU from '../game/auto.js';
 import { drawAreaBackdrop } from './area-bg.js';
-import { hasArt, artHeight } from './art.js';
+import { hasArt, artBox } from './art.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
 import { effectText } from './skill-text.js';
-import { drawHero, drawEnemy, INK } from './sprites.js';
+import { drawHero, drawEnemy, heroArtId, INK } from './sprites.js';
 import { drawProp } from './event-props.js';
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
@@ -78,7 +78,26 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   const autoOn = () => !!getState().settings.auto && AU.autoAllowed(getState(), run());
   let autoWait = 0, autoLog = [];
   const key = (ref) => (ref.s === 'h' ? 'h:' + ref.id : 'e:' + ref.uid);
-  const fxOf = (ref) => { const k = key(ref); if (!fx.has(k)) fx.set(k, { lunge: 0, shake: 0 }); return fx.get(k); };
+  const fxOf = (ref) => { const k = key(ref); if (!fx.has(k)) fx.set(k, { lunge: 0, shake: 0, act: 9, hurt: 9, dash: 0 }); return fx.get(k); };
+  // Bild-Animation: Ausholen → Sprung nach vorn (Angriffs-Pose halten) → zurück; Treffer kommen beim Aufprall an (lag)
+  const HIT_AT = 0.2;
+  let lag = 0, sparks = [], quake = 0;
+  const artOf = (ref, r) => ref.s === 'h' ? heroArtId(ref.id, { bear: !!T.unitOf(r, ref)?.st?.bear }) : (hasArt(T.unitOf(r, ref)?.key) ? T.unitOf(r, ref).key : null);
+  const ease = (p) => 1 - (1 - p) * (1 - p);
+  function anim(f, dir) {
+    let dx = 0, pose = null, white = 0;
+    const a = f.act, h = f.hurt;
+    if (a < 0.1) dx = -4 * (a / 0.1);
+    else if (a < 0.2) { dx = f.dash * ease((a - 0.1) / 0.1); pose = 'angriff'; }
+    else if (a < 0.5) { dx = f.dash; pose = 'angriff'; }
+    else if (a < 0.78) { const p = (a - 0.5) / 0.28; dx = f.dash * (1 - ease(p)); pose = p < 0.45 ? 'angriff' : null; }
+    if (h >= 0 && h < 0.45) {
+      if (!pose) pose = 'getroffen';
+      dx -= 8 * (1 - h / 0.45) * (f.dash ? 0 : 1);
+      if (h < 0.14) white = 1 - h / 0.14;
+    }
+    return { dx: dx * dir, pose: pose || 'ruhe', white };
+  }
 
   // ---------- Öffnen / Schließen ----------
   function openView() {
@@ -87,7 +106,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     prepIds = [...(getState().party || T.suggestedParty())].filter((id) => TAC_HEROES[id]); prepPick = -1; readyPick = -1;
     { const st = getState().stock || {}; prepSup = Object.fromEntries(Object.entries(T.suggestedSupplies()).map(([k, n]) => [k, Math.min(n, st[k] || 0)])); }
     root.hidden = false; open = true; selected = null; itemsOpen = false; info = null; ctrlKey = '';
-    pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3;
+    pos.clear(); texts = []; bolts = []; dying = []; rings = []; banner = null; busy = 0.3; sparks = []; lag = 0;
     resize();
     last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -113,14 +132,24 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const slot = T.enemySlot(r, ref.uid);
     const e = T.unitOf(r, ref);
     if (!e) return enemyX(1);
-    return enemyX(slot) + (TAC_ENEMIES[e.key].boss ? gap() * 0.25 : 0);
+    const keys = r.battle ? r.battle.enemies.map((x) => x.key) : [e.key];
+    return lineX(keys, Math.max(0, Math.min(keys.length - 1, slot - 1)));
+  }
+  // Gegner-Reihe: Bosse brauchen mehr Platz; passt die Reihe nicht auf den Schirm, rückt alles zusammen
+  function lineX(keys, i) {
+    const wOf = (k) => (TAC_ENEMIES[k]?.boss ? (hasArt(k) ? 2.1 : 1.5) : 1) * gap();
+    const start = W / 2 + gap() * 0.12, room = W - 10 - start;
+    const ws = keys.map(wOf), total = ws.reduce((a, b) => a + b, 0), k = Math.min(1, room / total);
+    let x = start;
+    for (let j = 0; j < i; j++) x += ws[j] * k;
+    return x + ws[i] * k / 2;
   }
   const xOf = (r, ref) => pos.get(key(ref)) ?? targetX(r, ref);
   const headY = (ref, r) => {
     if (ref.s === 'h') return gy() - 74 * heroScale();
     const e = T.unitOf(r, ref);
     if (!e) return gy() - 60;
-    if (hasArt(e.key)) return gy() - artHeight(e.key) * 0.95 * enemyScale(e);
+    if (hasArt(e.key)) return gy() + artBox(e.key).t * 0.97 * enemyScale(e);
     return gy() - (TAC_ENEMIES[e.key].boss ? 92 : 62) * enemyScale(e);
   };
   function unitAt(r, px, py) {
@@ -142,12 +171,27 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         case 'act': {
           if (ev.id?.startsWith('item:')) Q.track(getState(), 'supply');
           const f = fxOf(ev.ref); f.lunge = 1;
+          if (artOf(ev.ref, r)) {
+            f.act = 0; lag = HIT_AT;
+            const tgt = events.find((e2) => (e2.t === 'hit' || e2.t === 'miss') && e2.ref && e2.ref.s !== ev.ref.s);
+            const dist = tgt ? Math.abs(xOf(r, tgt.ref) - x) : 0;
+            f.dash = tgt && isMelee(ev.id) ? Math.max(10, Math.min(dist * 0.55, dist - gap() * 0.7)) : 10;
+            for (let i = 0; i < 5; i++) sparks.push({ x: x + (Math.random() - 0.5) * 14, y: gy() - 2, vx: (Math.random() - 0.5) * 40 - (ev.ref.s === 'h' ? 30 : -30), vy: -20 - Math.random() * 30, life: 0.45, max: 0.45, color: 'rgba(214,196,160,.8)', size: 4, wait: 0.1, g: 40 });
+          }
           floatText(x, headY(ev.ref, r) - 22, (ev.icon ? ev.icon + ' ' : '') + ev.name, '#FBF3E0', 14, 1.1, true);
-          actor = ev.ref; actId = ev.id; dur = Math.max(dur, 0.55);
+          actor = ev.ref; actId = ev.id; dur = Math.max(dur, lag ? 0.85 : 0.55);
           break;
         }
         case 'hit': {
-          const f = fxOf(ev.ref); f.shake = 1;
+          const f = fxOf(ev.ref);
+          if (artOf(ev.ref, r)) { f.hurt = -lag; } else f.shake = 1;
+          if (ev.element !== 'poison') {
+            const col = ev.element && ev.element !== 'phys' ? elColor(ev.element) : ev.crit ? '#F2C14E' : '#FFF4D6';
+            for (let i = 0; i < (ev.crit ? 16 : 10); i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120;
+              sparks.push({ x, y: gy() - 34, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0.4, max: 0.4, color: col, size: 3 + Math.random() * 3, wait: lag, g: 260 }); }
+            rings.push({ x, y: gy() - 34, r: 4, max: ev.crit ? 34 : 22, life: 0.25, maxLife: 0.25, color: col, wait: lag });
+            if (ev.crit || (actor && T.unitOf(r, actor)?.key && TAC_ENEMIES[T.unitOf(r, actor).key]?.boss)) quake = Math.max(quake, -lag);
+          }
           const poison = ev.element === 'poison';
           const color = poison ? '#A7E07A' : ev.eff > 1 ? elColor(ev.element) : ev.eff < 1 ? '#A9A3B8' : ev.crit ? '#F2C14E' : ev.ref.s === 'h' ? '#F08A70' : '#FBF3E0';
           floatText(x, headY(ev.ref, r) - 6, (ev.ref.s === 'h' ? '-' : '') + ev.amount + (ev.crit ? '!' : ''), color, ev.crit ? 24 : poison ? 15 : 19, 0.9);
@@ -158,14 +202,14 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
             floatText(x - 14, headY(ev.ref, r) - 30, ice ? '🧊 Eis halbiert – Feuer nutzen!' : '🛡️ Panzer', ice ? '#BFE6F5' : '#C9D1D9', ice ? 12 : 11, ice ? 1.3 : 0.9);
           }
           if (poison) dur = Math.max(dur, 0.4);
-          if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId) });
+          if (!poison && actor && actor.s !== ev.ref.s) bolts.push({ x0: xOf(r, actor), y0: gy() - 34, x1: x, y1: gy() - 30, life: 0.22, max: 0.22, color: elColor(ev.element || 'phys'), melee: isMelee(actId), wait: lag && isMelee(actId) ? lag - 0.04 : 0, big: !!lag, dir: actor.s === 'h' ? 1 : -1 });
           break;
         }
         case 'miss': floatText(x, headY(ev.ref, r) - 6, 'verfehlt', '#C9D1D9', 15, 0.9); break;
         case 'heal': if (ev.amount > 0) floatText(x, headY(ev.ref, r) - 6, '+' + ev.amount, '#8BD17A', 19, 0.9);
           rings.push({ x, y: gy() - 30, r: 6, max: 30, life: 0.5, maxLife: 0.5, color: '#8BD17A' }); break;
         case 'revive': floatText(x, headY(ev.ref, r) - 30, 'Wieder auf den Beinen!', '#8BD17A', 12, 1.2); break;
-        case 'kill': dying.push({ key: ev.key, x, life: 0.7, max: 0.7, scale: 0.8 }); pos.delete(key(ev.ref)); dur = Math.max(dur, 0.7);
+        case 'kill': dying.push({ key: ev.key, x, life: 0.7, max: 0.7, scale: 0.8, wait: lag ? lag + 0.3 : 0 }); pos.delete(key(ev.ref)); dur = Math.max(dur, 0.7);
           T.noteKill(bestiary(), ev.key); if (ev.key) Q.track(getState(), 'kill'); break;
         case 'seen': T.noteSeen(bestiary(), ev.keys); break;
         case 'enrage': floatText(x, headY(ev.ref, r) - 34, '😡 Wütend!', '#F08A70', 16, 1.4); dur = Math.max(dur, 0.6); break;
@@ -209,7 +253,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
           floatText(W / 2, gy() - 90, '+' + Object.entries(ev.supplies).map(([k, n]) => `${n} ${TAC_SUPPLIES[k].name}`).join(', '), '#F2C14E', 15, 1.6); break;
       }
     }
-    busy = Math.max(busy, dur / speed());
+    busy = Math.max(busy, (dur + lag) / speed()); lag = 0;
     selected = null; itemsOpen = false; info = null; ctrlKey = '';
     persist();
   }
@@ -230,7 +274,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   let actor = null, actId = null;
   const isMelee = (id) => ['hieb', 'schildstoss', 'wirbelhieb', 'kolben', 'keule', 'felsschlag', 'klatsch', 'biss'].includes(id);
   function floatText(x, y, text, color, size, life, still = false) {
-    texts.push({ x, y, text, color, size, life, max: life, vy: still ? -12 : -48 });
+    texts.push({ x, y, text, color, size, life, max: life, vy: still ? -12 : -48, wait: still ? 0 : lag });
   }
 
   // ---------- Eingabe ----------
@@ -859,7 +903,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const k = key(ref), tx = targetX(r, ref);
       pos.set(k, pos.has(k) ? pos.get(k) + (tx - pos.get(k)) * Math.min(1, dt * 9) : tx);
     }
-    for (const f of fx.values()) { f.lunge = Math.max(0, f.lunge - dt * 3.5); f.shake = Math.max(0, f.shake - dt * 4); }
+    const ad = dt * speed();
+    for (const f of fx.values()) { f.lunge = Math.max(0, f.lunge - dt * 3.5); f.shake = Math.max(0, f.shake - dt * 4); f.act += ad; f.hurt += ad; }
+    quake += ad; if (quake >= 0 && quake < 0.22) { const q = (1 - quake / 0.22) * 4; ctx.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q); }
 
     // Schamanen-Band zum Boss
     if (b) {
@@ -897,8 +943,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     heroes.forEach((hero, i) => {
       const ref = T.href(hero), x = pos.get(key(ref)), f = fxOf(ref), sc = heroScale();
       if (doomed.has(hero.id) && !hero.down) dangerZone(x, G, sc);
-      ctx.save(); ctx.translate(x, G); ctx.scale(sc, sc);
-      drawHero(ctx, hero.id, 0, 0, { t, lunge: f.lunge, shake: f.shake, down: hero.down, bear: !!hero.st.bear });
+      const am = artOf(ref, r) ? anim(f, 1) : null;
+      ctx.save(); ctx.translate(x + (am ? am.dx : 0), G); ctx.scale(sc, sc);
+      drawHero(ctx, hero.id, 0, 0, am ? { t, down: hero.down, bear: !!hero.st.bear, pose: am.pose, white: am.white } : { t, lunge: f.lunge, shake: f.shake, down: hero.down, bear: !!hero.st.bear });
       ctx.restore();
       if (!hero.down) hpBar(x, G + 8, hero.hp, hero.maxHp, '#7FB069');
       statusIcons(hero, x, G - 78 * sc);
@@ -912,7 +959,9 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ref = T.eref(e), x = pos.get(key(ref)), f = fxOf(ref), sc = enemyScale(e);
       if (e.charging) chargeAura(x, G, sc);
       const iceOn = TAC_ENEMIES[e.key].iceArmor;
-      drawEnemy(ctx, e.key, x, G, { t: t + e.uid, shake: f.shake, lunge: f.lunge, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
+      const am = artOf(ref, r) ? anim(f, -1) : null;
+      drawEnemy(ctx, e.key, x + (am ? am.dx : 0), G, am ? { t: t + e.uid, pose: am.pose, white: am.white, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow }
+        : { t: t + e.uid, shake: f.shake, lunge: f.lunge, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
       if (f.lunge > 0) { /* Gegner „springen“ nicht, Schütteln reicht */ }
       if (iceOn) iceShell(x, G, sc, !!e.st.melted);
       hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F');
@@ -925,26 +974,45 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     });
 
     // Sterbende Gegner zerfallen zu Staub
-    dying = dying.filter((d) => (d.life -= dt) > 0);
+    dying = dying.filter((d) => d.wait > 0 || (d.life -= dt) > 0);
     for (const d of dying) {
+      if (d.wait > 0) { d.wait -= ad; drawEnemy(ctx, d.key, d.x, G, { t, scale: d.scale, pose: 'getroffen', white: d.wait > 0.2 ? 0.6 : 0 }); continue; }
       const k = d.life / d.max;
       drawEnemy(ctx, d.key, d.x, G, { t, scale: d.scale * (hasArt(d.key) ? 1 : 0.7 + 0.3 * k), alpha: k, dead: true });
       ctx.fillStyle = `rgba(242,193,78,${k})`;
       for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(d.x + Math.sin(i * 2.1 + t * 3) * 18 * (1 - k + 0.3), G - 30 - (1 - k) * 40 - i * 4, 2.2, 0, Math.PI * 2); ctx.fill(); }
     }
 
+    // Funken und Staub
+    sparks = sparks.filter((p) => p.wait > 0 || (p.life -= dt) > 0);
+    for (const p of sparks) {
+      if (p.wait > 0) { p.wait -= ad; continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt;
+      const k = p.life / p.max, sz = p.size * (0.4 + 0.6 * k);
+      ctx.globalAlpha = Math.min(1, k * 1.6); ctx.fillStyle = p.color; ctx.fillRect(p.x - sz / 2, p.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
     // Geschosse / Hiebe
-    bolts = bolts.filter((bl) => (bl.life -= dt) > 0);
+    bolts = bolts.filter((bl) => bl.wait > 0 || (bl.life -= dt) > 0);
     for (const bl of bolts) {
+      if (bl.wait > 0) { bl.wait -= ad; continue; }
       const k = 1 - bl.life / bl.max;
+      if (bl.melee && bl.big) { // breiter Hieb-Bogen
+        ctx.save(); ctx.translate(bl.x1, bl.y1 - 6); ctx.scale(bl.dir, 1);
+        ctx.strokeStyle = `rgba(255,248,225,${1 - k})`; ctx.lineWidth = 7 * (1 - k) + 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(-14, 0, 26 + k * 10, -1.4 + k * 0.6, 0.9 + k * 0.6); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,214,120,${0.7 * (1 - k)})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-14, 0, 20 + k * 10, -1.2 + k * 0.6, 0.7 + k * 0.6); ctx.stroke(); ctx.restore(); continue;
+      }
       if (bl.melee) { ctx.strokeStyle = 'rgba(251,243,224,' + (1 - k) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bl.x1, bl.y1, 16 + k * 8, -1.2, 0.8); ctx.stroke(); continue; }
       const x = bl.x0 + (bl.x1 - bl.x0) * k, y = bl.y0 + (bl.y1 - bl.y0) * k - Math.sin(k * Math.PI) * 18;
       ctx.fillStyle = bl.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     // Ringe
-    rings = rings.filter((rg) => (rg.life -= dt) > 0);
+    rings = rings.filter((rg) => rg.wait > 0 || (rg.life -= dt) > 0);
     for (const rg of rings) {
+      if (rg.wait > 0) { rg.wait -= ad; continue; }
       const k = 1 - rg.life / rg.maxLife;
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = rg.color; ctx.lineWidth = 4 * (1 - k) + 1;
       ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r + (rg.max - rg.r) * k, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
@@ -952,7 +1020,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Vor dem Kampf: Gegner stehen schon da
     if (r.phase === 'ready') T.roomDef(r).enemies.forEach((k, i) => {
       const elite = T.roomDef(r).type === 'elite' && i === T.roomDef(r).elite, e = { key: k, elite };
-      const x = enemyX(i + 1) + (TAC_ENEMIES[k].boss ? gap() * 0.25 : 0);
+      const x = lineX(T.roomDef(r).enemies, i);
       drawEnemy(ctx, k, x, G, { t: t + i, scale: enemyScale(e), elite });
       const hp = Math.round(TAC_ENEMIES[k].hp * (elite ? TAC.eliteHp : 1));
       hpBar(x, G + 8, hp, hp, '#E07A5F');
@@ -985,9 +1053,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     ctx.globalAlpha = 1;
   }
   function drawTexts(dt) {
-    texts = texts.filter((x) => (x.life -= dt) > 0);
+    texts = texts.filter((x) => x.wait > 0 || (x.life -= dt) > 0);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const x of texts) {
+      if (x.wait > 0) { x.wait -= dt * speed(); continue; }
       x.y += x.vy * dt;
       ctx.globalAlpha = Math.min(1, x.life / x.max * 2);
       ctx.font = `800 ${x.size}px ui-rounded, system-ui, sans-serif`;

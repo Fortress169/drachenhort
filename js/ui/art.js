@@ -3,13 +3,14 @@ import { ART_SPRITES, ART_BACKS } from '../config/art.js';
 
 const BASE = './assets/';
 const imgs = {}, flash = {};
+let readyT = 0;
 export const artSettings = { on: true };
 
 function load(id) {
   if (imgs[id] !== undefined) return imgs[id];
   const im = new Image();
   imgs[id] = null;
-  im.onload = () => { imgs[id] = im; flash[id] = whiteCopy(im); };
+  im.onload = () => { imgs[id] = im; flash[id] = whiteCopy(im); clearTimeout(readyT); readyT = setTimeout(() => dispatchEvent(new Event('art-ready')), 150); };
   im.src = BASE + (ART_SPRITES[id] ? 'sprites/' + id + '.png' : 'bg/' + id + '.jpg');
   return null;
 }
@@ -24,6 +25,12 @@ function whiteCopy(im) {
 export function preloadArt() { if (artSettings.on) for (const id of [...Object.keys(ART_SPRITES), ...Object.keys(ART_BACKS)]) load(id); }
 
 export const hasArt = (id) => artSettings.on && !!ART_SPRITES[id] && !!load(id);
+// Umriss einer Pose in Spiel-Einheiten relativ zum Fußpunkt: { l, t, r, b }
+export function artBox(id, pose = 'ruhe') {
+  const m = ART_SPRITES[id]; if (!m) return null;
+  const b = m.box[Math.max(0, m.poses.indexOf(pose))], s = m.scale;
+  return { l: b[0] * s, t: b[1] * s, r: b[2] * s, b: b[3] * s };
+}
 export const artHeight = (id) => ART_SPRITES[id] ? ART_SPRITES[id].ay * ART_SPRITES[id].scale : 0;
 
 // Figur an Fußpunkt (x, y) zeichnen. pose: Name aus ART_SPRITES[id].poses, sonst 'ruhe'.

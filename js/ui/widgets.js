@@ -1,5 +1,5 @@
 // Wiederverwendbare Bedienelemente: Porträt, Umschalter (Segment), Wischen.
-import { drawHero, heroForms } from './sprites.js';
+import { drawHero, heroForms, heroArtId } from './sprites.js';
 import { h, setText } from './dom.js';
 
 // Heldenfarben (wie die Kleidung) für Schadensanzeige und Markierungen
@@ -9,7 +9,7 @@ export const HERO_COLORS = { bruno: '#5E9FD6', wren: '#7FB069', fizzwick: '#9B84
 const portraitCache = {};
 export function avatar(id, size = 34) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
-  const key = id + size + dpr + 'f' + (heroForms[id] || 1);
+  const key = id + size + dpr + 'f' + (heroForms[id] || 1) + heroArtId(id);
   const c = h('canvas', { class: 'avatar avatar-' + id, width: Math.round(size * dpr), height: Math.round(size * dpr), 'aria-hidden': 'true' });
   c.style.width = c.style.height = size + 'px';
   const ctx = c.getContext('2d');

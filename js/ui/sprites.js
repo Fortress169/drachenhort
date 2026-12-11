@@ -35,6 +35,11 @@ export function groundShadow(ctx, x, y, w) {
 // ---------- Helden ----------
 // Entwicklungs-Form je Held (setzt main.js aus dem Spielstand, damit nicht jede Stelle sie durchreichen muss)
 export const heroForms = {};
+// Bild-Id eines Helden (Form, Bär) oder null, wenn er (noch) kein Bild hat
+export function heroArtId(id, o = {}) {
+  const f = o.form ?? heroForms[id] ?? 1, a = o.bear ? 'baer' : f >= 2 && hasArt(id + '2') ? id + '2' : id;
+  return hasArt(a) ? a : null;
+}
 export function drawHero(ctx, id, x, y, o = {}) {
   const f = o.form ?? heroForms[id] ?? 1;
   const artId = o.bear ? 'baer' : f >= 2 && hasArt(id + '2') ? id + '2' : id;
@@ -43,8 +48,8 @@ export function drawHero(ctx, id, x, y, o = {}) {
     const plain = f >= 2 && !o.bear && artId === id;          // Form 2 ohne eigenes Bild: Leuchten wie bisher
     if (plain && !o.down) formAura(ctx, lx, y, t, f);
     groundShadow(ctx, lx, y, 22);
-    const pose = o.down ? 'boden' : (o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe';
-    drawArt(ctx, artId, pose, lx + (Math.random() - 0.5) * 5 * sh, y, { t, white: sh > 0.6 ? (sh - 0.6) * 2.5 : 0 });
+    const pose = o.down ? 'boden' : o.pose || ((o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe');
+    drawArt(ctx, artId, pose, lx + (Math.random() - 0.5) * 5 * sh, y, { t, breathe: o.breathe, white: o.white ?? (sh > 0.6 ? (sh - 0.6) * 2.5 : 0) });
     if (plain && !o.down) formMarks(ctx, lx, y, t, f);
     return;
   }
@@ -529,9 +534,9 @@ export function drawEnemy(ctx, key, x, y, o) {
     const m = ART_SPRITES[key], sh = o.shake || 0;
     ctx.scale(scale, scale);
     if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }
-    const pose = o.dead ? (m.poses.includes('boden') ? 'boden' : 'getroffen') : o.charging && m.poses.includes('ausholen') ? 'ausholen'
-      : (o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe';
-    drawArt(ctx, key, pose, (o.lunge || 0) * -12, 0, { t, white: sh > 0.6 ? (sh - 0.6) * 2.5 : 0, breathe: !o.dead });
+    let pose = o.dead ? (m.poses.includes('boden') ? 'boden' : 'getroffen') : o.pose || ((o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe');
+    if (pose === 'ruhe' && o.charging && m.poses.includes('ausholen')) pose = 'ausholen';
+    drawArt(ctx, key, pose, (o.lunge || 0) * -12, 0, { t, white: o.white ?? (sh > 0.6 ? (sh - 0.6) * 2.5 : 0), breathe: !o.dead });
   } else {
   ctx.scale(-scale, scale); // nach links schauen
   if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }
