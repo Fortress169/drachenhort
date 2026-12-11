@@ -27,6 +27,8 @@ SHEETS = {
   'brockenbauch': ('brockenbauch.png', 128, BOSS), 'rasselbein': ('rasselbein.jpg', 118, BOSS),
   'grimmzahn': ('grimmzahn.jpg', 118, BOSS), 'glitzerkralle': ('glitzerkralle.jpg', 118, BOSS),
   'glutmaul': ('glutmaul.jpg', 128, BOSS), 'hortdrache': ('hortdrache.jpg', 130, BOSS),
+  # Dinge: Truhe (zu, öffnet, voll, leer), Lagerfeuer (4 Flammen-Bilder als Animation)
+  'truhe': ('truhe.jpg', 40, ['zu', 'oeffnet', 'voll', 'leer']), 'lagerfeuer': ('lagerfeuer.jpg', 56, ['f1', 'f2', 'f3', 'f4']),
 }
 # Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
 BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.76)}

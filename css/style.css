@@ -1314,3 +1314,12 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .tac-tip-row .ico-cv { flex: 0 0 auto; }
 .ico-cv { display: block; }
 .tac-tiles.maybe .tac-tile small { font-size: 10px; letter-spacing: -.2px; }
+
+/* v0.32.3: Raum-Karte sitzt im Knopf-Bereich unter dem Bild */
+.tac-ctrl.as-card { background: none; border-top: none; padding: 0 8px 6px; margin-top: -14px; position: relative; z-index: 2;
+  display: flex; flex-direction: column; overflow: hidden; }
+.tac-room-card { flex: 1 1 auto; min-height: 0; max-height: none; display: flex; flex-direction: column; padding-bottom: 0;
+  border-radius: 20px 20px 16px 16px; box-shadow: 0 -4px 0 rgba(0,0,0,.18); }
+.tac-room-card > .tac-panel { flex: 1 0 auto; display: flex; flex-direction: column; }
+.tac-room-card .tac-panel > .btn-row:last-child, .tac-room-card .tac-foot { margin-top: auto; position: sticky; bottom: 0; background: var(--parchment);
+  margin-left: -14px; margin-right: -14px; padding: 10px 14px 12px; border-top: 1px solid rgba(0,0,0,.12); }

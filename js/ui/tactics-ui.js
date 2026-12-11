@@ -9,7 +9,7 @@ import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import * as AU from '../game/auto.js';
 import { drawAreaBackdrop } from './area-bg.js';
-import { hasArt, artBox } from './art.js';
+import { hasArt, artBox, drawArt } from './art.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
@@ -440,17 +440,21 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     // Popup: Ergebnis-Fenster (Sieg/Niederlage/Umkehr/Ereignis-Ausgang) oder Erklärung
     const sheet = ['won', 'lost', 'retreat'].includes(r.phase);
     const card = !sheet && (['ready', 'chest', 'rest', 'event'].includes(r.phase) || (r.phase === 'map' && !!r.result));
-    if (sheet || card) {
+    ctrlEl.classList.toggle('as-card', card);
+    if (card) {
+      // Karte liegt im Platz unter dem Kampfbild (normaler Fluss, keine Rechnung): Figuren bleiben sichtbar
+      popEl.hidden = true;
+      ctrlEl.replaceChildren(h('div', { class: 'tac-pop-card tac-room-card' }, phasePanel(r)));
+      return;
+    }
+    if (sheet) {
       const sheetPanel = phasePanel(r);
-      popEl.className = 'tac-pop ' + (sheet ? 'sheet' : 'card');
-      // Karte liegt unter dem Kampfbild: Figuren bleiben sichtbar und antippbar
-      popEl.style.paddingTop = card ? Math.round(sceneWrap.offsetTop + sceneWrap.offsetHeight - 12) + 'px' : '';
+      popEl.className = 'tac-pop sheet';
       popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, sheetPanel));
       popEl.hidden = !sheetPanel.childNodes.length;
       ctrlEl.replaceChildren();
       return;
     }
-    popEl.style.paddingTop = '';
     if (tip) {
       const loreBtn = tip.lore ? h('button', { class: 'btn btn-secondary tac-lore-btn', onClick: () => openLore(tip.lore) }, '📖 Steckbrief') : null;
       popEl.className = 'tac-pop tip';
@@ -1296,6 +1300,12 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (r.phase === 'prep') return;
     if (type === 'event') {
       drawProp(ctx, T.eventDef(r)?.prop, x, G, t, { used: !!r.eventResult, react: evReact, good: r.eventResult?.good !== false });
+    } else if (type === 'chest' && hasArt('truhe')) {
+      // geöffnet: kurz „öffnet“, dann voll glänzend
+      if (r.phase === 'chest') chestAt = null; else chestAt ??= t;
+      const pose = r.phase === 'chest' ? 'zu' : t - chestAt < 0.25 ? 'oeffnet' : 'voll';
+      if (pose !== 'zu') glowAt(x, G - 18, 60, 'rgba(255,214,110,');
+      drawArt(ctx, 'truhe', pose, x, G, { breathe: false });
     } else if (type === 'chest') {
       const open2 = r.phase !== 'chest';
       ctx.fillStyle = '#8A5A3B'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
@@ -1308,7 +1318,25 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
 
   // Lagerfeuer: Lichtschein, Steinkreis, gekreuzte Scheite, flackernde Flammen, aufsteigende Glut
+  let chestAt = null;
+  function glowAt(x, y, rad, rgba) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+    g.addColorStop(0, rgba + '.45)'); g.addColorStop(0.5, rgba + '.14)'); g.addColorStop(1, rgba + '0)');
+    ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2); ctx.restore();
+  }
   function campfire(x, G) {
+    if (hasArt('lagerfeuer')) {
+      // KI-Bild: 4 Flammen-Bilder im Wechsel + Lichtschein + Funken
+      glowAt(x, G - 18, 110 * (0.92 + Math.sin(t * 7) * 0.06), 'rgba(255,150,60,');
+      drawArt(ctx, 'lagerfeuer', 'f' + (1 + Math.floor(t * 7) % 4), x, G, { breathe: false });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) {
+        const ph = (t * 0.5 + i / 7) % 1, ex = x + Math.sin(i * 2.7 + t * 1.7) * (4 + ph * 16), ey = G - 44 - ph * 70;
+        ctx.globalAlpha = (1 - ph) * 0.8; ctx.fillStyle = i % 3 ? '#FFB347' : '#FFE08A'; ctx.fillRect(ex - 1.5, ey - 1.5, 3, 3);
+      }
+      ctx.restore(); return;
+    }
     const fl = 0.85 + Math.sin(t * 7) * 0.08 + Math.sin(t * 13.3) * 0.05;
     ctx.save(); ctx.translate(x, G); ctx.scale(1.3, 1.3); ctx.translate(-x, -G);
     // Lichtschein auf Boden und Luft
