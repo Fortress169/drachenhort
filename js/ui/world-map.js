@@ -11,11 +11,11 @@ import { ART_BACKS } from '../config/art.js';
 import { h, setText } from './dom.js';
 
 // Lage der Medaillons (Anteil von Breite/Höhe), unten beginnt das Abenteuer
-const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 } };
+const SPOTS = { 1: { x: 0.27, y: 0.875 }, 2: { x: 0.73, y: 0.69 }, 3: { x: 0.27, y: 0.505 }, 4: { x: 0.73, y: 0.32 }, 5: { x: 0.27, y: 0.135 }, 6: { x: 0.73, y: 0.06 } };
 // Mit Weltkarten-Bild: Lage im Bild (Anteil von Bildbreite/-höhe); SPOTS wird daraus je Bildgröße berechnet
-const IMG_SPOTS = { 1: { x: 0.4, y: 0.8 }, 2: { x: 0.7, y: 0.675 }, 3: { x: 0.3, y: 0.555 }, 4: { x: 0.7, y: 0.425 }, 5: { x: 0.3, y: 0.29 } };
+const IMG_SPOTS = { 1: { x: 0.4, y: 0.8 }, 2: { x: 0.7, y: 0.675 }, 3: { x: 0.3, y: 0.555 }, 4: { x: 0.7, y: 0.425 }, 5: { x: 0.3, y: 0.29 }, 6: { x: 0.53, y: 0.15 } };
 const SOON = {};
-const IDS = [1, 2, 3, 4, 5];
+const IDS = [1, 2, 3, 4, 5, 6];
 
 // canTravel(n): darf die Gruppe dorthin (zeigt sonst selbst einen Hinweis)? travel(n): Gebiet wechseln. enter(): Gebiet betreten.
 export function createWorldMap({ getState, canTravel, travel, enter }) {

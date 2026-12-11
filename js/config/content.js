@@ -103,6 +103,19 @@ export const AREAS = [
     pools: [],
     boss: 'glutmaul',
   },
+  {
+    id: 'drachenhort',
+    name: 'Drachenhort',
+    short: 'Hort',
+    volcano: true,
+    palette: {
+      skyTop: '#3A2E3A', skyBottom: '#B8863A',
+      far: '#5A4A3E', mid: '#4A3C34', near: '#3A2E2A',
+      ground: '#4A3C30', groundTop: '#C9A04A', lava: '#F2C14E', lavaLight: '#FFE58A', rock: '#2E2622',
+    },
+    pools: [],
+    boss: 'hortdrache',
+  },
 ];
 
 // hp/atk sind Multiplikatoren auf die Stufenwerte, interval = Sekunden pro Angriff
@@ -166,6 +179,12 @@ export const ENEMIES = {
   aschegeist:     { name: 'Aschegeist', kind: 'feuerwesen', tags: ['geist'], hp: 1, atk: 1, interval: 1, flying: true },
   glutmaul:       { name: 'Glutmaul', title: 'Der Lavariese', kind: 'riese', tags: ['feuerwesen', 'gepanzert'], scale: 1.4,
                     hp: 1, atk: 1, interval: 2, boss: true },
+  // Drachenhort
+  drachling:       { name: 'Drachling', kind: 'feuerwesen', tags: ['drache'], hp: 1, atk: 1, interval: 1 },
+  koboldWaechter:  { name: 'Kobold-Wächter', kind: 'humanoid', tags: ['gepanzert'], hp: 1, atk: 1, interval: 1 },
+  schuppenkrieger: { name: 'Schuppenkrieger', kind: 'humanoid', tags: ['gepanzert', 'drache'], hp: 1, atk: 1, interval: 1 },
+  gierkiste:       { name: 'Gierkiste', kind: 'konstrukt', tags: ['gepanzert'], hp: 1, atk: 1, interval: 1 },
+  hortdrache:      { name: 'Hortdrache', title: 'Der Goldwächter', kind: 'drache', tags: ['feuerwesen'], scale: 1.45, hp: 1, atk: 1, interval: 2, boss: true },
 };
 
 // Elemente. Wirkung gegen Wesens-Typen (fehlend = ×1). Feuer brennt hier auch Untote weg (Abweichung vom Entwurf:

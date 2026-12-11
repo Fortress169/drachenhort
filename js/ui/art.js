@@ -2,6 +2,15 @@
 import { ART_SPRITES, ART_BACKS } from '../config/art.js';
 
 const BASE = './assets/';
+// Platzhalter, bis eigene Bilder da sind: Gegner leiht sich ein vorhandenes Bild (pose: Posen-Umbenennung)
+const ALIAS = {
+  drachling: { src: 'glutsalamander' }, koboldWaechter: { src: 'goblinKrieger' }, schuppenkrieger: { src: 'orkRaufbold' },
+  gierkiste: { src: 'truhe', pose: { ruhe: 'zu', angriff: 'oeffnet', getroffen: 'voll', boden: 'leer' } },
+};
+for (const [id, a] of Object.entries(ALIAS)) if (!ART_SPRITES[id] && ART_SPRITES[a.src]) {
+  const m = ART_SPRITES[a.src], back = Object.fromEntries(Object.entries(a.pose || {}).map(([k, v]) => [v, k]));
+  ART_SPRITES[id] = { ...m, src: a.src, poses: m.poses.map((p) => back[p] || p) };
+}
 const imgs = {}, flash = {};
 let readyT = 0;
 
@@ -10,7 +19,7 @@ function load(id) {
   const im = new Image();
   imgs[id] = null;
   im.onload = () => { imgs[id] = im; flash[id] = whiteCopy(im); clearTimeout(readyT); readyT = setTimeout(() => dispatchEvent(new Event('art-ready')), 150); };
-  im.src = BASE + (ART_SPRITES[id] ? 'sprites/' + id + '.png' : 'bg/' + id + '.jpg');
+  im.src = BASE + (ART_SPRITES[id] ? 'sprites/' + (ART_SPRITES[id].src || id) + '.png' : 'bg/' + id + '.jpg');
   return null;
 }
 // weiße Silhouette für den Treffer-Blitz

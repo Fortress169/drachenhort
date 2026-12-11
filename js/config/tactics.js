@@ -333,6 +333,27 @@ export const TAC_ENEMIES = {
     { id: 'schoepfen', name: 'Schöpft Lava …', icon: '⏳', charge: 'ausbruch', weight: 3, every: 4 },
     { id: 'ruft', name: 'Ruft Salamander', icon: '🦎', summon: 'glutsalamander', weight: 5, maxCount: { glutsalamander: 2 }, cooldown: 3 } ],
     special: { ausbruch: { id: 'ausbruch', name: 'Vulkanausbruch!', icon: '🌋', reach: [1, 2, 3, 4], all: true, dmg: [9, 11] } } },
+
+  // ---------- Drachenhort (Drachen sind Feuerwesen: Eis stark; Schuppenkrieger gepanzert: Blitz/Betäuben) ----------
+  drachling: { hp: 18, speed: 7, dodge: 0.1, moves: [
+    { id: 'drachenbiss', name: 'Drachenbiss', icon: '🐲', reach: [1, 2], dmg: [8, 10], weight: 3 },
+    { id: 'funkenatem', name: 'Funkenatem', icon: '🔥', reach: [1, 2, 3, 4], all: true, dmg: [3, 4], weight: 1, cooldown: 2 } ] },
+  koboldWaechter: { hp: 26, speed: 4, armor: 0.4, moves: [
+    { id: 'hortspeer', name: 'Speerstoß', icon: '🔱', reach: [1, 2], dmg: [8, 10], weight: 3 },
+    { id: 'muenzwurf', name: 'Münzwurf', icon: '🪙', reach: [2, 3, 4], dmg: [6, 8], weight: 1 } ] },
+  schuppenkrieger: { hp: 34, speed: 3, armor: 0.3, moves: [
+    { id: 'hellebarde', name: 'Hellebarde', icon: '⚔️', reach: [1, 2], dmg: [10, 12], weight: 3 },
+    { id: 'schwingt', name: 'Schwingt die Hellebarde …', icon: '⏳', charge: 'drachenhieb', weight: 2, every: 3 } ],
+    special: { drachenhieb: { id: 'drachenhieb', name: 'Drachenhieb!', icon: '🌀', reach: [1, 2], all: true, dmg: [14, 17] } } },
+  gierkiste: { hp: 24, speed: 5, moves: [
+    { id: 'schnappen', name: 'Schnappt zu', icon: '🦷', reach: [1], dmg: [12, 15], weight: 3 },
+    { id: 'muenzregen', name: 'Münzregen', icon: '💰', reach: [1, 2, 3, 4], all: true, dmg: [4, 5], weight: 1, cooldown: 2 } ] },
+  // Der Hortdrache: geschützt, solange ein Kobold-Wächter steht (wie Brockenbauch); Feuersturm trifft alle
+  hortdrache: { hp: 360, speed: 3, boss: true, rage: true, shieldBy: 'koboldWaechter', moves: [
+    { id: 'drachenklaue', name: 'Drachenklaue', icon: '⚔️', reach: [1, 2], dmg: [13, 16], weight: 3 },
+    { id: 'atemholen', name: 'Holt tief Luft …', icon: '⏳', charge: 'feuersturm', weight: 3, every: 3 },
+    { id: 'hortruf', name: 'Ruft die Hortwache', icon: '🔔', summon: 'koboldWaechter', weight: 5, maxCount: { koboldWaechter: 1 }, cooldown: 3 } ],
+    special: { feuersturm: { id: 'feuersturm', name: 'Feuersturm!', icon: '🔥', reach: [1, 2, 3, 4], all: true, dmg: [10, 12] } } },
 };
 
 // Raumtypen auf der Karte
@@ -467,8 +488,29 @@ export const TAC_AREAS = {
     events: ['lavafluss', 'esse', 'aschenregen', 'salamander', 'obsidian', 'geysir', 'schrein', 'bruecke'],
     material: 'glutschuppe',
     won: 'Glutmaul ist besiegt! Der Vulkan grollt nur noch leise.' },
+  6: { name: 'Drachenhort', short: 'den Hort', level: '15–20', scale: { hp: 8.5, dmg: 8 }, reward: 4.5, xp: 7,
+    entry: ['drachling', 'koboldWaechter', 'drachling'],
+    fights: [
+      ['drachling', 'koboldWaechter', 'drachling'],
+      ['schuppenkrieger', 'drachling', 'koboldWaechter'],
+      ['gierkiste', 'drachling', 'drachling'],
+      ['schuppenkrieger', 'koboldWaechter', 'koboldWaechter'],
+      ['koboldWaechter', 'gierkiste', 'drachling'],
+      ['drachling', 'drachling', 'drachling'],
+    ],
+    elites: [
+      { enemies: ['schuppenkrieger', 'schuppenkrieger', 'koboldWaechter', 'drachling'], elite: 0 },
+      { enemies: ['gierkiste', 'gierkiste', 'koboldWaechter', 'drachling'], elite: 1 },
+      { enemies: ['schuppenkrieger', 'drachling', 'drachling', 'koboldWaechter'], elite: 0 },
+    ],
+    boss: ['hortdrache', 'koboldWaechter', 'drachling'],
+    names: { fight: ['Goldener Gang', 'Schuppenhalle', 'Münzberg', 'Wachstube', 'Knochenpfad'], elite: ['Schatzkammer', 'Waffenhalle', 'Drachenwache'],
+             chest: ['Vergessene Kiste', 'Goldhaufen'], rest: ['Stille Nische', 'Kühle Quelle'], event: ['Glitzern im Dunkeln', 'Seltsames Geräusch'], boss: ['Der Hort'] },
+    events: ['drachenei', 'goldwagen', 'gefangener', 'drachenspiegel', 'schlafwache', 'goldkristall', 'schrein', 'bruecke'],
+    material: 'glutschuppe',
+    won: 'Der Hortdrache ist besiegt! Das ganze Gold glänzt jetzt für euch.' },
 };
-export const TAC_MAX_AREA = 5;
+export const TAC_MAX_AREA = 6;
 // Entwicklungs-Materialien: selten vom Boss eines Gebiets (der Erstsieg gibt sicher eins)
 export const TAC_MATERIALS = {
   glutschuppe: { name: 'Glutschuppe', icon: '🔶', chance: 0.35,
@@ -858,6 +900,71 @@ export const TAC_EVENTS = {
       { hero: 'theo', label: 'Theo schirmt alle ab', outcomes: [{ p: 1, text: 'Hinter Theos Schild geht ihr gemütlich durch und sammelt die Vorräte ein.', supply: { frosttrank: 1, heiltrank: 1 } }] },
     ],
   },
+  // Drachenhort
+  drachenei: {
+    title: 'Ein Nest mit Dracheneiern', icon: '🥚', prop: 'nest',
+    text: 'In einer warmen Mulde liegen drei schimmernde Eier. Eins wackelt schon ein bisschen.',
+    options: [
+      { label: 'Ein Ei mitnehmen', outcomes: [
+        { p: 0.5, text: 'Das Ei ist hohl – darin liegen ein paar Goldmünzen.', gold: 40 },
+        { p: 0.5, text: 'Ein Drachling schlüpft und beißt kräftig zu!', dmg: 0.18 } ] },
+      { label: 'Leise weitergehen', outcomes: [{ p: 1, text: 'Ihr schleicht vorbei. Ein Ei piepst euch hinterher.' }] },
+      { hero: 'linde', label: 'Linde wärmt die Eier', outcomes: [{ p: 1, text: 'Linde summt ein Lied. Ein Drachling schlüpft, schnuppert an euch – und bringt euch einen Heiltrank aus dem Nest.', supply: { heiltrank: 1 }, heal: 0.15 }] },
+    ],
+  },
+  goldwagen: {
+    title: 'Ein Wagen voller Gold', icon: '💰', prop: 'wagen',
+    text: 'Ein umgekippter Wagen. Münzen liegen überall – und irgendwo klappert etwas.',
+    options: [
+      { label: 'Gold einsammeln', outcomes: [
+        { p: 0.6, text: 'Ihr füllt die Taschen. Niemand hat es gemerkt.', gold: 50 },
+        { p: 0.4, text: 'Die Münzen sind eine Falle! Ein Netz voller Glocken fällt auf euch.', dmg: 0.15 } ] },
+      { label: 'Lieber nicht', outcomes: [{ p: 1, text: 'Gier ist hier unten keine gute Idee.', heal: 0.08 }] },
+      { hero: 'nyx', label: 'Nyx prüft auf Fallen', outcomes: [{ p: 1, text: 'Nyx findet den Faden der Falle und schneidet ihn durch. Dann sammelt ihr in Ruhe.', gold: 60 }] },
+    ],
+  },
+  gefangener: {
+    title: 'Ein gefangener Abenteurer', icon: '⛓️', prop: 'gefesselt',
+    text: 'An eine Säule gekettet sitzt ein Abenteurer mit rußigem Gesicht. „Der Drache … ich weiß, wie man ihn verletzt!“',
+    options: [
+      { label: 'Befreien und zuhören', outcomes: [{ p: 1, text: 'Er flüstert euch zu, was er gesehen hat, und eilt davon.', secret: true }] },
+      { label: 'Nur die Kette lösen', outcomes: [{ p: 1, text: 'Er dankt euch und schenkt euch seinen Verband.', supply: { verband: 1 } }] },
+      { hero: 'theo', label: 'Theo bricht die Kette', outcomes: [{ p: 1, text: 'Mit einem Hammerschlag ist er frei. Zum Dank verrät er alles, was er weiß.', secret: true, heal: 0.1 }] },
+    ],
+  },
+  drachenspiegel: {
+    title: 'Ein Spiegel aus Drachenglas', icon: '🪞', prop: 'spiegel',
+    text: 'Ein riesiger schwarzer Spiegel. Darin bewegt sich ein Schatten mit Flügeln.',
+    options: [
+      { label: 'Hineinsehen', outcomes: [
+        { p: 0.7, text: 'Ihr seht den Drachen kämpfen – und merkt euch seine Tricks.', secret: true },
+        { p: 0.3, text: 'Der Schatten faucht. Hitze schlägt euch entgegen.', dmg: 0.15 } ] },
+      { label: 'Abdecken', outcomes: [{ p: 1, text: 'Ein Tuch drüber. Schon besser.' }] },
+      { hero: 'fizzwick', label: 'Fizzwick liest den Rahmen', outcomes: [{ p: 1, text: 'Alte Runen! Fizzwick liest vor, und der Spiegel stärkt euch.', secret: true, buff: 2 }] },
+    ],
+  },
+  schlafwache: {
+    title: 'Eine schlafende Wache', icon: '💤', prop: 'schlaefer',
+    text: 'Ein Kobold-Wächter schnarcht auf seinem Speer. Hinter ihm liegt ein Beutel.',
+    options: [
+      { label: 'Vorbeischleichen', outcomes: [
+        { p: 0.6, text: 'Leise, leise … geschafft! Der Beutel kommt mit.', supply: { heiltrank: 1, frosttrank: 1 } },
+        { p: 0.4, text: 'Knack! Er wacht auf und sticht zu, bevor er wegläuft.', dmg: 0.14 } ] },
+      { label: 'Einen anderen Weg nehmen', outcomes: [{ p: 1, text: 'Der Umweg ist lang, aber ruhig.', heal: 0.08 }] },
+      { hero: 'pip', label: 'Pip singt ein Schlaflied', outcomes: [{ p: 1, text: 'Pip summt, der Wächter schläft noch tiefer. Ihr nehmt den Beutel und seinen Proviant.', supply: { heiltrank: 1, frosttrank: 1 }, heal: 0.12 }] },
+    ],
+  },
+  goldkristall: {
+    title: 'Ein glühender Goldkristall', icon: '💎', prop: 'kristall',
+    text: 'Ein Kristall aus purem Gold summt leise. Wer ihn berührt, spürt Kraft – oder Hitze.',
+    options: [
+      { label: 'Berühren', outcomes: [
+        { p: 0.6, text: 'Kraft strömt durch euch: Im nächsten Kampf 3 Runden mehr Schaden.', buff: 3 },
+        { p: 0.4, text: 'Autsch, heiß!', dmg: 0.12 } ] },
+      { label: 'Ein Stück abschlagen', outcomes: [{ p: 1, text: 'Ein kleiner Splitter, aber er ist etwas wert.', gold: 30 }] },
+      { hero: 'sela', label: 'Sela segnet den Kristall', outcomes: [{ p: 1, text: 'Sanftes Licht. Alle fühlen sich stärker und erholt.', buff: 3, heal: 0.12 }] },
+    ],
+  },
 };
 
 // Boss-Steckbrief: Werte und einfache Angriffe sind sofort bekannt, die Geheimnisse lernt man
@@ -899,6 +1006,15 @@ export const TAC_BOSS_LORE = {
       { id: 'wut', text: '😡 Unter der Hälfte ihrer LP macht sie 30 % mehr Schaden.' },
     ],
   },
+  hortdrache: {
+    hint: 'Der Hortdrache schläft nie ganz. Seine Kobolde wachen über ihn – und über jede einzelne Münze.',
+    secrets: [
+      { id: 'schutz', text: '🛡️ Solange ein Kobold-Wächter steht, nimmt er 70 % weniger Schaden. Erst die Wache ausschalten!' },
+      { id: 'feuersturm', text: '⏳ „Holt tief Luft“ kündigt einen Feuersturm auf die ganze Gruppe an. Betäuben unterbricht ihn.' },
+      { id: 'rufen', text: '🔔 Steht kein Wächter mehr, ruft er alle paar Runden einen neuen.' },
+      { id: 'wut', text: '😡 Unter der Hälfte seiner LP macht er 30 % mehr Schaden.' },
+    ],
+  },
   glutmaul: {
     hint: 'Glutmaul brodelt wie der Vulkan selbst. Je länger der Kampf dauert, desto heißer wird es. Was kühlt so einen Riesen ab?',
     secrets: [
@@ -922,6 +1038,7 @@ export const TAC_LINES = {
     3: [{ hero: 'bruno', text: 'Grimmzahns Horde ist zerstreut. Die Steppe atmet auf!' }],
     4: [{ hero: 'fizzwick', text: 'Ein Drache! Wir haben einen echten Drachen besiegt! Das glaubt uns im Dorf keiner.' }],
     5: [{ hero: 'bruno', text: 'Glutmaul ist abgekühlt. Und ich auch, endlich.' }],
+    6: [{ hero: 'pip', text: 'Der Hortdrache ist besiegt! Darüber schreibe ich ein Lied mit hundert Strophen.' }],
   },
   ready:  [{ hero: 'bruno', text: 'Aufstellung prüfen, dann los!' }, { hero: 'wren', text: 'Ich hab sie im Blick.' }],
   bossReady: [{ hero: 'bruno', text: 'Da ist er. Denkt an das, was wir über ihn wissen.' }],
@@ -1065,6 +1182,10 @@ for (const [k, v] of Object.entries({
   sturmpfeil: { 3: { cd: 2 } },
   meteor: { 3: { cd: 3 } },
   sonnenwunder: { 3: { cd: 3 } },
+  schattentanz: { 3: { cd: 3 } },
+  gottesurteil: { 3: { cd: 3 } },
+  wildwuchs: { 3: { cd: 3 } },
+  heldenballade: { 3: { cd: 3 } },
 })) Object.assign(TAC_RANKS[k] ||= {}, v);
 
 // ---------- Schritt 3: Dorf (Schatztruhe, Taverne mit Missionen/Söldnern, Tempel, Kräuterhütte) ----------

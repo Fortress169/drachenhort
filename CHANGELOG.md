@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.38.0
+- Gebiet 6 Drachenhort (Stufe 15–20): Drachling, Kobold-Wächter, Schuppenkrieger, Gierkiste und Boss Hortdrache (geschützt durch Kobold-Wächter, Feuersturm). 6 neue Ereignisse, Weltkarte mit 6. Ort. Gegner nutzen vorerst Platzhalter-Bilder.
+
 ## 0.37.0
 - Entwicklung Form 2 auch für Nyx (Schattenklinge, Schattentanz), Theo (Lichtritter, Gottesurteil), Linde (Waldhüterin, Wildwuchs) und Pip (Meisterbarde, Heldenballade).
 
