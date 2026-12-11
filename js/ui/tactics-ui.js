@@ -123,10 +123,12 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   function close() { open = false; root.hidden = true; cancelAnimationFrame(raf); persist(); onClose(); }
   addEventListener('resize', () => open && resize());
+  // In der Vorbereitung ist die Szene etwas niedriger, damit Gruppe, Rucksack und Los ohne Scrollen passen
+  const sceneH = () => run()?.phase === 'prep' ? Math.round(Math.max(200, Math.min(360, root.clientHeight * 0.34))) : Math.round(Math.max(230, Math.min(420, root.clientHeight * 0.42)));
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 3);
     // Szene hat eine feste Höhe (unabhängig von Info-Text und Knöpfen), damit das Bild nicht springt
-    sceneWrap.style.height = Math.round(Math.max(230, Math.min(420, root.clientHeight * 0.42))) + 'px';
+    sceneWrap.style.height = sceneH() + 'px';
     W = sceneWrap.clientWidth; H = sceneWrap.clientHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
@@ -388,8 +390,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       body: h('div', {}, h('p', { class: 'small muted' }, 'Duos wirken, wenn beide nebeneinander stehen. Antippen erklärt.'),
         h('div', { class: 'tac-syns' }, ...act.map((d) => duoChip(d, true)), ...could.map((d) => duoChip(d, false)), ...combos.map(comboChip))),
       buttons: [{ label: 'Schließen' }] });
-    return h('button', { class: 'tac-sum', onClick: list },
-      h('span', {}, `🔗 ${act.length} ${act.length === 1 ? 'Duo' : 'Duos'} aktiv${could.length ? ` (${could.length} möglich)` : ''} · ⚡ ${combos.length} ${combos.length === 1 ? 'Kombo' : 'Kombos'}`), h('i', {}, '›'));
+    return h('button', { class: 'tac-mini', onClick: list }, h('b', {}, `🔗 ${act.length} · ⚡ ${combos.length}`), h('small', {}, 'Duos · Kombos'));
   }
   function actionInfo(a, reason) {
     const where = a.from && a.from.length < 4 ? `Von Platz ${slots(a.from)}` : 'Von jedem Platz';
@@ -791,8 +792,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       h('button', { class: 'tac-slot' + (prepPick === i ? ' sel' : ''), onClick: () => prepTap(i) },
         h('small', {}, `Platz ${i + 1}`), avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name), links.includes(i + 1) ? h('i', { class: 'tac-link' }, '🔗') : null)));
     const reserve = HS.roster(getState()).filter((id) => !prepIds.includes(id) && !VL.busy(getState(), id));
-    const resRow = h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve:'), reserve.map((id) =>
-      h('button', { class: 'tac-slot res', onClick: () => prepReserve(id) }, avatar(id, 30), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name))));
+    const resRow = reserve.length ? h('div', { class: 'tac-reserve' }, h('small', {}, 'Reserve'), reserve.map((id) =>
+      h('button', { class: 'tac-res', onClick: () => prepReserve(id) }, avatar(id, 26), h('span', {}, (HS.injured(getState(), id) ? '🤕 ' : '') + HEROES[id].name)))) : null;
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
       const n = prepSup[k] || 0, have = getState().stock[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
@@ -800,18 +801,16 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
-    const bagSum = h('button', { class: 'tac-sum', onClick: () => { bagOpen = !bagOpen; ctrlKey = ''; } },
-      h('span', {}, `🎒 Rucksack ${used}/${TAC.supplySlots}: `, Object.entries(prepSup).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'leer'),
-      h('i', {}, bagOpen ? '▾' : 'ändern ›'));
-    const foesSum = h('button', { class: 'tac-sum', onClick: () => { const m = openModal({ title: `👁 Gegner in ${T.areaDef(r).name || 'diesem Gebiet'}`,
+    const bagSum = h('button', { class: 'tac-mini' + (bagOpen ? ' on' : ''), onClick: () => { bagOpen = !bagOpen; ctrlKey = ''; } },
+      h('b', {}, `🎒 ${used}/${TAC.supplySlots}`), h('small', {}, Object.entries(prepSup).filter(([, n]) => n > 0).map(([k, n]) => `${TAC_SUPPLIES[k].icon}${n}`).join(' ') || 'Rucksack'));
+    const foesSum = h('button', { class: 'tac-mini', onClick: () => { const m = openModal({ title: `👁 Gegner in ${T.areaDef(r).name || 'diesem Gebiet'}`,
       body: h('div', { class: 'tac-foes' }, areaFoes().map((k) => h('button', { class: 'tac-foe' + (TAC_ENEMIES[k].boss ? ' boss' : ''), onClick: () => { m.close(); openLore(k); } }, enemyMini(k), h('span', {}, ENEMIES[k].name)))),
-      buttons: [{ label: 'Schließen' }] }); } }, h('span', {}, `👁 Gegner hier (${areaFoes().length}) · Steckbriefe`), h('i', {}, '›'));
-    return h('div', { class: 'tac-panel' },
-      h('p', { class: 'tac-lead' }, h('b', {}, 'Gruppe')),
-      slotsRow, resRow, teamBox(prepIds),
+      buttons: [{ label: 'Schließen' }] }); } }, h('b', {}, `👁 ${areaFoes().length}`), h('small', {}, 'Gegner'));
+    return h('div', { class: 'tac-panel tac-prep' },
+      slotsRow, resRow,
       prepIds.some((id) => HS.injured(getState(), id)) ? h('p', { class: 'tac-inj' }, `🤕 Angeschlagene starten mit ${Math.round(TAC_GROWTH.injuryHp * 100)} % LP.`) : null,
-      bagSum, bagOpen ? bag : null,
-      foesSum,
+      h('div', { class: 'tac-minis' }, teamBox(prepIds) || h('span'), bagSum, foesSum),
+      bagOpen ? bag : null,
       h('div', { class: 'btn-row tac-go' }, big('Los geht\'s', () => beginFromPrep(r))));
   }
 
@@ -908,7 +907,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     t += dt;
     const r = run();
     if (!r) { close(); return; }
-    if (W !== sceneWrap.clientWidth || H !== sceneWrap.clientHeight) resize();
+    if (W !== sceneWrap.clientWidth || H !== sceneWrap.clientHeight || H !== sceneH()) resize();
     busy = Math.max(0, busy - dt);
     // Gegner handeln von selbst, mit kurzer Pause zum Mitlesen
     if (r.phase === 'battle' && busy <= 0) {

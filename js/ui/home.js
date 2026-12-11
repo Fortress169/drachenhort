@@ -30,7 +30,7 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
   const chestBtn = h('button', { class: 'home-chest', onClick: () => collectChest() }, h('span', {}, '🧰'), h('b', {}, '0'), h('i'));
   const questBtn = h('button', { class: 'home-chest home-quests', onClick: () => openQuests() }, h('span', {}, '📜'), h('b', {}, ''), h('em', { class: 'home-qbadge' }));
   const bookBtn = h('button', { class: 'home-chest home-book', 'aria-label': 'Steckbriefe', onClick: () => openBestiary() }, h('span', {}, '📖'));
-  const sceneEl = h('div', { class: 'home-scene' }, canvas, chestBtn, questBtn, bookBtn);
+  const sceneEl = h('div', { class: 'home-scene' }, canvas);
   const infoEl = h('div', { class: 'home-info' });
   const root = h('div', { class: 'home' }, sceneEl, infoEl);
   const ctx = canvas.getContext('2d');
@@ -92,10 +92,13 @@ export function createHome({ getState, persist, openRun, collectChest, openQuest
       avatar(x.id, 36), h('span', {}, (x.inj ? '🤕 ' : '') + HEROES[x.id].name + ' · ' + s.heroes[x.id].level),
       h('div', { class: 'home-hp' }, h('i', { style: `width:${Math.round(100 * x.hp / x.maxHp)}%` })))));
     const sub2 = active(r)
-      ? `Beute bisher: ${r.loot.gold} Gold${r.loot.items?.length ? ` + ${r.loot.items.length} Ausrüstung` : ''} · weg bei Niederlage`
+      ? `Beute: ${r.loot.gold} Gold${r.loot.items?.length ? ` + ${r.loot.items.length} ${r.loot.items.length > 1 ? 'Teile' : 'Teil'}` : ''}`
       : won ? `${area.name} ${won}× befreit` : `Besiege ${ENEMIES[T.bossKey(r)].name} auf Stufe ${stageName(r.map.length - 1)}.`;
     infoEl.replaceChildren(...[
-      h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2)),
+      // Truhe links, Steckbriefe und Aufgaben rechts – neben dem Titel statt über den Helden
+      h('div', { class: 'home-head' }, chestBtn,
+        h('div', { class: 'home-title' }, h('b', {}, area.name + (r.hard ? ' 🔥' : '')), h('small', {}, sub2)),
+        h('div', { class: 'home-tools' }, bookBtn, questBtn)),
       WD.hardOpen(s) && WD.hardArea(r.area) && r.phase === 'prep' ? h('div', { class: 'home-mode' },
         h('button', { class: 'home-mode-btn' + (!r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), false)) { persist(); infoKey = ''; } } }, '⚔️ Normal'),
         h('button', { class: 'home-mode-btn hard' + (r.hard ? ' on' : ''), onClick: () => { if (WD.setHard(getState(), true)) { persist(); infoKey = ''; } } }, `🔥 ${TAC_HARD.name}`)) : null,

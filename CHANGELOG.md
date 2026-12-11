@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1
+- Abenteuer: Truhe, Steckbriefe und Aufgaben sitzen jetzt unter dem Gebietsnamen statt über den Helden.
+- Heldenseite: aufgeklappte Entwicklung lässt sich über ihren Kopf wieder zuklappen.
+- Helden-Raster: wieder eine ???-Karte je fehlendem Helden.
+- Vorbereitung passt ohne Scrollen: Szene etwas niedriger, Reserve als kleine Chips, Duos/Rucksack/Gegner als drei Kacheln.
+
 ## 0.34.0 – Aufgeräumt
 - Stärke nur noch bei „Vor dem Kampf“ (nicht mehr oben in der Leiste und auf der Heldenseite).
 - Vorbereitung: nur Gruppe wählen und Rucksack packen; die Reihenfolge stellt man „Vor dem Kampf“ ein.

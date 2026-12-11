@@ -63,16 +63,9 @@ export function createHeroUI({ getState, persist, rerender }) {
         h('b', {}, HEROES[id].name),
         h('div', { class: 'xp-bar' }, h('i', { style: `width:${Math.min(100, Math.round(100 * x.xp / H.xpNeed(x.level)))}%` })),
         h('small', {}, VL.busy(s, id) ? '🗺️ auf Mission' : inj ? '🤕 angeschlagen' : slot >= 0 ? `Gruppe · Platz ${slot + 1}` : 'Reserve'));
-    }), lockedTile(s))];
-  }
-
-  // Noch nicht angeworbene Helden: eine gemeinsame Kachel
-  function lockedTile(s) {
-    const ids = TAC_ROSTER.filter((id) => !H.owned(s, id)); if (!ids.length) return null;
-    const seen = ids.filter((id) => H.recruitInfo(s, id).seen);
-    return h('button', { class: 'hero-tile locked',
-      onClick: () => toast(seen.length ? `${seen.map((id) => HEROES[id].name).join(' und ')} ${seen.length > 1 ? 'warten' : 'wartet'} in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
-      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, `${ids.length} weitere`), h('small', {}, '🍺 Taverne'));
+    }), ...TAC_ROSTER.filter((id) => !H.owned(s, id)).map((id) => h('button', { class: 'hero-tile locked',
+      onClick: () => toast(H.recruitInfo(s, id).seen ? `${HEROES[id].name} wartet in der Taverne.` : 'Ein neuer Held zeigt sich nach dem nächsten Boss in der Taverne.') },
+      h('span', { class: 'recruit-q big' }, '?'), h('b', {}, H.recruitInfo(s, id).seen ? HEROES[id].name : '???'), h('small', {}, '🍺 Taverne'))))];
   }
 
   // ---------- Heldenseite ----------
@@ -140,7 +133,10 @@ export function createHeroUI({ getState, persist, rerender }) {
       h('span', {}, '✦'), h('span', {}, h('b', {}, `Entwicklung: ${HEROES[id].name} ${e.title}`), h('small', {}, `ab Stufe ${c.level} · ${m.icon} ${m.name}`)), h('i', {}, '›'));
     const need = (ok, txt) => h('li', { class: ok ? 'ok' : '' }, (ok ? '✓ ' : '○ ') + txt);
     return h('div', { class: 'card evolve-card' + (e.ok ? ' ready' : '') },
-      h('h3', {}, '✦ Entwicklung', h('span', { class: 'pill' }, `Form ${e.form}`)),
+      // aufgeklappt (vor Stufe EVOLVE_SHOW): Kopf antippen klappt wieder zu
+      x.level < EVOLVE_SHOW ? h('button', { class: 'evolve-head', onClick: () => { evolveOpen.delete(id); rerender(); } },
+        h('h3', {}, '✦ Entwicklung', h('span', { class: 'pill' }, `Form ${e.form}`)), h('i', {}, '▾'))
+        : h('h3', {}, '✦ Entwicklung', h('span', { class: 'pill' }, `Form ${e.form}`)),
       h('p', { class: 'small' }, h('b', {}, `${HEROES[id].name} ${e.title}`), ` · neue Meisterfähigkeit ${m.icon} ${m.name}. Startet wieder bei Stufe 1, aber mit +${Math.round((fm.hp - 1) * 100)} % LP und +${Math.round((fm.dmg - 1) * 100)} % Schaden. Fähigkeits-Ränge werden zurückgesetzt, Ausrüstung bleibt.`),
       h('ul', { class: 'evolve-need' },
         need(e.levelOk, `Stufe ${c.level} (jetzt ${x.level})`),

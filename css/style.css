@@ -1331,3 +1331,25 @@ details.auto-box[open] summary::after { transform: rotate(90deg); }
 .vl-plate small:empty { display: none; }
 .vl-plate[hidden] { display: none; }
 .wm-state:empty { display: none; }
+
+/* Startseite: Truhe, Steckbriefe, Aufgaben in der Titelzeile */
+.home-head { display: flex; align-items: center; gap: 8px; }
+.home-head .home-title { flex: 1 1 auto; min-width: 0; }
+.home-head .home-chest { position: relative; left: auto; right: auto; bottom: auto; flex: none; min-width: 0; }
+.home-tools { display: flex; gap: 6px; flex: none; }
+.home-head .home-book { padding: 4px 10px 8px; }
+.evolve-head { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.evolve-head i { font-style: normal; font-size: 20px; color: #85727A; }
+
+/* Vorbereitung kompakt (ohne Scrollen) */
+.tac-prep .tac-slot { min-height: 64px; }
+.tac-prep .tac-reserve { display: flex; align-items: center; gap: 6px; margin: 8px 0; overflow-x: auto; }
+.tac-prep .tac-reserve > small { flex: none; font-weight: 800; opacity: .7; margin-right: 2px; }
+.tac-res { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 12px 2px 4px; border: 2px dashed var(--ink); border-radius: 999px; background: var(--parchment-2); font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); }
+.tac-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; }
+.tac-mini { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 4px; border: 2px solid var(--ink); border-radius: 12px; background: #FFF8E1; font: inherit; color: var(--ink); }
+.tac-mini b { font-size: 15px; white-space: nowrap; }
+.tac-mini small { font-size: 11px; font-weight: 700; color: #85727A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tac-mini.on { background: var(--honey); }
+.home-head { flex-wrap: wrap; justify-content: space-between; row-gap: 6px; }
+.home-head .home-title { order: -1; flex: 1 0 100%; }
