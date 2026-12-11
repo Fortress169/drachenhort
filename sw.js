@@ -1,12 +1,33 @@
 // Service Worker: speichert alle Dateien für den Offline-Betrieb.
 // Bei jeder Veröffentlichung VERSION erhöhen (muss zu js/config/version.js passen).
-const VERSION = '0.30.1';
+const VERSION = '0.31.0';
 const CACHE = 'drachenhort-' + VERSION;
 const FILES = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './js/ui/art.js',
+  './js/config/art.js',
+  './assets/sprites/baer.png',
+  './assets/sprites/brockenbauch.png',
+  './assets/sprites/bruno.png',
+  './assets/sprites/bruno2.png',
+  './assets/sprites/fizzwick.png',
+  './assets/sprites/glitzerkralle.png',
+  './assets/sprites/glutmaul.png',
+  './assets/sprites/goblin.png',
+  './assets/sprites/goblinKrieger.png',
+  './assets/sprites/grimmzahn.png',
+  './assets/sprites/hortdrache.png',
+  './assets/sprites/linde.png',
+  './assets/sprites/nyx.png',
+  './assets/sprites/pip.png',
+  './assets/sprites/rasselbein.png',
+  './assets/sprites/schamane.png',
+  './assets/sprites/sela.png',
+  './assets/sprites/sela2.png',
+  './assets/bg/hoehlen.jpg',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

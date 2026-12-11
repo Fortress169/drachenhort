@@ -1,0 +1,134 @@
+# Baut aus den KI-Rohbildern (art/roh) die Spiel-Grafiken:
+#   assets/sprites/<id>.png  = 4 Posen nebeneinander, Fußpunkt je Zelle gleich
+#   assets/bg/<id>.jpg       = Hintergründe
+#   js/config/art.js         = Maße und Posen
+# Aufruf (im Repo): python3 -I tools/sprites.py
+# Braucht Pillow + numpy (nur beim Bauen, nicht im Spiel).
+import json, os, sys
+from collections import deque
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, 'art', 'roh')
+OUT = os.path.join(ROOT, 'assets', 'sprites')
+BG = os.path.join(ROOT, 'assets', 'bg')
+ST = 2  # gespeicherte Pixel je Spiel-Einheit
+
+HERO = ['ruhe', 'angriff', 'getroffen', 'boden']
+BOSS = ['ruhe', 'ausholen', 'angriff', 'getroffen']
+# id: (Rohdatei, Höhe in Spiel-Einheiten, Posen)
+SHEETS = {
+  'bruno': ('bruno.jpg', 80, HERO), 'bruno2': ('bruno2.jpg', 90, HERO),
+  'sela': ('sela.jpg', 78, HERO), 'sela2': ('sela2.jpg', 90, HERO),
+  'fizzwick': ('fizzwick.jpg', 72, HERO), 'nyx': ('nyx.jpg', 78, HERO),
+  'linde': ('linde.jpg', 80, HERO), 'baer': ('baer.jpg', 74, HERO), 'pip': ('pip.jpg', 78, HERO),
+  'goblin': ('goblin.jpg', 70, HERO), 'goblinKrieger': ('goblinKrieger.jpg', 74, HERO), 'schamane': ('schamane.jpg', 78, HERO),
+  'brockenbauch': ('brockenbauch.png', 128, BOSS), 'rasselbein': ('rasselbein.jpg', 118, BOSS),
+  'grimmzahn': ('grimmzahn.jpg', 118, BOSS), 'glitzerkralle': ('glitzerkralle.jpg', 118, BOSS),
+  'glutmaul': ('glutmaul.jpg', 128, BOSS), 'hortdrache': ('hortdrache.jpg', 130, BOSS),
+}
+# Hintergründe: (Rohdatei, Anteil der Bildhöhe, auf dem die Bodenlinie liegt)
+BACKS = {'hoehlen': ('bg-hoehlen.jpg', 0.76)}
+
+
+def comps(mask):
+  lab = np.zeros(mask.shape, np.int32); sizes = {}; n = 0
+  H, W = mask.shape
+  for y, x in zip(*np.nonzero(mask)):
+    if lab[y, x]: continue
+    n += 1; q = deque([(y, x)]); lab[y, x] = n; c = 0
+    while q:
+      cy, cx = q.popleft(); c += 1
+      for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+        if 0 <= ny < H and 0 <= nx < W and mask[ny, nx] and not lab[ny, nx]:
+          lab[ny, nx] = n; q.append((ny, nx))
+    sizes[n] = c
+  return lab, sizes
+
+
+def grow(m, n):
+  for _ in range(n):
+    e = m.copy(); e[1:] |= m[:-1]; e[:-1] |= m[1:]; e[:, 1:] |= m[:, :-1]; e[:, :-1] |= m[:, 1:]; m = e
+  return m
+
+
+def sheet(path, height):
+  src = np.array(Image.open(path).convert('RGB')).astype(int)
+  bg = np.median(np.concatenate([src[:10, :10].reshape(-1, 3), src[-10:, -10:].reshape(-1, 3), src[:10, -10:].reshape(-1, 3)]), 0)
+  key = np.sqrt(((src - bg) ** 2).sum(-1)) < 110
+  key = grow(key, 2)                       # Farbsaum weg
+  H0, W0 = key.shape
+  D = 4
+  small = ~key[::D, ::D]
+  lab, sz = comps(small)
+  quads = [[], [], [], []]
+  for k, v in sz.items():
+    if v < 5: continue
+    ys, xs = np.nonzero(lab == k)
+    q = (1 if ys.mean() * D >= H0 / 2 else 0) * 2 + (1 if xs.mean() * D >= W0 / 2 else 0)
+    quads[q].append((v, k, ys, xs))
+  frames = []
+  for q in quads:
+    keep = np.zeros(small.shape, bool)
+    for _, k, _, _ in q: keep |= lab == k
+    big = max(q)
+    _, bk, bys, bxs = big
+    full = np.kron(keep, np.ones((D, D), bool))[:H0, :W0] & ~key
+    ys, xs = np.nonzero(full)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    bottom = bys.max()
+    feet = bxs[bys >= bottom - 3]
+    frames.append(dict(rgb=src[y0:y1, x0:x1], a=full[y0:y1, x0:x1], ax=feet.mean() * D + D / 2 - x0, ay=bottom * D + D - y0,
+                       body=(bys.max() - bys.min()) * D))
+  s = height * ST / frames[0]['body']
+  out = []
+  for f in frames:
+    im = Image.fromarray(np.dstack([f['rgb'].clip(0, 255), f['a'] * 255]).astype(np.uint8), 'RGBA')
+    w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
+    sm = np.array(im.resize((w, h), Image.LANCZOS))
+    sm[..., 3] = np.where(sm[..., 3] > 120, 255, 0)
+    al = sm[..., 3] > 0
+    pad = 2
+    sm = np.pad(sm, ((pad, pad), (pad, pad), (0, 0)))
+    alp = np.pad(al, pad)
+    ring = grow(alp, 2) & ~alp
+    sm[ring] = [38, 28, 40, 255]
+    out.append(dict(px=sm, ax=f['ax'] * s + pad, ay=f['ay'] * s + pad))
+  L = int(np.ceil(max(o['ax'] for o in out))); R = int(np.ceil(max(o['px'].shape[1] - o['ax'] for o in out)))
+  T = int(np.ceil(max(o['ay'] for o in out))); B = int(np.ceil(max(o['px'].shape[0] - o['ay'] for o in out)))
+  cw, ch = L + R, T + B
+  strip = Image.new('RGBA', (cw * len(out), ch), (0, 0, 0, 0))
+  for i, o in enumerate(out):
+    strip.alpha_composite(Image.fromarray(o['px']), (i * cw + int(round(L - o['ax'])), int(round(T - o['ay']))))
+  return strip, dict(cw=cw, ch=ch, ax=L, ay=T)
+
+
+def main():
+  os.makedirs(OUT, exist_ok=True); os.makedirs(BG, exist_ok=True)
+  meta = {}
+  for sid, (fn, h, poses) in SHEETS.items():
+    p = os.path.join(RAW, fn)
+    if not os.path.exists(p): continue
+    strip, m = sheet(p, h)
+    strip.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, sid + '.png'), optimize=True)
+    m['poses'] = poses; m['scale'] = 1 / ST
+    meta[sid] = m
+    print(sid, strip.size)
+  backs = {}
+  for bid, (fn, ground) in BACKS.items():
+    p = os.path.join(RAW, fn)
+    if not os.path.exists(p): continue
+    im = Image.open(p).convert('RGB')
+    if im.width > 1280: im = im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+    im.save(os.path.join(BG, bid + '.jpg'), quality=82, optimize=True)
+    backs[bid] = dict(w=im.width, h=im.height, ground=ground)
+    print(bid, im.size)
+  with open(os.path.join(ROOT, 'js', 'config', 'art.js'), 'w') as f:
+    f.write('// Erzeugt von tools/sprites.py – nicht von Hand ändern.\n')
+    f.write('export const ART_SPRITES = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+    f.write('export const ART_BACKS = ' + json.dumps(backs, separators=(',', ':')) + ';\n')
+
+
+if __name__ == '__main__':
+  main()

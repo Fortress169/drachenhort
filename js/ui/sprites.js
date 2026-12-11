@@ -1,5 +1,7 @@
 // Platzhalter-Figuren im Bilderbuch-Stil (Canvas). Alle Figuren stehen mit den Füßen auf y=0
 // und schauen nach rechts. Gegner werden beim Zeichnen gespiegelt.
+import { hasArt, drawArt } from './art.js';
+import { ART_SPRITES } from '../config/art.js';
 export const INK = '#3B2A2F';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -35,6 +37,17 @@ export function groundShadow(ctx, x, y, w) {
 export const heroForms = {};
 export function drawHero(ctx, id, x, y, o = {}) {
   const f = o.form ?? heroForms[id] ?? 1;
+  const artId = o.bear ? 'baer' : f >= 2 && hasArt(id + '2') ? id + '2' : id;
+  if (hasArt(artId)) {
+    const t = o.t || 0, lx = x + (o.lunge || 0) * 14, sh = o.shake || 0;
+    const plain = f >= 2 && !o.bear && artId === id;          // Form 2 ohne eigenes Bild: Leuchten wie bisher
+    if (plain && !o.down) formAura(ctx, lx, y, t, f);
+    groundShadow(ctx, lx, y, 22);
+    const pose = o.down ? 'boden' : (o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe';
+    drawArt(ctx, artId, pose, lx + (Math.random() - 0.5) * 5 * sh, y, { t, white: sh > 0.6 ? (sh - 0.6) * 2.5 : 0 });
+    if (plain && !o.down) formMarks(ctx, lx, y, t, f);
+    return;
+  }
   if (f < 2 || o.bear) return drawHeroBase(ctx, id, x, y, o);
   const t = o.t || 0, lx = x + (o.lunge || 0) * 16;
   if (!o.down) formAura(ctx, lx, y, t, f);
@@ -512,10 +525,19 @@ export function drawEnemy(ctx, key, x, y, o) {
   ctx.globalAlpha = alpha;
   ctx.translate(x + (Math.random() - 0.5) * 7 * shake, y);
   groundShadow(ctx, 0, 0, 20 * scale);
+  if (hasArt(key)) {
+    const m = ART_SPRITES[key], sh = o.shake || 0;
+    ctx.scale(scale, scale);
+    if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }
+    const pose = o.dead ? (m.poses.includes('boden') ? 'boden' : 'getroffen') : o.charging && m.poses.includes('ausholen') ? 'ausholen'
+      : (o.lunge || 0) > 0.25 ? 'angriff' : sh > 0.25 ? 'getroffen' : 'ruhe';
+    drawArt(ctx, key, pose, (o.lunge || 0) * -12, 0, { t, white: sh > 0.6 ? (sh - 0.6) * 2.5 : 0, breathe: !o.dead });
+  } else {
   ctx.scale(-scale, scale); // nach links schauen
   if (elite) { ctx.shadowColor = 'rgba(242,193,78,.95)'; ctx.shadowBlur = 14; }
   ink(ctx, 2.5 / Math.sqrt(scale));
   (DRAW[key] || goblin)(ctx, t);
+  }
   ctx.restore();
   if (skin) {
     // Steinhaut: grauer Schimmer mit Steinsplittern

@@ -18,6 +18,7 @@ import { openQuests } from './ui/quests-ui.js';
 import * as QS from './game/quests.js';
 import { avatar } from './ui/widgets.js';
 import { heroForms } from './ui/sprites.js';
+import { artSettings, preloadArt } from './ui/art.js';
 import { hintsOn } from './ui/hints.js';
 import { h, setText } from './ui/dom.js';
 import { openModal, toast } from './ui/modal.js';
@@ -27,6 +28,7 @@ WD.normalize(state); HS.normalize(state);
 // Entwicklungs-Formen für die Zeichnungen
 const syncForms = () => { for (const [id, x] of Object.entries(state.heroes)) heroForms[id] = x.form || 1; };
 syncForms();
+artSettings.on = !state.settings?.oldArt; preloadArt();
 function persist() { HS.syncRun(state); syncForms(); Save.save(state); }
 
 const getState = () => state;
@@ -108,6 +110,7 @@ function openSettings() {
     title: '⚙️ Einstellungen',
     body: h('div', { class: 'settings' },
       h('button', { class: 'btn btn-secondary', onClick: () => { state.settings ||= {}; state.settings.hints = !hintsOn(state); persist(); m.close(); render(true); toast(hintsOn(state) ? 'Erklärtexte an' : 'Erklärtexte aus'); } }, `💡 Erklärtexte: ${hintsOn(state) ? 'an' : 'aus'}`),
+      h('button', { class: 'btn btn-secondary', onClick: () => { state.settings ||= {}; state.settings.oldArt = !state.settings.oldArt; artSettings.on = !state.settings.oldArt; preloadArt(); persist(); m.close(); render(true); toast(artSettings.on ? 'Neue Grafik an' : 'Alte Grafik an'); } }, `🎨 Neue Grafik (Test): ${state.settings?.oldArt ? 'aus' : 'an'}`),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); exportSave(); } }, '📤 Spielstand exportieren'),
       h('button', { class: 'btn btn-secondary', onClick: () => { m.close(); importSave(); } }, '📥 Spielstand importieren'),
       h('button', { class: 'btn btn-danger', onClick: () => { m.close(); confirmReset(); } }, 'Spielstand zurücksetzen'),

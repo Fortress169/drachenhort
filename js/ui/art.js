@@ -1,0 +1,64 @@
+// Bild-Grafik (KI-Sprites aus tools/sprites.py). Fällt auf die Code-Figuren zurück, solange ein Bild fehlt oder noch lädt.
+import { ART_SPRITES, ART_BACKS } from '../config/art.js';
+
+const BASE = './assets/';
+const imgs = {}, flash = {};
+export const artSettings = { on: true };
+
+function load(id) {
+  if (imgs[id] !== undefined) return imgs[id];
+  const im = new Image();
+  imgs[id] = null;
+  im.onload = () => { imgs[id] = im; flash[id] = whiteCopy(im); };
+  im.src = BASE + (ART_SPRITES[id] ? 'sprites/' + id + '.png' : 'bg/' + id + '.jpg');
+  return null;
+}
+// weiße Silhouette für den Treffer-Blitz
+function whiteCopy(im) {
+  if (!ART_SPRITES[im.src.split('/').pop().replace('.png', '')]) return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+export function preloadArt() { if (artSettings.on) for (const id of [...Object.keys(ART_SPRITES), ...Object.keys(ART_BACKS)]) load(id); }
+
+export const hasArt = (id) => artSettings.on && !!ART_SPRITES[id] && !!load(id);
+export const artHeight = (id) => ART_SPRITES[id] ? ART_SPRITES[id].ay * ART_SPRITES[id].scale : 0;
+
+// Figur an Fußpunkt (x, y) zeichnen. pose: Name aus ART_SPRITES[id].poses, sonst 'ruhe'.
+// o: { t, breathe, alpha, white (0–1 Blitz), lean }
+export function drawArt(ctx, id, pose, x, y, o = {}) {
+  const m = ART_SPRITES[id], im = load(id);
+  if (!m || !im) return false;
+  const i = Math.max(0, m.poses.indexOf(pose));
+  const s = m.scale, t = o.t || 0;
+  const br = pose === 'boden' || o.breathe === false ? 0 : Math.sin(t * 2.6) * 0.018;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s * (1 - br * 0.5), s * (1 + br));
+  if (o.alpha != null) ctx.globalAlpha *= o.alpha;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, i * m.cw, 0, m.cw, m.ch, -m.ax, -m.ay, m.cw, m.ch);
+  if (o.white > 0 && flash[id]) {
+    ctx.globalAlpha *= Math.min(1, o.white);
+    ctx.drawImage(flash[id], i * m.cw, 0, m.cw, m.ch, -m.ax, -m.ay, m.cw, m.ch);
+  }
+  ctx.restore();
+  return true;
+}
+
+// Hintergrund als Bild: Bodenlinie des Bildes liegt auf G. Gibt false zurück, wenn es keins gibt.
+export function drawBackArt(ctx, id, W, H, G) {
+  const m = ART_BACKS[id];
+  if (!artSettings.on || !m) return false;
+  const im = load(id);
+  if (!im) return false;
+  const gy = m.h * m.ground;
+  const s = Math.max(W / m.w, G / gy, H / m.h);
+  const w = m.w * s, h = m.h * s;
+  let y = G - gy * s;
+  if (y + h < H) y = H - h;
+  ctx.drawImage(im, (W - w) / 2, Math.min(0, y), w, h);
+  return true;
+}

@@ -9,6 +9,7 @@ import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import * as AU from '../game/auto.js';
 import { drawAreaBackdrop } from './area-bg.js';
+import { hasArt, artHeight } from './art.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
@@ -119,6 +120,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (ref.s === 'h') return gy() - 74 * heroScale();
     const e = T.unitOf(r, ref);
     if (!e) return gy() - 60;
+    if (hasArt(e.key)) return gy() - artHeight(e.key) * 0.95 * enemyScale(e);
     return gy() - (TAC_ENEMIES[e.key].boss ? 92 : 62) * enemyScale(e);
   };
   function unitAt(r, px, py) {
@@ -910,7 +912,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       const ref = T.eref(e), x = pos.get(key(ref)), f = fxOf(ref), sc = enemyScale(e);
       if (e.charging) chargeAura(x, G, sc);
       const iceOn = TAC_ENEMIES[e.key].iceArmor;
-      drawEnemy(ctx, e.key, x, G, { t: t + e.uid, shake: f.shake, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
+      drawEnemy(ctx, e.key, x, G, { t: t + e.uid, shake: f.shake, lunge: f.lunge, charging: !!e.charging, scale: sc, elite: e.elite, stunned: e.st.stun > 0, slowed: !!e.st.slow });
       if (f.lunge > 0) { /* Gegner „springen“ nicht, Schütteln reicht */ }
       if (iceOn) iceShell(x, G, sc, !!e.st.melted);
       hpBar(x, G + 8, e.hp, e.maxHp, '#E07A5F');
@@ -926,7 +928,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     dying = dying.filter((d) => (d.life -= dt) > 0);
     for (const d of dying) {
       const k = d.life / d.max;
-      drawEnemy(ctx, d.key, d.x, G, { t, scale: d.scale * (0.7 + 0.3 * k), alpha: k });
+      drawEnemy(ctx, d.key, d.x, G, { t, scale: d.scale * (hasArt(d.key) ? 1 : 0.7 + 0.3 * k), alpha: k, dead: true });
       ctx.fillStyle = `rgba(242,193,78,${k})`;
       for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(d.x + Math.sin(i * 2.1 + t * 3) * 18 * (1 - k + 0.3), G - 30 - (1 - k) * 40 - i * 4, 2.2, 0, Math.PI * 2); ctx.fill(); }
     }

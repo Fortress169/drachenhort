@@ -15,7 +15,7 @@ const walk = (dir) => readdirSync(join(root, dir)).flatMap((f) => {
   const p = dir ? `${dir}/${f}` : f;
   return statSync(join(root, p)).isDirectory() ? walk(p) : [p];
 });
-const shipped = ['index.html', 'manifest.json', ...walk('css'), ...walk('js'), ...walk('icons')];
+const shipped = ['index.html', 'manifest.json', ...walk('css'), ...walk('js'), ...walk('icons'), ...walk('assets')];
 for (const f of shipped) if (!listed.has(f)) { console.error(`✗ Fehlt im SW-Cache: ${f}`); ok = false; }
 for (const f of listed) if (!shipped.includes(f)) { console.error(`✗ Im SW-Cache, aber nicht vorhanden: ${f}`); ok = false; }
 console.log(ok ? `✓ Alles in Ordnung (Version ${appVersion}, ${listed.size} Dateien)` : '✗ Probleme gefunden');
