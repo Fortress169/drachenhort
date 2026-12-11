@@ -96,3 +96,17 @@ export function drawImageArt(ctx, id, x, y, w, h) {
   ctx.drawImage(im, x, y, w, h);
   return true;
 }
+
+// Kleines Vorschaubild einer Pose als <canvas> (z. B. Ereignis-Ding in der Karte). null, solange es lädt.
+export function artThumb(id, pose, size = 72) {
+  const m = ART_SPRITES[id], im = m && load(id);
+  if (!im) return null;
+  const b = m.box[Math.max(0, m.poses.indexOf(pose))];
+  const w = b[2] - b[0], hh = b[3] - b[1], k = size / Math.max(w, hh) * 0.92, d = Math.min(2, devicePixelRatio || 1);
+  const c = document.createElement('canvas'); c.width = c.height = Math.round(size * d);
+  c.style.width = c.style.height = size + 'px'; c.className = 'art-thumb';
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.scale(d * k, d * k); g.translate(size / 2 / k - (b[0] + w / 2), size / 2 / k - (b[1] + hh / 2));
+  g.drawImage(im, Math.max(0, m.poses.indexOf(pose)) * m.cw, 0, m.cw, m.ch, -m.ax, -m.ay, m.cw, m.ch);
+  return c;
+}

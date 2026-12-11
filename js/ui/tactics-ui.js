@@ -9,7 +9,7 @@ import * as WD from '../game/world.js';
 import * as Q from '../game/quests.js';
 import * as AU from '../game/auto.js';
 import { drawAreaBackdrop, areaGround } from './area-bg.js';
-import { hasArt, artBox, drawArt } from './art.js';
+import { hasArt, artBox, drawArt, propArt, artThumb } from './art.js';
 import { statText } from '../game/items.js';
 import { hint } from './hints.js';
 import { itemChip } from './heroes-ui.js';
@@ -509,7 +509,10 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       // Fenster über der Szene (unten angedockt, Hintergrund abgedunkelt)
       const sheetPanel = phasePanel(r);
       popEl.className = 'tac-pop sheet' + (card ? ' room' : '') + (r.phase === 'ready' ? ' tall' : '');
-      popEl.replaceChildren(h('div', { class: 'tac-pop-card' }, sheetPanel));
+      const pc = h('div', { class: 'tac-pop-card' }, sheetPanel);
+      // Raum-Karte füllt den Platz unter dem Bild (keine leere Fläche dazwischen)
+      if (card && r.phase !== 'ready') pc.style.minHeight = Math.max(0, root.clientHeight - (sceneWrap.offsetTop + sceneWrap.offsetHeight) + 6) + 'px';
+      popEl.replaceChildren(pc);
       popEl.hidden = !sheetPanel.childNodes.length;
       ctrlEl.replaceChildren();
       return;
@@ -575,6 +578,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     if (!who) return null;
     return h('div', { class: 'tac-say' }, avatar(who, 40), h('div', { class: 'tac-bubble' }, h('b', {}, HEROES[who].name), h('span', {}, pickL.text)));
   }
+  // Bild für die Karte: Ereignis-Ding aus dem Sammelblatt, sonst Symbol, sonst Emoji
+  const evArt = (ev) => { const id = propArt(ev.prop); return (id && artThumb(id, ev.prop, 66)) || ev.icon || '❓'; };
   function picCard(art, title, text, cls = '') {
     return h('div', { class: 'tac-pic ' + cls }, h('div', { class: 'tac-pic-art' }, art), h('div', { class: 'tac-pic-body' }, h('b', {}, title), text ? h('p', {}, text) : null));
   }
@@ -612,7 +617,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   }
   const lootLine = (r) => {
     const n = r.loot.items?.length || 0;
-    return h('div', { class: 'tac-gold' }, h('span', { class: 'coin' }), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
+    return h('div', { class: 'tac-gold sack' }, icoOr('goldsack', h('span', { class: 'coin' }), 'sack-ico'), h('b', {}, `${r.loot.gold} Gold${n ? ` + ${n} ${n > 1 ? 'Teile' : 'Teil'}` : ''}`), h('small', {}, 'kommen mit nach Hause'));
   };
   const firstLine = (r) => (r.firstClear ? h('div', { class: 'tac-first' },
     h('b', {}, `🏆 Erstsieg-Bonus: +${r.firstClear.gold} Gold`), h('small', {}, `und ein episches Teil${r.firstClear.material ? ` + ${WD.materialDef(r.firstClear.material).icon} ${WD.materialDef(r.firstClear.material).name}` : ''} – liegt schon in der Tasche`), itemChip(r.firstClear.item)) : null);
@@ -734,7 +739,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       if (busy > 0) return h('div');
       const res = r.result;
       if (res.kind === 'rest') return h('div', { class: 'tac-panel' },
-        picCard('🔥', 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
+        picCard(icoOr('rast', '🔥', 'pic-ico'), 'Ausgeruht', 'Alle sind geheilt und wieder bei Kräften.', 'rest'), speaker(r, TAC_LINES.rest),
         btns(big('Weiter', () => leaveRoom(r))));
       if (res.kind === 'chest') return h('div', { class: 'tac-panel' },
         h('p', { class: 'tac-lead' }, h('b', {}, '🎁 Truhe geöffnet!')), lootTiles(res), ...gains(r, { ...res, item: null }),
@@ -759,21 +764,21 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     }
     if (r.phase === 'ready') return readyPanel(r, big);
     if (r.phase === 'chest') return h('div', { class: 'tac-panel' },
-      picCard('🎁', def.name, 'Eine alte Truhe. Darin: Gold, Vorräte für diesen Lauf und vielleicht ein Fundstück.', 'chest'),
+      picCard(icoOr('truhe', '🎁', 'pic-ico'), def.name, 'Eine alte Truhe. Darin: Gold, Vorräte für diesen Lauf und vielleicht ein Fundstück.', 'chest'),
       h('div', { class: 'tac-tiles maybe' }, ['gold', ...Object.keys(TAC_SUPPLIES)].map((k) => h('div', { class: 'tac-tile' }, supplyIcon(k, 32), h('small', {}, k === 'gold' ? 'Gold' : TAC_SUPPLIES[k].name)))),
       btns(big('Truhe öffnen', () => play(T.claimChest(r)))));
     if (r.phase === 'rest') return h('div', { class: 'tac-panel' },
-      picCard('🔥', def.name, `Rasten heilt alle um ${Math.round(TAC.restHeal * 100)} % und weckt Gefallene auf.`, 'rest'), speaker(r, TAC_LINES.rest),
+      picCard(icoOr('rast', '🔥', 'pic-ico'), def.name, `Rasten heilt alle um ${Math.round(TAC.restHeal * 100)} % und weckt Gefallene auf.`, 'rest'), speaker(r, TAC_LINES.rest),
       btns(big('Rasten', () => play(T.rest(r)))));
     if (r.phase === 'event') {
       const ev = T.eventDef(r), evKey = def.event;
       if (r.eventResult) return h('div', { class: 'tac-panel' },
-        picCard(ev.icon || '❓', `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event ' + (r.eventResult.good ? 'good' : 'bad')),
+        picCard(evArt(ev), `${ev.title}: ${r.eventResult.option}`, r.eventResult.text, 'event ' + (r.eventResult.good ? 'good' : 'bad')),
         r.eventResult.fx ? h('div', { class: 'tac-fx' }, r.eventResult.fx.map((f) => h('div', { class: 'tac-fxrow' + (f.icon === '💥' ? ' bad' : f.icon === '·' ? ' none' : '') }, h('span', {}, f.icon), h('b', {}, f.text)))) : null,
         r.eventResult.secretText ? h('p', { class: 'tac-secret' }, h('b', {}, `📖 Über ${ENEMIES[T.bossKey(r)].name}: `), r.eventResult.secretText) : null,
         btns(big('Weiter', () => leaveRoom(r))));
       return h('div', { class: 'tac-panel' },
-        picCard(ev.icon || '❓', ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
+        picCard(evArt(ev), ev.title, ev.text, 'event'), speaker(r, TAC_LINES.events[evKey]),
         h('div', { class: 'tac-opts' }, ev.options.map((o, i) => (T.optionShown(r, o) ? optBtn(r, o, i) : null))));
     }
     if (['won', 'lost', 'retreat'].includes(r.phase)) {
@@ -781,7 +786,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
       settleRun(r);
       const summary = h('p', { class: 'muted small tac-sum' }, `${s.kills} Gegner besiegt · ${s.rounds} Runden · ${s.falls}× gefallen`);
       if (r.phase === 'won') return h('div', { class: 'tac-panel' },
-        picCard('👑', 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
+        picCard(icoOr('erfolg', '👑', 'pic-ico'), 'Sieg!', T.areaDef(r).won + (r.opened ? ` Auf der Karte wartet ein neues Gebiet: ${T.areaDef(r.opened).name}.` : ''), 'victory'),
         lootLine(r), firstLine(r), ...gains(r, r.result || {}), injLine(r), summary, speaker(r, TAC_LINES.bossByArea?.[r.area] || TAC_LINES.boss), btns(big('Heimkehren', finishRun), againBtn(r)));
       if (r.phase === 'lost') return h('div', { class: 'tac-panel' },
         picCard('💤', 'Niederlage', `Die Gruppe ist erschöpft und kehrt um. Die Beute (${r.loot.gold} Gold${r.loot.items?.length ? ` und ${r.loot.items.length} Ausrüstung` : ''}) bleibt zurück. Die gesammelte Erfahrung behaltet ihr.`, 'lost'),

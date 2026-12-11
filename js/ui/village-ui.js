@@ -4,7 +4,7 @@ import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import { ART_ICONS } from '../config/art.js';
-import { ico, icoOr } from './ico.js';
+import { ico, icoOr, hasIco } from './ico.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -317,7 +317,14 @@ export function createVillageUI({ getState, persist, rerender }) {
   const onPlot = (s, k) => (k.startsWith('plot') ? (s.village.built || [])[+k[4]] || null : k);
   const canvas = h('canvas', { class: 'vl-canvas' });
   const plates = Object.fromEntries(ORDER.map((k) => [k, h('button', { class: 'vl-plate', onClick: () => openBuilding(onPlot(getState(), k) || k) },
-    h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
+    h('b', {}, h('img', { class: 'vl-pico', alt: '', hidden: true }), h('span', {}, '')), h('small', {}, ''), h('i', { class: 'vl-badge' }))]));
+  // Schild-Titel: gemaltes Symbol, falls vorhanden, sonst Emoji
+  const PLATE_ICO = { taverne: 'bierkrug', truhe: 'truhe', kraeuter: 'kraeuter' };
+  function plateTitle(p, emoji, name, key) {
+    const img = p.querySelector('.vl-pico'), n = PLATE_ICO[key], has = n && hasIco(n);
+    img.hidden = !has; if (has && !img.src.endsWith(`/${n}.png`)) img.src = `./assets/icons/${n}.png`;
+    setText(p.querySelector('b > span'), has ? name : `${emoji} ${name}`);
+  }
   const epochPlate = h('button', { class: 'vl-plate vl-epoch', onClick: () => openBuilding('epoch') }, h('b', {}, ''), h('small', {}, ''), h('i', { class: 'vl-badge' }));
   const sceneEl = h('div', { class: 'vl-scene' }, canvas, epochPlate, ...Object.values(plates));
   const banner = h('canvas', { class: 'vl-banner' });
@@ -373,7 +380,7 @@ export function createVillageUI({ getState, persist, rerender }) {
         const i = +k[4], locked = i >= VL.plots(s), hide = locked && i >= (VL.nextEpoch(s)?.plots ?? 0);
         p.hidden = hide; if (hide) continue;
         items.push({ spot: k, k: 'plot', lvl: 0, o: { locked, ready: !locked } });
-        setText(p.querySelector('b'), locked ? '🔒 Bauplatz' : '🏗️ Bauplatz');
+        plateTitle(p, locked ? '🔒' : '🏗️', 'Bauplatz');
         setText(p.querySelector('small'), locked ? `ab der ${TAC_EPOCHS.find((e) => e.plots > i).name}` : 'frei');
         setText(p.querySelector('i'), locked ? '' : '!'); p.classList.toggle('alert', !locked); p.classList.remove('canup'); p.classList.toggle('locked', locked);
         continue;
@@ -381,7 +388,7 @@ export function createVillageUI({ getState, persist, rerender }) {
       p.classList.remove('locked'); p.hidden = false;
       items.push({ spot: k, k: b, lvl: VL.level(s, b), o: looks(s, b, now) });
       const [, badge] = status(s, b, now);
-      setText(p.querySelector('b'), `${B(b).icon} ${B(b).name}`);
+      plateTitle(p, B(b).icon, B(b).name, b);
       setText(p.querySelector('small'), `Stufe ${VL.level(s, b)}`);
       const c = VL.upgradeCost(s, b), canUp = c != null && s.gold >= c;
       setText(p.querySelector('i'), badge || (canUp ? '⬆' : '')); p.classList.toggle('alert', !!badge); p.classList.toggle('canup', !badge && canUp);

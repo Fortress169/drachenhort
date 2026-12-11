@@ -405,7 +405,7 @@ export const TAC_RUN = {
 export const TAC_AREAS = {
   1: { name: 'Goblin-Höhlen', short: 'die Höhlen', level: '1–3', power: 280, scale: { hp: 1, dmg: 1 }, reward: 1, xp: 1,
     entry: TAC_RUN.entry, fights: TAC_RUN.fights, elites: TAC_RUN.elites, boss: TAC_RUN.boss, names: TAC_RUN.names,
-    events: ['kritzeleien', 'goblin', 'pilze', 'lore', 'wuerfel', 'tropfstein', 'schrein', 'bruecke'],
+    events: ['kritzeleien', 'goblin', 'pilze', 'lore', 'wuerfel', 'tropfstein', 'steinschlag', 'schrein', 'bruecke'],
     won: 'Brockenbauch ist besiegt, die Goblin-Höhlen sind frei.' },
   2: { name: 'Nebelfriedhof', short: 'den Friedhof', level: '3–5', power: 440, scale: { hp: 1.25, dmg: 1.15 }, reward: 1.5, xp: 1.8,
     entry: ['klapperskelett', 'klapperskelett', 'irrlicht'],
@@ -425,7 +425,7 @@ export const TAC_AREAS = {
     boss: ['rasselbein', 'klapperskelett', 'skelettBogner'],
     names: { fight: ['Moosige Gräber', 'Knochenacker', 'Verfallene Kapelle', 'Nebelpfad', 'Alte Gruft'], elite: ['Mausoleum', 'Glockenturm', 'Beinhaus'],
              chest: ['Vergessenes Grab', 'Opferstock'], rest: ['Laternenschein', 'Stille Kapelle'], event: ['Flüsternder Stein', 'Nebelbank'], boss: ['Rasselbeins Thron'] },
-    events: ['grabstein', 'gruft', 'nebel', 'geist', 'irrlicht', 'totengraeber', 'schrein', 'bruecke'],
+    events: ['grabstein', 'gruft', 'nebel', 'geist', 'irrlicht', 'totengraeber', 'gebeine', 'schrein', 'bruecke'],
     won: 'Rasselbein ist besiegt, der Nebel über dem Friedhof lichtet sich.' },
   3: { name: 'Ork-Steppe', short: 'die Steppe', level: '5–7', power: 570, scale: { hp: 1.5, dmg: 1.38 }, reward: 2.1, xp: 3,
     entry: ['orkRaufbold', 'wargReiter', 'wargReiter'],
@@ -789,6 +789,28 @@ export const TAC_EVENTS = {
       { label: 'Baden', outcomes: [{ p: 1, text: 'Wohlig warm. Alle kommen wieder zu Kräften.', heal: 0.35 }] },
       { label: 'Feuerbeeren pflücken', outcomes: [{ p: 1, text: 'Daraus wird ein Feuertrank. Gegen Eis genau das Richtige.', supply: { feuertrank: 1 } }] },
       { hero: 'fizzwick', label: 'Fizzwick braut Feuertränke', outcomes: [{ p: 1, text: 'Beeren, Quellwasser, ein Zauberspruch – zwei Feuertränke dampfen in den Flaschen.', supply: { feuertrank: 2 } }] },
+    ],
+  },
+  steinschlag: {
+    title: 'Ein verschütteter Gang', icon: '🪨', prop: 'geroell',
+    text: 'Ein Steinschlag versperrt den Gang. Zwischen den Brocken glitzert etwas.',
+    options: [
+      { label: 'Brocken wegräumen', outcomes: [
+        { p: 0.65, text: 'Unter den Steinen liegt ein verlorener Goldbeutel.', gold: 20 },
+        { p: 0.35, text: 'Es rumpelt nach – ein paar Steine treffen euch.', dmg: 0.12 } ] },
+      { label: 'Durch den Seitenspalt', outcomes: [{ p: 1, text: 'Eng und staubig, aber ihr kommt durch.' }] },
+      { hero: 'bruno', label: 'Bruno stemmt den Brocken weg', outcomes: [{ p: 1, text: 'Bruno hebt den größten Stein, als wäre er ein Kissen. Darunter: Gold und ein Verband.', gold: 20, supply: { verband: 1 } }] },
+    ],
+  },
+  gebeine: {
+    title: 'Alte Gebeine', icon: '🦴', prop: 'knochen',
+    text: 'Am Wegrand liegen die Knochen eines Ritters. Sein verbeulter Schild glänzt noch.',
+    options: [
+      { label: 'Den Schild anheben', outcomes: [
+        { p: 0.5, text: 'Unter dem Schild liegt sein Geldbeutel. Er braucht ihn nicht mehr.', gold: 20 },
+        { p: 0.5, text: 'Die Knochen klappern empört und schlagen nach euch!', dmg: 0.15 } ] },
+      { label: 'Ein kurzes Gebet', outcomes: [{ p: 1, text: 'Ein warmer Hauch zieht vorbei. Alle fühlen sich leichter.', heal: 0.15 }] },
+      { hero: 'sela', label: 'Sela segnet den Ritter', outcomes: [{ p: 1, text: 'Der Ritter findet Ruhe. Zum Dank leuchtet sein Schild auf – alle werden zäher.', heal: 0.2, maxHp: 5 }] },
     ],
   },
   spalte: {

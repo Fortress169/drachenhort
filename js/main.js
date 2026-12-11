@@ -58,6 +58,7 @@ function render(keepScroll = false) {
   for (const b of tabbar.querySelectorAll('button')) b.classList.toggle('active', b.dataset.tab === tab);
   const scene = (tab === 'dorf' && villageUI.isScene()) || tab === 'karte';
   panel.classList.toggle('panel-home', tab === 'abenteuer' || scene);
+  panel.dataset.tab = tab;
   panel.replaceChildren(tab === 'abenteuer' ? home.el : scene ? (tab === 'karte' ? worldMap.sceneEl : villageUI.sceneEl) : h('div', { class: 'tab' }, ...TABS[tab]()));
   home.refresh();
   panel.scrollTop = keepScroll ? top : 0;

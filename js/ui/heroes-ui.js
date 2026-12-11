@@ -281,12 +281,12 @@ export function createHeroUI({ getState, persist, rerender }) {
       Object.keys(TAC_MATERIALS).some((k) => s.materials?.[k]) ? h('div', { class: 'card' }, h('h3', {}, '🌟 Besondere Materialien'),
         Object.entries(TAC_MATERIALS).filter(([k]) => s.materials?.[k]).map(([k, m]) => h('div', { class: 'mat-row' },
           h('span', { class: 'mat-ico' }, m.icon), h('div', {}, h('b', {}, `${m.name} × ${s.materials[k]}`), h('small', { class: 'muted' }, 'für die Entwicklung'))))) : null,
-      h('div', { class: 'card' }, h('h3', {}, `🎒 Ausrüstung (${items.length})`),
+      h('div', { class: 'card' + (items.length ? '' : ' bag-empty') }, h('h3', {}, icoOr('tasche', '🎒', 'h3-ico'), ` Ausrüstung (${items.length})`),
         up.size || junk.length ? h('div', { class: 'bag-actions' },
           up.size ? h('button', { class: 'btn btn-primary btn-small', onClick: () => { const n = H.equipBest(s, [...s.party, ...H.roster(s).filter((id) => !s.party.includes(id))]); toast(`✨ ${n} ${n === 1 ? 'Teil' : 'Teile'} angelegt`); done(); } }, `✨ Bestes anlegen (${up.size})`) : null,
           junk.length ? h('button', { class: 'btn btn-secondary btn-small', onClick: () => sellJunk(junk) }, `🧹 Schlechtere verkaufen (${junk.length})`) : null) : null,
         items.length ? h('div', { class: 'bag-grid' }, items.map((it) => h('div', { class: 'bag-cell' }, itemChip(it, { up: up.has(it.id), onClick: () => itemInfo(it) }))))
-          : h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer.'),
+          : h('div', { class: 'bag-empty-art' }, icoOr('tasche', '🎒', 'bag-empty-ico'), h('p', { class: 'muted small' }, worn ? 'Alles ist angelegt.' : 'Noch leer – Teile findest du in Läufen.')),
       ),
     ];
   }

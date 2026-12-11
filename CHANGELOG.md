@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.45.0
+- Ereignis-, Truhen- und Rast-Karten zeigen das gemalte Bild statt Emoji und füllen den Platz bis unter die Szene (Wahl bleibt unten).
+- Helden- und Tasche-Seite auf zartem Dorf-Hintergrund, leere Tasche mit Rucksack-Bild.
+- Dorf: Brunnen am Teich (Dorf + Stadt), Schilder mit gemalten Symbolen (Taverne, Kräuterhütte, Schatztruhe).
+- Beute am Ende eines Laufs mit Goldsack.
+- Neue Ereignisse: „Ein verschütteter Gang“ (Höhlen, Geröll) und „Alte Gebeine“ (Friedhof, Knochen).
+
 ## 0.44.2
 - Schneehang und Eisspalte neu gezeichnet: freistehend, nicht mehr abgeschnitten.
 

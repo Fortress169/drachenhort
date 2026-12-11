@@ -67,6 +67,17 @@ function sparkle(ctx, t, x, y, r, rgb) {
   }
 }
 
+// Deko ohne Funktion (Anteil von Bildbreite/-höhe, w = Breite)
+const DECOR = [{ id: 'bauplatz', pose: 'brunnen', x: 0.6, y: 0.775, w: 0.15, maxEpoch: 1 }]; // Burg-Bild hat schon einen Brunnen
+function drawDecor(ctx, L, d, t) {
+  const b = artBox(d.id, d.pose); if (!b) return;
+  const x = L.ox + d.x * L.iw * L.s, y = L.oy + d.y * L.ih * L.s, k = (d.w * L.iw * L.s) / (b.r - b.l);
+  ctx.fillStyle = 'rgba(40,52,30,.22)'; ctx.beginPath(); ctx.ellipse(x, y - 2, (b.r - b.l) * k * 0.45, (b.r - b.l) * k * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+  place(ctx, d.id, d.pose, x, y, k);
+  // ab und zu glitzert das Wasser
+  if (Math.sin(t * 0.9) > 0.6) sparkle(ctx, t * 0.6, x, y + b.t * k * 0.45, -b.t * k * 0.35, '200,235,255');
+}
+
 // Ganze Dorfszene: Hintergrund + Gebäude/Bauplätze. items: [{ spot, k, lvl, o }]. Gibt die Abbildung zurück.
 export function drawVillage(ctx, W, H, t, epoch, items) {
   const L = drawVillageBack(ctx, W, H, epoch);
@@ -74,7 +85,10 @@ export function drawVillage(ctx, W, H, t, epoch, items) {
   // Aushang am Weg neben der Taverne
   const ab = artBox('bauplatz', 'aushang');
   if (ab) place(ctx, 'bauplatz', 'aushang', L.ox + 0.46 * L.iw * L.s, L.oy + 0.335 * L.ih * L.s, (0.1 * L.iw * L.s) / (ab.r - ab.l));
-  for (const it of [...items].sort((a, b) => SPOTS[a.spot].y - SPOTS[b.spot].y)) {
+  // Gebäude und Deko von hinten nach vorne
+  const all = [...items.map((it) => ({ y: SPOTS[it.spot].y, it })), ...DECOR.filter((d) => !d.maxEpoch || epoch <= d.maxEpoch).map((d) => ({ y: d.y, d }))];
+  for (const { it, d } of all.sort((a, b) => a.y - b.y)) {
+    if (d) { drawDecor(ctx, L, d, t); continue; }
     const [x, y] = spotXY(L, it.spot);
     drawHouse(ctx, it.k, it.lvl, x, y, maxW, maxH, t + SPOTS[it.spot].x * 3, it.o);
   }
