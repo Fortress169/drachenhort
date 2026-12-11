@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.3
+- Popup-Fenster im Lauf: Erklärungen (lange drücken, Gegner/Helden antippen) und Ergebnisse (Sieg, Niederlage, Umkehr, Ereignis-Ausgang) erscheinen über der Szene; Knöpfe bleiben im Fenster immer sichtbar.
+- Info-Zeile im Kampf hat eine feste Höhe (Titel + max. 2 Zeilen), kürzere Warn-/Eispanzer-Texte; die Aktions-Knöpfe werden nicht mehr gequetscht.
+- Reihenfolge-Leiste behält ihren Platz, das Kampfbild bleibt an derselben Stelle.
+
 ## 0.31.2
 - Kampfbild bleibt immer gleich groß: Info-Texte und Knöpfe verschieben die Szene nicht mehr (langer Text scrollt im Info-Kasten).
 

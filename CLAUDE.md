@@ -150,6 +150,7 @@ Klassische Fantasy-Welt mit Drachen, Goblins, Skeletten und Magie.
 - v0.31.0 Grafik-Test: js/ui/art.js (hasArt/drawArt/drawBackArt, weißer Treffer-Blitz, Atmen), Haken in drawHero/drawEnemy (Posen ruhe/angriff/getroffen/boden bzw. ausholen bei charging), area-bg nutzt Bild, Schalter s.settings.oldArt. Wartet auf Feedback.
 - Feedback v0.31.0: Grafik passt; Helden im Menü abgeschnitten; Animationen schlecht/zu schnell; Menüs/Drumherum optisch später; Brockenbauch-Kampf zu eng. → v0.31.1 Heldenmenü-Einpassung (artBox), Animationen (anim(): Ausholen/Sprung/Halten, HIT_AT 0.2, Funken, Hieb-Bogen, Wackeln), Boss-Platz (lineX). Wartet auf Feedback.
 - v0.31.2 Kampfbild feste Höhe (Wunsch: Bild sprang bei Info-Texten): resize() setzt .tac-scene auf 42 % der Höhe (230–420 px), Info scrollt (max 34 %), Knöpfe nehmen den Rest. Nutzer will wenige Info-Texte.
+- v0.31.3 Popup (Wunsch: Info-Texte und Kampf-Zusammenfassung als Fenster, Knöpfe nicht quetschen): tactics-ui popEl (.tac-pop tip = Erklärung, Antippen schließt; .tac-pop sheet = won/lost/retreat/eventResult, sticky Knopfzeile), Variable tip (describe/actionInfo), Info-Zeile fest 76 px.
 - Simulation v0.11 (30-Min-Sessions, mit Feuer): Grunzbart ~2 h, Brockenbauch ~14 h, Rasselbein ~23 h, Grimmzahn ~34 h, Glitzerkralle ~53 h (ohne Feuer ~71 h).
 - Feedback zum Tempo: „grundsätzlich in Ordnung, aber auf Dauer fehlt Spieltiefe“ → Spieltiefe ist Schwerpunkt der nächsten Phase(n).
 - Simulation (30-Min-Sessions): Grimmzahn ~29–33 h, Glitzerkralle ~48–54 h (Frostgipfel etwas länger als die anderen Gebiete).
