@@ -1397,3 +1397,12 @@ img.tab-ico { width: 32px; height: 32px; object-fit: contain; display: block; ma
 .merc-pic .ico.face, .mc-pic .ico.face { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .mc-pic { overflow: hidden; }
 .mc-tal .ico { width: 18px; height: 18px; vertical-align: -4px; }
+/* Gemalte Symbole in Listen */
+.item-ico .ico { width: 34px; height: 34px; }
+.item-chip.small .item-ico .ico { width: 26px; height: 26px; }
+.skill-ico .ico { width: 30px; height: 30px; }
+.mis-ico .ico { width: 30px; height: 30px; }
+.tac-bagrow .ico.in-text, .trait-card .ico.in-text { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+.tac-small .ico.in-text { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+.item-chip.empty .item-ico .ico { opacity: .35; filter: grayscale(1); }
+.trait-card h3 .ico.in-text { margin-right: 6px; }

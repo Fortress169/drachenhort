@@ -10,7 +10,7 @@ import { artBox } from './art.js';
 import { effectText, rankDiff } from './skill-text.js';
 import { HERO_COLORS, avatar } from './widgets.js';
 import { h } from './dom.js';
-import { ico } from './ico.js';
+import { ico, icoOr, actIco, itemIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROLE = { bruno: 'Krieger · hält vorne', wren: 'Bogenschützin · trifft weit', fizzwick: 'Magier · Elemente', sela: 'Klerikerin · heilt', nyx: 'Schurkin · Gift und Krits', theo: 'Paladin · schützt', linde: 'Druidin · Ranken und Bär', pip: 'Barde · Lieder' };
@@ -38,10 +38,11 @@ function figure(id, size, { down = false, form } = {}) {
   c.getContext('2d').drawImage(figCache[key], 0, 0);
   return c;
 }
+const EMPTY_ICO = { waffe: 'i-kurzschwert', helm: 'i-lederkappe', ruestung: 'i-lederwams', amulett: 'i-amulett' };
 export function itemChip(it, { onClick, small = false, up = false } = {}) {
   const R = TAC_ITEMS.rarities[it.rarity];
   return h('button', { class: 'item-chip' + (small ? ' small' : ''), style: `--rc:${R.color}`, onClick }, up ? h('i', { class: 'item-up' }, '⬆') : null,
-    h('span', { class: 'item-ico' }, TAC_ITEMS.slots[it.slot].icon), h('span', { class: 'item-txt' }, h('b', {}, it.name), h('small', {}, `${R.name} · St. ${reqLevel(it)}`)));
+    h('span', { class: 'item-ico' }, itemIco(it, TAC_ITEMS.slots[it.slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, it.name), h('small', {}, `${R.name} · St. ${reqLevel(it)}`)));
 }
 
 export function createHeroUI({ getState, persist, rerender }) {
@@ -98,9 +99,9 @@ export function createHeroUI({ getState, persist, rerender }) {
         const it = H.equipped(s, id)[k];
         return it ? h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name), itemChip(it, { onClick: () => pickItem(id, slot) }))
           : h('div', { class: 'eq-cell' }, h('small', {}, TAC_ITEMS.slots[slot].name),
-            h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, TAC_ITEMS.slots[slot].icon), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
+            h('button', { class: 'item-chip empty', onClick: () => pickItem(id, slot) }, h('span', { class: 'item-ico' }, icoOr(EMPTY_ICO[slot], TAC_ITEMS.slots[slot].icon)), h('span', { class: 'item-txt' }, h('b', {}, 'leer'), h('small', {}, freeCount(id, slot)))));
       }))),
-      h('div', { class: 'card trait-card' }, h('h3', {}, `${TAC_TRAITS[id].icon} Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
+      h('div', { class: 'card trait-card' }, h('h3', {}, icoOr('t-' + id, TAC_TRAITS[id].icon, 'in-text'), ` Eigenheit: ${TAC_TRAITS[id].name}`), h('p', { class: 'small' }, TAC_TRAITS[id].text)),
       h('div', { class: 'card' }, h('h3', {}, 'Fähigkeiten', H.freePoints(s, id) > 0 ? h('span', { class: 'pill pts' }, `${H.freePoints(s, id)} Punkt${H.freePoints(s, id) > 1 ? 'e' : ''} frei`) : null),
         H.actions(s, id).map((a) => skillRow(id, a))),
     ];
@@ -116,7 +117,7 @@ export function createHeroUI({ getState, persist, rerender }) {
     const s = getState(), d = TAC_ACTIONS[a], r = H.rank(s, id, a), mr = H.maxRankOf(a), canUp = H.freePoints(s, id) > 0 && r < mr;
     // Kompakt: Name, Ränge, Wirkung. Antippen zeigt Beschreibung und nächsten Rang (beim Verteilen immer sichtbar).
     const more = openSkills.has(a);
-    return h('div', { class: 'skill-row' + (d.master ? ' master' : '') + (more ? ' open' : ''), onClick: (e) => { if (e.target.closest('.skill-plus')) return; openSkills[more ? 'delete' : 'add'](a); rerender(); } }, h('span', { class: 'skill-ico' }, d.icon),
+    return h('div', { class: 'skill-row' + (d.master ? ' master' : '') + (more ? ' open' : ''), onClick: (e) => { if (e.target.closest('.skill-plus')) return; openSkills[more ? 'delete' : 'add'](a); rerender(); } }, h('span', { class: 'skill-ico' }, actIco(a, d.icon)),
       h('div', {}, h('b', {}, d.name, ' ', h('span', { class: 'pips' }, '●'.repeat(r) + '○'.repeat(mr - r)), d.master ? h('span', { class: 'pill master-pill' }, '✦ Meister') : null),
         more ? h('small', {}, d.desc) : null, h('small', { class: 'skill-now' }, effectText(a, r, H.stats(s, id).dmg)),
         more || canUp ? (r < mr ? h('small', { class: 'rank-bonus' }, `Rang ${r + 1}: ` + diffText(id, a, r)) : h('small', { class: 'rank-bonus' }, 'Höchster Rang erreicht')) : null),

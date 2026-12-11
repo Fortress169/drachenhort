@@ -1,5 +1,6 @@
 // Gezeichnete Symbole für die Kampfszene (statt Emojis): Zustände über den Köpfen und Absichten der Gegner.
 // Einheitlicher Stil: runde Plakette in Zustandsfarbe, dunkler Rand, helles Symbol.
+import { ico, hasIco, drawIco, supIco } from './ico.js';
 const INK = '#2B2133', W = '#FFF8EC';
 
 // Zustand → [Hintergrund, Symbol]
@@ -95,6 +96,7 @@ export function drawGlyph(ctx, kind, x, y, r, color) {
 // ---------- Vorräte (Tränke, Verband) und Gold als kleine Bilder ----------
 const SUPPLY_LOOK = { heiltrank: ['#E0505A', '#FF9AA0'], feuertrank: ['#F08A2E', '#FFD27A'], frosttrank: ['#4F9BD9', '#BFE6F5'] };
 export function drawSupply(ctx, kind, x, y, s) {
+  if (hasIco(supIco(kind)) && drawIco(ctx, supIco(kind), x, y, s * 1.1)) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 32, s / 32); ctx.lineJoin = 'round';
   ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
   if (kind === 'gold') {
@@ -124,7 +126,7 @@ export function iconCanvas(px, draw) {
   c.width = c.height = Math.round(px * d); c.style.width = c.style.height = px + 'px'; c.className = 'ico-cv';
   const g = c.getContext('2d'); g.scale(d, d); draw(g, px); return c;
 }
-export const supplyIcon = (kind, px = 32) => iconCanvas(px, (g, p) => drawSupply(g, kind, p / 2, p / 2 + 1, p * 0.95));
+export const supplyIcon = (kind, px = 32) => hasIco(supIco(kind)) ? Object.assign(ico(supIco(kind), 'sup'), { style: `width:${px}px;height:${px}px` }) : iconCanvas(px, (g, p) => drawSupply(g, kind, p / 2, p / 2 + 1, p * 0.95));
 export const badgeIcon = (status, n = 0, px = 22) => iconCanvas(px, (g, p) => drawStatusBadge(g, status, p / 2, p / 2, p * 0.4, n));
 export const glyphIcon = (kind, color, px = 22) => iconCanvas(px, (g, p) => {
   g.fillStyle = '#FBF3E0'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.roundRect(1, 2, p - 2, p - 4, 6); g.fill(); g.stroke();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0
+- 81 gemalte Symbole: Vorräte, Ausrüstung (jedes Teil eigenes Bild), alle Fähigkeiten von Bruno bis Pip, Meisterfähigkeiten-Teil, Eigenheiten, Missionsarten.
+- Neues App-Symbol (Drache auf dem Goldhort).
+- Kampf-Knöpfe, Heldenseite, Tasche, Rucksack und Taverne zeigen die Bilder; fehlende bleiben Emoji (ico.js icoOr/actIco/itemIco).
+
 ## 0.39.3
 - Söldner-Porträts vorbereitet: jeder Söldner bekommt ein festes Gesicht (1–9 je Talent, möglichst nicht doppelt). Sobald die Bilder da sind, ersetzen sie die Emojis.
 - tools/sprites.py: Blätter merc-<talent> (3×3) und sym-taverne (Talent-Symbole), art.js listet vorhandene Symbole (ART_ICONS).

@@ -4,7 +4,7 @@ import { ENEMIES } from '../config/content.js';
 import { HEROES } from '../config/content.js';
 import * as VL from '../game/village.js';
 import { ART_ICONS } from '../config/art.js';
-import { ico } from './ico.js';
+import { ico, icoOr } from './ico.js';
 import * as H from '../game/heroes.js';
 import { avatar } from './widgets.js';
 import { h, setText } from './dom.js';
@@ -77,7 +77,9 @@ export function createVillageUI({ getState, persist, rerender }) {
   const whoName = (s, who) => (HEROES[who] ? HEROES[who].name : VL.workerName(s, who));
   // Porträt-Bild, solange es noch keins gibt: Emoji
   const face = (m) => { const n = `merc-${m.talent}-${m.face}`; return ART_ICONS.includes(n) ? ico(n, 'face') : MR.pics[m.pic || 0]; };
-  const talIco = (t, key) => (ART_ICONS.includes('tal-' + key) ? ico('tal-' + key) : t?.icon || '');
+  const TAL_ALT = { kraeuter: 'm-kraeuter', feilscher: 'goldsack', spuren: 'm-jagd' };
+  const talIco = (t, key) => icoOr(ART_ICONS.includes('tal-' + key) ? 'tal-' + key : TAL_ALT[key] || '', t?.icon || '');
+  const kindIco = (k) => icoOr('m-' + k, V.mission.kinds[k].icon);
   const mercPic = (m) => h('span', { class: 'merc-pic' }, face(m));
   const whoPic = (s, who) => (HEROES[who] ? avatar(who, 30) : mercPic(VL.merc(s, who) || {}));
   const rewardText = (rw) => [rw.gold ? `${rw.gold} Gold` : '', rw.herbs ? `${rw.herbs} Kräuter` : '', rw.itemChance ? `${Math.round(rw.itemChance * 100)} % Teil` : '',
@@ -96,7 +98,7 @@ export function createVillageUI({ getState, persist, rerender }) {
     const free = VL.freeWorkers(s), full = m.active.length >= slots;
     const offers = m.offers.map((o) => {
       const K = V.mission.kinds[o.kind], rw = VL.missionReward(s, o, null), need = VL.missionNeed(o);
-      return h('div', { class: 'mis-row offer' }, h('span', { class: 'mis-ico' }, K.icon),
+      return h('div', { class: 'mis-row offer' }, h('span', { class: 'mis-ico' }, kindIco(o.kind)),
         h('div', {}, h('b', {}, VL.missionName(o)),
           h('small', {}, `${AREA_ICO[o.area || 1]} ${TAC_AREAS[o.area || 1].name} · ${o.hours} Std.${need > 1 ? ` · ab Stufe ${need}` : ''}`),
           h('small', {}, `ab ${rewardText(rw)}`)),

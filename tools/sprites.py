@@ -72,13 +72,22 @@ ICONS = {
   'sym-leiste': ['dorf', 'karte', 'abenteuer', 'helden', 'tasche', 'staerke', 'erfahrung', 'einstellungen', 'aufgaben'],
   'sym-karte': ['kampf', 'elite', 'truhe', 'rast', 'ereignis', 'boss', 'gold', 'kraeuter', 'glutschuppe'],
   'sym-werte': ['lp', 'schaden', 'krit', 'schutz', 'tempo', 'aufsteigen', 'angeschlagen', 'steckbrief', 'erfolg'],
-  'sym-taverne': ['tal-kraeuter', 'tal-feilscher', 'tal-spuren', 'tal-flink', 'tal-glueck', 'soeldner', 'auftrag', 'neue-gesichter', 'stufe'],
+  'sym-taverne': ['tal-kraeuter', 'tal-feilscher', 'tal-spuren', 'tal-flink', 'tal-glueck', 'bierkrug', 'auftrag', 'neue-gesichter', 'stufe'],
+  'sym-vorrat': ['s-heiltrank', 's-feuertrank', 's-frosttrank', 's-verband', 'm-kraeuter', 'm-handel', 'm-jagd', 'soeldner', 'goldsack'],
+  'sym-ruestung': ['i-lederkappe', 'i-eisenhelm', 'i-hoernerhelm', 'i-lederwams', 'i-kettenhemd', 'i-schuppenpanzer', 'i-gluecksbringer', 'i-amulett', 'i-talisman'],
+  'sym-waffen1': ['i-kurzschwert', 'i-breitschwert', 'i-jagdbogen', 'i-langbogen', 'i-zauberstab', 'i-kristallstab', 'i-streitkolben', 'i-lichtkolben', 'schmiede-plus'],
+  'sym-waffen2': ['i-dolche', 'i-schattenklingen', 'i-streithammer', 'i-sonnenhammer', 'i-wurzelstab', 'i-bluetenstab', 'i-laute', 'i-silberlaute', 'neu-verteilen'],
+  'sym-skill1': ['a-hieb', 'a-schildstoss', 'a-wirbelhieb', 'a-eiserner', 'a-schuss', 'a-doppelschuss', 'a-pfeilregen', 'a-adlerauge', 'a-tauschen'],
+  'sym-skill2': ['a-funke', 'a-feuerball', 'a-frostnova', 'a-kettenblitz', 'a-kolben', 'a-heillicht', 'a-segen', 'a-laeuterung', 'a-passen'],
+  'sym-skill3': ['a-stich', 'a-giftklinge', 'a-schattenschritt', 'a-rauchbombe', 'a-lichthieb', 'a-schutzschild', 'a-richtspruch', 'a-weihe', 'kombo'],
+  'sym-skill4': ['a-dornen', 'a-ranken', 'a-sporen', 'a-baer', 'a-spottvers', 'a-schlaflied', 'a-kriegslied', 'a-mutmacher', 'duo'],
+  'sym-extra': ['a-schildwall', 'a-sturmpfeil', 'a-meteor', 'a-sonnenwunder', 'a-prankenhieb', 'a-bruellen', 't-bruno', 't-wren', 'heldenmodus'],
 }
 # Söldner-Porträts: ein Blatt je Talent, 9 Gesichter → merc-<talent>-1 … -9
 for _t in ('kraeuter', 'feilscher', 'spuren', 'flink', 'glueck'):
   ICONS['merc-' + _t] = ['merc-%s-%d' % (_t, i) for i in range(1, 10)]
 ICON_PX = 128
-NO_SPILL = {'kraeuter'}  # eigenes Grün auf grünem Blatt
+NO_SPILL = {'kraeuter', 'm-kraeuter', 't-wren', 'a-giftklinge'}  # eigenes Grün auf grünem Blatt
 
 
 def icons(path, names, out):
@@ -212,6 +221,15 @@ def main():
   for sid, names in ICONS.items():
     p = os.path.join(RAW, sid + '.webp')
     if os.path.exists(p): icons(p, names, ico)
+  app = os.path.join(RAW, 'app-icon.webp')   # App-Symbol → icons/ (Home-Bildschirm, Manifest)
+  if os.path.exists(app):
+    im = Image.open(app).convert('RGB'); idir = os.path.join(ROOT, 'icons')
+    for fn, px in (('icon-512.png', 512), ('icon-192.png', 192), ('apple-touch-icon.png', 180)):
+      im.resize((px, px), Image.LANCZOS).save(os.path.join(idir, fn), optimize=True)
+    bgc = tuple(int(v) for v in np.median(np.array(im)[:20, :20].reshape(-1, 3), 0))
+    mk = Image.new('RGB', (512, 512), bgc); mk.paste(im.resize((420, 420), Image.LANCZOS), (46, 46))
+    mk.save(os.path.join(idir, 'icon-maskable-512.png'), optimize=True)
+    print('app-icon')
   backs = {}
   for bid, (fn, ground) in BACKS.items():
     p = os.path.join(RAW, fn)

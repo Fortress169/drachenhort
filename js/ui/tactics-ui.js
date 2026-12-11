@@ -21,7 +21,7 @@ import { drawStatusBadge, STATUS_BADGE, drawGlyph, moveGlyph, drawSupply, supply
 import { avatar, HERO_COLORS } from './widgets.js';
 import { rewardText as roomReward } from './home.js';
 import { h, setText } from './dom.js';
-import { ico, drawIco, ROOM_ICO } from './ico.js';
+import { ico, drawIco, ROOM_ICO, actIco, icoOr, supIco } from './ico.js';
 import { openModal, toast } from './modal.js';
 
 const ROOM_ICON = Object.fromEntries(Object.entries(TAC_ROOMS).map(([k, v]) => [k, v.icon]));
@@ -477,8 +477,8 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
         const swapA = { id: 'tauschen', ...TAC_ACTIONS.tauschen, reason: '' }, passA = { id: 'passen', ...TAC_ACTIONS.passen, reason: '' };
         kids.push(h('div', { class: 'tac-row' },
           smallBtn(`🎒 Vorräte (${sup})`, sup ? () => { itemsOpen = true; selected = null; info = tip = null; ctrlKey = ''; } : null),
-          smallBtn('⇄ Tauschen', () => choose('tauschen', swapA), () => { tip = actionInfo(swapA); ctrlKey = ''; }, selected === 'tauschen'),
-          smallBtn('⏭ Abwarten', () => play(T.heroAct(r, 'passen', T.href(cur))), () => { tip = actionInfo(passA); ctrlKey = ''; })));
+          smallBtn([icoOr('a-tauschen', '⇄', 'in-text'), ' Tauschen'], () => choose('tauschen', swapA), () => { tip = actionInfo(swapA); ctrlKey = ''; }, selected === 'tauschen'),
+          smallBtn([icoOr('a-passen', '⏭', 'in-text'), ' Abwarten'], () => play(T.heroAct(r, 'passen', T.href(cur))), () => { tip = actionInfo(passA); ctrlKey = ''; })));
       } else if (heroTurn && itemsOpen) {
         kids.push(h('div', { class: 'tac-acts' }, Object.entries(TAC_SUPPLIES).map(([k2, s]) => {
           const n = r.supplies[k2] || 0;
@@ -496,7 +496,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
   function actBtn(a) {
     const sub = a.reason || (a.count !== undefined ? `noch ${a.count}` : a.element && a.element !== 'phys' ? ELEMENTS[a.element].name : a.from.length < 4 ? `Platz ${slots(a.from)}` : '');
     const b = h('button', { class: 'tac-act' + (selected === a.id ? ' sel' : '') + (a.reason ? ' off' : '') + (a.combo ? ' combo' : a.all ? ' combo all' : '') + (a.master ? ' master' : '') },
-      h('span', { class: 'tac-ico' }, a.icon), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub),
+      h('span', { class: 'tac-ico' }, a.id.startsWith('item:') ? icoOr(supIco(a.id.slice(5)), a.icon) : actIco(a.id, a.icon)), h('span', { class: 'tac-name' }, a.name), h('small', {}, sub),
       a.combo ? h('i', { class: 'tac-combo-badge' }, '⚡ Kombo') : a.all ? h('i', { class: 'tac-combo-badge' }, '🎵 auf alle') : null);
     pressable(b, () => choose(a.id, a), () => { tip = actionInfo(a, a.reason); ctrlKey = ''; });
     return b;
@@ -805,7 +805,7 @@ export function createTactics({ getState, persist, onClose = () => {} }) {
     const bag = h('div', { class: 'tac-bagrows' }, Object.entries(TAC_SUPPLIES).map(([k, d]) => {
       const n = prepSup[k] || 0, have = getState().stock[k] || 0;
       const step = (dlt) => { prepSup[k] = Math.max(0, n + dlt); ctrlKey = ''; };
-      return h('div', { class: 'tac-bagrow' }, h('span', {}, `${d.icon} ${d.name}`),
+      return h('div', { class: 'tac-bagrow' }, h('span', {}, icoOr(supIco(k), d.icon, 'in-text'), ` ${d.name}`),
         h('button', { class: 'tac-step', disabled: n <= 0, onClick: () => step(-1) }, '−'), h('b', {}, String(n)),
         h('button', { class: 'tac-step', disabled: used >= TAC.supplySlots || n >= have, onClick: () => step(1) }, '+'), h('small', { class: 'tac-have' }, `Lager ${have}`));
     }));
