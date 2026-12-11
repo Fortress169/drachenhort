@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.2
+- Neue Bilder: Theo (Form 1), Form 2 für Wren, Fizzwick, Nyx, Theo, Linde, Pip und den Geisterbären.
+- Wren und Fizzwick zeigen nach der Entwicklung jetzt ihr eigenes Form-2-Bild. Nyx, Theo, Linde und Pip folgen mit ihrer Entwicklung.
+
 ## 0.33.1
 - Figuren und Dinge stehen fest auf dem Boden: weicher dunkler Kontaktschatten (Breite passend zum Bild) unter Helden, Gegnern, Truhe, Lagerfeuer und Ereignis-Dingen.
 - Höhlen-Hintergrund: Bodenlinie mitten auf die Bodenfläche gelegt (vorher an der hinteren Felskante).

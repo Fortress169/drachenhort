@@ -44,12 +44,12 @@ export function artShadowW(id, min = 16, pose = 'ruhe') { const b = artBox(id, p
 export const heroForms = {};
 // Bild-Id eines Helden (Form, Bär) oder null, wenn er (noch) kein Bild hat
 export function heroArtId(id, o = {}) {
-  const f = o.form ?? heroForms[id] ?? 1, a = o.bear ? 'baer' : f >= 2 && hasArt(id + '2') ? id + '2' : id;
+  const f = o.form ?? heroForms[id] ?? 1, a = o.bear ? (f >= 2 && hasArt('baer2') ? 'baer2' : 'baer') : f >= 2 && hasArt(id + '2') ? id + '2' : id;
   return hasArt(a) ? a : null;
 }
 export function drawHero(ctx, id, x, y, o = {}) {
   const f = o.form ?? heroForms[id] ?? 1;
-  const artId = o.bear ? 'baer' : f >= 2 && hasArt(id + '2') ? id + '2' : id;
+  const artId = o.bear ? (f >= 2 && hasArt('baer2') ? 'baer2' : 'baer') : f >= 2 && hasArt(id + '2') ? id + '2' : id;
   if (hasArt(artId)) {
     const t = o.t || 0, lx = x + (o.lunge || 0) * 14, sh = o.shake || 0;
     const plain = f >= 2 && !o.bear && artId === id;          // Form 2 ohne eigenes Bild: Leuchten wie bisher
