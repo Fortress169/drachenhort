@@ -32,11 +32,20 @@ export function openSockets(s, it, done) {
       h('div', { class: 'sock-mid' }, h('b', {}, GM.gemName(k)), h('small', {}, gemText(k))),
       h('button', { class: 'btn btn-secondary btn-small', disabled: s.gold < GM.pullCost(k), onClick: () => { if (GM.pull(s, it, i)) { toast(`${GM.gemName(k)} zurück im Beutel`); reopen(); } } },
         icoOr('zange', '', 'in-btn'), `${GM.pullCost(k)} G`)));
-    else rows.push(h('div', { class: 'sock-row empty' }, icoOr('sockel', '', 'sock-ico'),
-      h('div', { class: 'sock-mid' }, h('b', {}, 'Leerer Sockel'),
-        bag.length ? h('div', { class: 'sock-pick' }, bag.map(([g, n]) => h('button', { class: 'gem-chip', onClick: () => { if (GM.insert(s, it, i, g)) { toast(`${GM.gemName(g)} eingesetzt`); reopen(); } } },
+    else {
+      // Antippen wählt den Stein und zeigt seine Wirkung, „Einsetzen“ setzt ihn ein
+      const mid = h('div', { class: 'sock-mid' });
+      let sel = null;
+      const paint = () => mid.replaceChildren(h('b', {}, 'Leerer Sockel'),
+        bag.length ? h('div', { class: 'sock-pick' }, bag.map(([g, n]) => h('button', { class: 'gem-chip' + (g === sel ? ' sel' : ''), onClick: () => { sel = g === sel ? null : g; paint(); } },
           gemIco(g, 'gem-chip-ico'), h('small', {}, `×${n}`))))
-          : h('small', { class: 'muted' }, 'Keine Edelsteine im Beutel – sie fallen in Läufen.'))));
+          : h('small', { class: 'muted' }, 'Keine Edelsteine im Beutel – sie fallen in Läufen.'),
+        bag.length ? (sel ? h('div', { class: 'gem-info' }, h('div', {}, h('b', {}, GM.gemName(sel)), h('small', {}, gemText(sel))),
+          h('button', { class: 'btn btn-primary btn-small', onClick: () => { if (GM.insert(s, it, i, sel)) { toast(`${GM.gemName(sel)} eingesetzt`); reopen(); } } }, 'Einsetzen'))
+          : h('small', { class: 'muted' }, 'Stein antippen für seine Wirkung.')) : null);
+      paint();
+      rows.push(h('div', { class: 'sock-row empty' }, icoOr('sockel', '', 'sock-ico'), mid));
+    }
   }
   const drillBtn = GM.canDrill(s, it) ? h('button', { class: 'btn btn-secondary', disabled: s.gold < GM.drillCost(it), onClick: () => { if (GM.drill(s, it)) { toast('Sockel gebohrt'); reopen(); } } },
     ico('werkzeug', 'in-btn'), `Sockel bohren · ${GM.drillCost(it)} Gold`)

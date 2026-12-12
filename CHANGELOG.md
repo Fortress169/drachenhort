@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.53.1 – Edelstein-Infos beim Einsetzen
+- Sockel-Fenster: Stein antippen markiert ihn und zeigt Name und Wirkung, „Einsetzen“ setzt ihn dann ein (vorher sofort eingesetzt, ohne Info).
+
 ## 0.53.0 – Taverne und Schatztruhe ausgebaut
 - Kopfgeld-Brett (Taverne): jeden Tag 2–3 Steckbriefe – besiege n Gegner einer Art, Elite-Gruppen oder einen Boss. Zählt in jedem Lauf (auch Auto-Kampf). Belohnung Gold je Gebiet plus Erz, Kräuter, Edelstein, Rune oder Siegel.
 - Wanderhändler (ab Taverne Stufe 2): jeden Tag 3–5 Waren – ein Teil passend zur Gruppe (ab Stufe 3 auch episch), Edelstein, Rune, Erz oder seltene Tränke.
